@@ -4,17 +4,17 @@
 
 namespace shuji {
 
-inline constexpr const char* kShujiVersion = "1.0.0";
+inline constexpr const char* kShujiVersion = "1.0.1";
 
 inline std::string build_embedded_skill_doc() {
     return std::string(R"MD(---
 name: shuji
-description: 使用「枢机 (ShuJi Kernel v1.0.0)」纯 Windows 原生跨端协同微内核（shujid.exe）的 5 个统一高频 MCP 接口（hub_pull / hub_ask / hub_submit / hub_plan / hub_adopt）与星弧海澜原生指挥台（shuji-studio.exe / shuji-tide.exe），实现 Antigravity、Codex 与 DeepSeek 三端实时配额总账、因果任务 DAG、潮汐接棒与原生物理门禁验收。
+description: 使用「枢机 (ShuJi Kernel v1.0.1)」纯 Windows 原生跨端协同微内核（shujid.exe）的 5 个统一高频 MCP 接口（hub_pull / hub_ask / hub_submit / hub_plan / hub_adopt）与星弧海澜原生指挥台（shuji-studio.exe / shuji-tide.exe），实现 Antigravity、Codex 与 DeepSeek 三端实时配额总账、因果任务 DAG、潮汐接棒与原生物理门禁验收。
 ---
 
-# 枢机 (ShuJi Kernel v1.0.0) · 纯 Windows 原生跨端协同微内核指南
+# 枢机 (ShuJi Kernel v1.0.1) · 纯 Windows 原生跨端协同微内核指南
 
-- **内核版本**：`1.0.0`（由 `shujid.exe --skill-doc` 直接导出，与二进制 100% 锁定一致）
+- **内核版本**：`1.0.1`（由 `shujid.exe --skill-doc` 直接导出，与二进制 100% 锁定一致）
 
 ## 一、5 个统一高频 MCP 协同接口（`shujid.exe --mcp`）
 

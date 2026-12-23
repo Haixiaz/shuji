@@ -212,14 +212,15 @@ bool GpuRenderer::create_shaders() {
 
 Microsoft::WRL::ComPtr<IDWriteTextFormat> GpuRenderer::make_font(
     const wchar_t* family, float size_dip, DWRITE_FONT_WEIGHT weight, float axis_weight) {
+    const wchar_t* loc = english_ui_ ? L"en-US" : L"zh-CN";
     Microsoft::WRL::ComPtr<IDWriteTextFormat> fmt;
     HRESULT hr = dwrite_factory_->CreateTextFormat(
         family, nullptr, weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-        size_dip, L"zh-CN", &fmt);
+        size_dip, loc, &fmt);
     if (FAILED(hr) || !fmt) {
         dwrite_factory_->CreateTextFormat(
             L"Segoe UI", nullptr, weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-            size_dip, L"zh-CN", &fmt);
+            size_dip, loc, &fmt);
     }
     if (fmt && axis_weight > 0.0f) {
         Microsoft::WRL::ComPtr<IDWriteTextFormat3> fmt3;
@@ -233,36 +234,68 @@ Microsoft::WRL::ComPtr<IDWriteTextFormat> GpuRenderer::make_font(
     return fmt;
 }
 
+void GpuRenderer::set_ui_language(bool english) {
+    if (english_ui_ == english) return;
+    english_ui_ = english;
+    clear_text_cache();
+    if (dwrite_factory_) init_fonts();
+}
+
 bool GpuRenderer::init_fonts() {
-    // Ceremonial editorial display serif (Noto Serif SC variable axis — silky vector outlines, zero bitmap jaggedness)
-    fonts_.serif_hero      = make_font(L"Noto Serif SC", 36.0f, DWRITE_FONT_WEIGHT_NORMAL, 360.0f);
-    fonts_.serif_brand     = make_font(L"Noto Serif SC", 15.5f, DWRITE_FONT_WEIGHT_NORMAL, 450.0f);
-    fonts_.serif_h1        = make_font(L"Noto Serif SC", 21.0f, DWRITE_FONT_WEIGHT_NORMAL, 450.0f);
-    fonts_.serif_pure      = make_font(L"Noto Serif SC", 22.0f, DWRITE_FONT_WEIGHT_NORMAL, 420.0f);
-    fonts_.serif_drawer    = make_font(L"Noto Serif SC", 16.5f, DWRITE_FONT_WEIGHT_NORMAL, 440.0f);
-    fonts_.serif_nav       = make_font(L"Noto Serif SC", 13.5f, DWRITE_FONT_WEIGHT_NORMAL, 440.0f);
-    fonts_.serif_shot_line = make_font(L"Noto Serif SC", 17.5f, DWRITE_FONT_WEIGHT_NORMAL, 440.0f);
+    if (english_ui_) {
+        // Refined native English DirectWrite typography stack (Georgia Editorial Serif + Segoe UI Variable + Cascadia Mono)
+        fonts_.serif_hero      = make_font(L"Georgia", 34.0f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.serif_brand     = make_font(L"Georgia", 15.0f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.serif_h1        = make_font(L"Georgia", 20.0f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.serif_pure      = make_font(L"Georgia", 21.0f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.serif_drawer    = make_font(L"Georgia", 15.5f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.serif_nav       = make_font(L"Segoe UI Variable Display", 13.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        fonts_.serif_shot_line = make_font(L"Georgia", 16.5f, DWRITE_FONT_WEIGHT_NORMAL);
 
-    // Architectural geometric UI sans-serif (Noto Sans SC variable weights — unified CJK + Latin vector stems, ZERO legacy GDI bitmap artifacts)
-    fonts_.serif_seat      = make_font(L"Noto Sans SC", 13.2f, DWRITE_FONT_WEIGHT_MEDIUM, 540.0f);
-    fonts_.serif_sec       = make_font(L"Noto Sans SC", 12.6f, DWRITE_FONT_WEIGHT_MEDIUM, 550.0f);
-    fonts_.serif_ws        = make_font(L"Noto Sans SC", 12.0f, DWRITE_FONT_WEIGHT_MEDIUM, 530.0f);
-    fonts_.serif_act       = make_font(L"Noto Sans SC", 12.8f, DWRITE_FONT_WEIGHT_NORMAL, 470.0f);
-    fonts_.serif_small     = make_font(L"Noto Sans SC", 11.8f, DWRITE_FONT_WEIGHT_NORMAL, 450.0f);
-    fonts_.serif_micro     = make_font(L"Noto Sans SC", 10.8f, DWRITE_FONT_WEIGHT_NORMAL, 460.0f);
+        fonts_.serif_seat      = make_font(L"Segoe UI Variable Display", 13.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        fonts_.serif_sec       = make_font(L"Segoe UI Variable Display", 12.2f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        fonts_.serif_ws        = make_font(L"Segoe UI Variable Text", 11.8f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        fonts_.serif_act       = make_font(L"Segoe UI Variable Text", 12.4f, DWRITE_FONT_WEIGHT_MEDIUM);
+        fonts_.serif_small     = make_font(L"Segoe UI Variable Text", 11.4f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.serif_micro     = make_font(L"Segoe UI Variable Small", 10.6f, DWRITE_FONT_WEIGHT_MEDIUM);
 
-    // Precision Latin micro-engravings (Windows 11 Segoe UI Variable)
-    fonts_.engrave_sm      = make_font(L"Segoe UI Variable", 9.4f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        fonts_.engrave_sm      = make_font(L"Segoe UI Variable", 9.4f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
 
-    // Body prose & descriptions (Noto Sans SC optical vector weights — generous 11.8pt/11.0pt readability)
-    fonts_.body_prose      = make_font(L"Noto Sans SC", 13.8f, DWRITE_FONT_WEIGHT_NORMAL, 410.0f);
-    fonts_.body_sub        = make_font(L"Noto Sans SC", 11.8f, DWRITE_FONT_WEIGHT_NORMAL, 410.0f);
-    fonts_.body_micro      = make_font(L"Noto Sans SC", 11.0f, DWRITE_FONT_WEIGHT_NORMAL, 410.0f);
+        fonts_.body_prose      = make_font(L"Segoe UI Variable Text", 13.4f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.body_sub        = make_font(L"Segoe UI Variable Text", 11.5f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.body_micro      = make_font(L"Segoe UI Variable Small", 10.8f, DWRITE_FONT_WEIGHT_NORMAL);
 
-    // Pure-ASCII code monospace (Cascadia Mono) + Tabular-Numeral CJK-safe telemetry font (Noto Sans SC + tnum!)
-    fonts_.mono_code       = make_font(L"Cascadia Mono", 12.0f, DWRITE_FONT_WEIGHT_NORMAL);
-    fonts_.mono_sm         = make_font(L"Cascadia Mono", 10.8f, DWRITE_FONT_WEIGHT_NORMAL);
-    fonts_.mono_xs         = make_font(L"Noto Sans SC",  10.8f, DWRITE_FONT_WEIGHT_NORMAL, 460.0f);
+        fonts_.mono_code       = make_font(L"Cascadia Mono", 11.8f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.mono_sm         = make_font(L"Cascadia Mono", 10.6f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.mono_xs         = make_font(L"Segoe UI Variable Small", 10.5f, DWRITE_FONT_WEIGHT_MEDIUM);
+    } else {
+        // Ceremonial editorial display serif (Noto Serif SC variable axis — silky vector outlines, zero bitmap jaggedness)
+        fonts_.serif_hero      = make_font(L"Noto Serif SC", 36.0f, DWRITE_FONT_WEIGHT_NORMAL, 360.0f);
+        fonts_.serif_brand     = make_font(L"Noto Serif SC", 15.5f, DWRITE_FONT_WEIGHT_NORMAL, 450.0f);
+        fonts_.serif_h1        = make_font(L"Noto Serif SC", 21.0f, DWRITE_FONT_WEIGHT_NORMAL, 450.0f);
+        fonts_.serif_pure      = make_font(L"Noto Serif SC", 22.0f, DWRITE_FONT_WEIGHT_NORMAL, 420.0f);
+        fonts_.serif_drawer    = make_font(L"Noto Serif SC", 16.5f, DWRITE_FONT_WEIGHT_NORMAL, 440.0f);
+        fonts_.serif_nav       = make_font(L"Noto Serif SC", 13.5f, DWRITE_FONT_WEIGHT_NORMAL, 440.0f);
+        fonts_.serif_shot_line = make_font(L"Noto Serif SC", 17.5f, DWRITE_FONT_WEIGHT_NORMAL, 440.0f);
+
+        // Architectural geometric UI sans-serif (Noto Sans SC variable weights — unified CJK + Latin vector stems)
+        fonts_.serif_seat      = make_font(L"Noto Sans SC", 13.2f, DWRITE_FONT_WEIGHT_MEDIUM, 540.0f);
+        fonts_.serif_sec       = make_font(L"Noto Sans SC", 12.6f, DWRITE_FONT_WEIGHT_MEDIUM, 550.0f);
+        fonts_.serif_ws        = make_font(L"Noto Sans SC", 12.0f, DWRITE_FONT_WEIGHT_MEDIUM, 530.0f);
+        fonts_.serif_act       = make_font(L"Noto Sans SC", 12.8f, DWRITE_FONT_WEIGHT_NORMAL, 470.0f);
+        fonts_.serif_small     = make_font(L"Noto Sans SC", 11.8f, DWRITE_FONT_WEIGHT_NORMAL, 450.0f);
+        fonts_.serif_micro     = make_font(L"Noto Sans SC", 10.8f, DWRITE_FONT_WEIGHT_NORMAL, 460.0f);
+
+        fonts_.engrave_sm      = make_font(L"Segoe UI Variable", 9.4f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+
+        fonts_.body_prose      = make_font(L"Noto Sans SC", 13.8f, DWRITE_FONT_WEIGHT_NORMAL, 410.0f);
+        fonts_.body_sub        = make_font(L"Noto Sans SC", 11.8f, DWRITE_FONT_WEIGHT_NORMAL, 410.0f);
+        fonts_.body_micro      = make_font(L"Noto Sans SC", 11.0f, DWRITE_FONT_WEIGHT_NORMAL, 410.0f);
+
+        fonts_.mono_code       = make_font(L"Cascadia Mono", 12.0f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.mono_sm         = make_font(L"Cascadia Mono", 10.8f, DWRITE_FONT_WEIGHT_NORMAL);
+        fonts_.mono_xs         = make_font(L"Noto Sans SC",  10.8f, DWRITE_FONT_WEIGHT_NORMAL, 460.0f);
+    }
 
     if (fonts_.body_prose) {
         fonts_.body_prose->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_PROPORTIONAL, 1.64f, 1.20f);

@@ -190,7 +190,7 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
     const float pw = 382.0f;
     const float row_h = 74.0f;
     const float cards_vis_h = std::min(232.0f, std::max(1.0f, static_cast<float>(shown.size())) * row_h);
-    const float ph = 84.0f + cards_vis_h + 188.0f;
+    const float ph = 84.0f + cards_vis_h + 222.0f;
     const float px = 12.0f;
     const float py = std::max(54.0f, H - 74.0f - ph + (1.0f - a) * 14.0f);
     D2D1_RECT_F pop = D2D1::RectF(px, py, px + pw, py + ph);
@@ -350,13 +350,15 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
     y += 7.0f;
 
     // 4. Precision Vector Action Menu (ZERO Emoji, ZERO mismatched symbol fonts!)
-    struct MenuRow { UiIcon icon; const wchar_t* label; const wchar_t* right_tag; HitKind hk; int arg; bool warm; };
-    MenuRow rows[5] = {
-        { UiIcon::Refresh,     L"刷新当前三端配额与余额", L"LIVE",     HitKind::AccountRefreshNow,  0, false },
-        { UiIcon::Plus,        L"登记 / 快照本地账号",    L"三端星籍", HitKind::AccountSnapshotAdd, 0, false },
-        { UiIcon::TideHorizon, L"底部 4px 星弧灵汐光丝",  st.ov.tide_companion_enabled ? L"已开启" : L"已关闭", HitKind::AccountToggleTide, 0, false },
-        { UiIcon::Accounts,    L"三端账号与额度总账",     L"",         HitKind::OpenSettingsModal,  0, false },
-        { UiIcon::Gear,        L"司天仪枢台 · 全局设置",  L"Ctrl + ,", HitKind::OpenSettingsModal,  2, true  }
+    const bool is_en = (st.ov.ui_language == "en-US");
+    struct MenuRow { UiIcon icon; const wchar_t* label; const wchar_t* right_tag; HitKind hk; std::string sarg; int arg; bool warm; };
+    MenuRow rows[6] = {
+        { UiIcon::Refresh,     L"刷新当前三端配额与余额", L"LIVE",     HitKind::AccountRefreshNow,  "", 0, false },
+        { UiIcon::Plus,        L"登记 / 快照本地账号",    L"三端星籍", HitKind::AccountSnapshotAdd, "", 0, false },
+        { UiIcon::TideHorizon, L"底部 4px 星弧灵汐光丝",  st.ov.tide_companion_enabled ? L"已开启" : L"已关闭", HitKind::AccountToggleTide, "", 0, false },
+        { UiIcon::Spark,       L"界面语言 · Language",    is_en ? L"English → 中文" : L"简体中文 → EN", HitKind::SettingsSetSegment, is_en ? "ui_language|zh-CN" : "ui_language|en-US", 0, false },
+        { UiIcon::Accounts,    L"三端账号与额度总账",     L"",         HitKind::OpenSettingsModal,  "", 0, false },
+        { UiIcon::Gear,        L"司天仪枢台 · 全局设置",  L"Ctrl + ,", HitKind::OpenSettingsModal,  "", 2, true  }
     };
     for (const auto& r : rows) {
         D2D1_RECT_F rrc = D2D1::RectF(pop.left + 12.0f, y, pop.right - 12.0f, y + 33.0f);
@@ -372,14 +374,14 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
         uivec::draw_icon(dc, fac, r.icon, rrc.left + 17.0f, (rrc.top + rrc.bottom) * 0.5f, 14.0f, ic_c, 1.18f);
 
         gpu.draw_tracked_text(r.label, f.serif_small.Get(),
-                              D2D1::RectF(rrc.left + 36.0f, rrc.top + 7.5f, rrc.right - 72.0f, rrc.bottom),
+                              D2D1::RectF(rrc.left + 36.0f, rrc.top + 7.5f, rrc.right - 96.0f, rrc.bottom),
                               solid(dc, rh ? rgba(252, 254, 255) : rgba(220, 236, 250, 0.90f)).Get(), 0.02f);
         if (r.right_tag && r.right_tag[0]) {
             gpu.draw_tracked_text(r.right_tag, f.mono_xs.Get(),
-                                  D2D1::RectF(rrc.right - 76.0f, rrc.top + 9.0f, rrc.right - 10.0f, rrc.bottom),
+                                  D2D1::RectF(rrc.right - 104.0f, rrc.top + 9.0f, rrc.right - 10.0f, rrc.bottom),
                                   solid(dc, rgba(142, 182, 218, 0.62f)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_TRAILING);
         }
-        add_hit(st, rrc, r.hk, "", r.arg);
+        add_hit(st, rrc, r.hk, r.sarg, r.arg);
         y += 33.5f;
     }
 

@@ -217,6 +217,8 @@ void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
         st.ov.close_to_tray = ks.get_bool("close_to_tray", true);
         st.ov.tide_companion_enabled = ks.get_bool("tide_companion_enabled", true);
         st.ov.play_intro_on_launch = ks.get_bool("play_intro_on_launch", true);
+        std::string lang = ks.get_str("ui_language", "");
+        if (lang == "zh-CN" || lang == "en-US") st.ov.ui_language = lang;
         st.ov.guard_ask_enabled = ks.get_bool("guard_ask_enabled", true);
         st.ov.ask_recursive_delete = ks.get_bool("ask_recursive_delete", true);
         st.ov.ask_git_destructive = ks.get_bool("ask_git_destructive", true);
@@ -281,6 +283,7 @@ void StudioChrome::push_kernel_setting(StudioState& st, const std::string& key, 
     else if (key == "close_to_tray" && val.is_bool()) st.ov.close_to_tray = val.as_bool();
     else if (key == "tide_companion_enabled" && val.is_bool()) { st.ov.tide_companion_enabled = val.as_bool(); if (!st.ov.tide_companion_enabled) terminate_tide_if_running(); }
     else if (key == "play_intro_on_launch" && val.is_bool()) st.ov.play_intro_on_launch = val.as_bool();
+    else if (key == "ui_language" && val.is_string()) st.ov.ui_language = (val.as_string() == "zh-CN") ? "zh-CN" : "en-US";
     else if (key == "quota_display_mode" && val.is_string()) st.ov.show_remaining_pct = (val.as_string() != "used");
     else if (key == "codex_plan_override" && val.is_string()) st.ov.codex_plan_override = val.as_string();
     else if (key == "dsh_low_balance_cny" && val.is_number()) st.ov.dsh_low_balance_cny = val.as_double();

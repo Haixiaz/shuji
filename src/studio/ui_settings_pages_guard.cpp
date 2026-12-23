@@ -219,7 +219,7 @@ void StudioChrome::render_settings_guard_pages(
     // ---------------- PAGE 6: 灵汐伴侣与网关 ----------------
     if (searching || tab == 6) {
         if (!searching) page_header(L"灵汐伴侣与移动加密网关", L"管理屏幕底缘 4px 零抢焦星弧光丝、:18792 手机端加密信道与内核版本档案");
-        if (settings_ui::match_q(q, L"灵汐 4px 光丝 E2EE 18792 手机 网关 版本 1.0.0")) {
+        if (settings_ui::match_q(q, L"灵汐 4px 光丝 E2EE 18792 手机 网关 版本 1.0.1 tide gateway version")) {
             sec_title(L"桌面伴侣与局域网 E2EE 网关");
             settings_ui::draw_slab(dc, x0, y, x1, y + 58.0f + 72.0f);
             toggle_row(L"守护屏幕底缘 4px 星弧灵汐光丝 (shuji-tide.exe)", L"静止 ~3 FPS 超低功耗呼吸细线（严禁胶囊遮挡），贴底缘 180ms 置前秒唤主窗。",
@@ -238,7 +238,7 @@ void StudioChrome::render_settings_guard_pages(
 
             sec_title(L"版本信息与纯原生底座规格");
             settings_ui::draw_slab(dc, x0, y, x1, y + 68.0f);
-            gpu.draw_tracked_text(L"枢机 · 星弧海澜   ShuJi Native Workstation v1.0.0  ·  github.com/Haixiaz/shuji", f.serif_nav.Get(),
+            gpu.draw_tracked_text(L"枢机 · 星弧海澜   ShuJi Native Workstation v1.0.1  ·  github.com/Haixiaz/shuji", f.serif_nav.Get(),
                                   D2D1::RectF(x0 + 18.0f, y + 12.0f, x1 - 18.0f, y + 33.0f),
                                   solid(dc, rgba(246, 224, 192, 0.96f)).Get(), 0.06f);
             gpu.draw_tracked_text(L"100% Pure Compiled Windows C++20  ·  D3D11 / HLSL SM5.0 / Direct2D 1.3 / DirectWrite 3 / SQLite WAL  ·  0 WebView  ·  0 C盘缓存",

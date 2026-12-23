@@ -26,6 +26,7 @@ Json KernelSettings::to_json() const {
     j["close_to_tray"] = close_to_tray;
     j["tide_companion_enabled"] = tide_companion_enabled;
     j["play_intro_on_launch"] = play_intro_on_launch;
+    j["ui_language"] = ui_language;
     j["guard_ask_enabled"] = guard_ask.enabled;
     j["ask_recursive_delete"] = guard_ask.ask_recursive_delete;
     j["ask_git_destructive"] = guard_ask.ask_git_destructive;
@@ -55,6 +56,8 @@ KernelSettings KernelSettings::from_json(const Json& j) {
     s.close_to_tray = j.get_bool("close_to_tray", s.close_to_tray);
     s.tide_companion_enabled = j.get_bool("tide_companion_enabled", s.tide_companion_enabled);
     s.play_intro_on_launch = j.get_bool("play_intro_on_launch", s.play_intro_on_launch);
+    s.ui_language = j.get_str("ui_language", (GetUserDefaultUILanguage() == 0x0804) ? "zh-CN" : "en-US");
+    if (s.ui_language != "zh-CN" && s.ui_language != "en-US") s.ui_language = "en-US";
     s.guard_ask.enabled = j.get_bool("guard_ask_enabled", true);
     s.guard_ask.ask_recursive_delete = j.get_bool("ask_recursive_delete", true);
     s.guard_ask.ask_git_destructive = j.get_bool("ask_git_destructive", true);

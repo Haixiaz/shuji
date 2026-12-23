@@ -356,12 +356,13 @@ void StudioChrome::render_crown_and_corners(GpuRenderer& gpu, StudioState& st, f
 
     if (st.left_anim < 0.4f && !st.split_open) {
         float ba = (1.0f - st.left_anim) * work_a;
-        D2D1_RECT_F bl = D2D1::RectF(0.0f, H - 46.0f, 134.0f, H);
+        D2D1_RECT_F bl = D2D1::RectF(0.0f, H - 46.0f, 196.0f, H);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, bl);
         draw_mini_star(dc, 20.0f, H - 23.0f, 4.5f, hov, (hov ? 0.96f : 0.62f) * ba);
         std::wstring bl_lbl = utf8_w(st.ov.director_name) + L" · 星籍 ⌃";
-        gpu.draw_tracked_text(bl_lbl, f.serif_micro.Get(), D2D1::RectF(31.0f, H - 30.0f, 128.0f, H - 10.0f),
-                              solid(dc, hov ? rgba(255, 246, 235, ba) : rgba(176, 212, 244, 0.68f * ba)).Get(), 0.12f);
+        gpu.draw_tracked_text(bl_lbl, f.serif_micro.Get(), D2D1::RectF(31.0f, H - 30.0f, 192.0f, H - 10.0f),
+                              solid(dc, hov ? rgba(255, 246, 235, ba) : rgba(176, 212, 244, 0.68f * ba)).Get(), 0.10f,
+                              DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
         add_hit(st, bl, HitKind::AccountCapsuleToggle);
     }
     if (st.right_anim < 0.4f && !st.split_open && st.view_mode == kViewStage) {

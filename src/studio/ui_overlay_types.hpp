@@ -138,6 +138,7 @@ struct StudioOverlayState {
     bool close_to_tray = true;
     bool tide_companion_enabled = true;
     bool play_intro_on_launch = true;
+    std::string ui_language = "en-US";            // "zh-CN" | "en-US"
 
     bool guard_ask_enabled = true;
     bool ask_recursive_delete = true;

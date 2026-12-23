@@ -157,7 +157,7 @@ void init_default_studio_state(StudioState& st) {
     add_seed("art2d",    "ws_art",  "2D 视觉定调席",    "WIC 纯灰底光学门禁",           "正交视觉设定母版体检",   "Antigravity · 待同步", "AGY",   "AGY");
     add_seed("art3d",    "ws_art",  "3D 几何与资产席",  "无头 Blender 流形门禁",        "水密拓扑精修与 KTX2 烘焙","Antigravity · 待同步","AGY",   "AGY");
     add_seed("media",    "ws_reel", "多模态分镜制片席", "24fps 帧级时间轴 · SpendLock", "分镜合成与 -14 LUFS 校音","Antigravity · 待同步","AGY",   "AGY");
-    add_seed("maint",    "ws_core", "原生工具底座席",   "纯原生 C++20 · 零C盘污染",     "枢机 v1.0 与工具链维护", "Antigravity · 待同步", "AGY",   "AGY");
+    add_seed("maint",    "ws_core", "原生工具底座席",   "纯原生 C++20 · 零C盘污染",     "枢机 v1.0.1 与工具链维护", "Antigravity · 待同步", "AGY",   "AGY");
     st.ov.accounts = {
         { "agy_default",   "AGY",   "Studio Lead", "director@shuji.local", "Google AI Ultra", "dual_5h_7d",   "", true, true, false, true, 12, 28, 88, 72, false, 1850.0, 0.0,   0.0,  false },
         { "codex_default", "Codex", "Studio Lead", "director@shuji.local", "Pro",             "single_7d",    "", true, true, false, true, 0,  24, 100, 76, false, 0.0,   0.0,   0.0,  false },

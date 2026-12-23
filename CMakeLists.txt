@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 cmake_policy(SET CMP0091 NEW)
-project(ShuJiNative VERSION 1.0.0 LANGUAGES C CXX)
+project(ShuJiNative VERSION 1.0.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -95,6 +95,8 @@ add_executable(shuji-studio WIN32
     src/studio/ui_lens_orbit_review.cpp
     src/studio/ui_astrolabe_tide.cpp
     src/studio/ui_v12_sync.cpp
+    src/studio/ui_i18n_core.cpp
+    src/studio/ui_i18n_settings.cpp
     src/studio/ui_risk_approval.cpp
     src/studio/ui_account_popover.cpp
     src/studio/ui_settings_modal.cpp
@@ -166,5 +168,5 @@ target_include_directories(shuji-setup PRIVATE
 target_link_libraries(shuji-setup PRIVATE
     d2d1 dwrite dwmapi windowscodecs user32 gdi32 shell32 ole32 uuid advapi32 shlwapi comdlg32 bcrypt
 )
-set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.0.0-win64")
+set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.0.1-win64")
 endif()

@@ -130,6 +130,9 @@ public:
     IDWriteFactory5* dwrite() const { return dwrite_factory_.Get(); }
     const FontVault& fonts() const { return fonts_; }
 
+    void set_ui_language(bool english);
+    bool is_english_ui() const { return english_ui_; }
+
     float dip_width() const { return static_cast<float>(width_px_) * 96.0f / dpi_; }
     float dip_height() const { return static_cast<float>(height_px_) * 96.0f / dpi_; }
     float dpi() const { return dpi_; }
@@ -148,6 +151,7 @@ private:
     uint32_t height_px_ = 900;
     float dpi_ = 96.0f;
     bool ready_ = false;
+    bool english_ui_ = false;
 
     // D3D11 + DXGI + DirectComposition
     Microsoft::WRL::ComPtr<ID3D11Device> d3d_dev_;

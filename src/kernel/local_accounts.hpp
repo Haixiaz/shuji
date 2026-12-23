@@ -35,6 +35,7 @@ struct KernelSettings {
     bool close_to_tray = true;
     bool tide_companion_enabled = true;
     bool play_intro_on_launch = true;
+    std::string ui_language = "en-US";            // "zh-CN" | "en-US"
 
     // High-Risk Inline Approval Card Rules
     GuardAskSettings guard_ask;

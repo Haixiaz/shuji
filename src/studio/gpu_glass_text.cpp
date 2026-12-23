@@ -1,5 +1,6 @@
 #include "gpu_renderer.hpp"
 #include "shaders_embedded.hpp"
+#include "ui_i18n.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -249,12 +250,18 @@ void GpuRenderer::draw_tracked_text(
     if (!fmt || !brush || text.empty()) return;
     float w = std::max(1.0f, rect.right - rect.left);
     float h = std::max(1.0f, rect.bottom - rect.top);
+    std::wstring tr_storage;
     std::wstring clean_storage;
     const std::wstring* src = &text;
+    if (english_ui_) {
+        tr_storage = i18n::translate_en(text);
+        src = &tr_storage;
+        if (tracking_em > 0.055f) tracking_em = 0.055f;
+    }
     if (single_line_ellipsis) {
-        clean_storage.reserve(text.size());
+        clean_storage.reserve(src->size());
         bool prev_sp = false;
-        for (wchar_t ch : text) {
+        for (wchar_t ch : *src) {
             if (ch == L'\r' || ch == L'\n' || ch == L'\t') {
                 if (!prev_sp) { clean_storage.push_back(L' '); prev_sp = true; }
             } else {
@@ -332,13 +339,20 @@ void GpuRenderer::draw_tracked_text(
 
 float GpuRenderer::measure_tracked_width(const std::wstring& text, IDWriteTextFormat* fmt, float tracking_em) {
     if (!fmt || text.empty()) return 0.0f;
+    std::wstring tr_storage;
+    const std::wstring* src = &text;
+    if (english_ui_) {
+        tr_storage = i18n::translate_en(text);
+        src = &tr_storage;
+        if (tracking_em > 0.055f) tracking_em = 0.055f;
+    }
     Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
-    if (FAILED(dwrite_factory_->CreateTextLayout(text.c_str(), static_cast<UINT32>(text.size()), fmt, 4096.0f, 200.0f, &layout))) return 0.0f;
+    if (FAILED(dwrite_factory_->CreateTextLayout(src->c_str(), static_cast<UINT32>(src->size()), fmt, 4096.0f, 200.0f, &layout))) return 0.0f;
     layout->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
     if (tracking_em > 0.001f) {
         Microsoft::WRL::ComPtr<IDWriteTextLayout1> l1;
         if (SUCCEEDED(layout.As(&l1))) {
-            DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(text.size()) };
+            DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(src->size()) };
             l1->SetCharacterSpacing(0.0f, fmt->GetFontSize() * tracking_em, 0.0f, rng);
         }
     }
@@ -349,8 +363,14 @@ float GpuRenderer::measure_tracked_width(const std::wstring& text, IDWriteTextFo
 
 float GpuRenderer::measure_wrapped_height(const std::wstring& text, IDWriteTextFormat* fmt, float max_width) {
     if (!fmt || text.empty()) return 20.0f;
+    std::wstring tr_storage;
+    const std::wstring* src = &text;
+    if (english_ui_) {
+        tr_storage = i18n::translate_en(text);
+        src = &tr_storage;
+    }
     Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
-    if (FAILED(dwrite_factory_->CreateTextLayout(text.c_str(), static_cast<UINT32>(text.size()), fmt, std::max(40.0f, max_width), 4096.0f, &layout))) return 20.0f;
+    if (FAILED(dwrite_factory_->CreateTextLayout(src->c_str(), static_cast<UINT32>(src->size()), fmt, std::max(40.0f, max_width), 4096.0f, &layout))) return 20.0f;
     DWRITE_TEXT_METRICS tm{};
     layout->GetMetrics(&tm);
     return std::ceil(tm.height);

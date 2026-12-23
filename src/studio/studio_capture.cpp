@@ -7,6 +7,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     std::error_code ec;
     std::filesystem::create_directories(out_dir, ec);
 
+    const std::string forced_lang = app.state.ov.ui_language;
     Json snap;
     for (int attempt = 0; attempt < 18; ++attempt) {
         if (pipe_rpc_call("get_snapshot", Json::object(), snap, 4000)) {
@@ -15,6 +16,10 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
             break;
         }
         Sleep(500);
+    }
+    if (!forced_lang.empty()) {
+        app.state.ov.ui_language = forced_lang;
+        app.gpu.set_ui_language(forced_lang == "en-US");
     }
 
     auto render_and_save = [&](const std::wstring& filename, float elapsed_s) -> bool {

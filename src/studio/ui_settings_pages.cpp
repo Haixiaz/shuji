@@ -385,8 +385,8 @@ void StudioChrome::render_settings_page_content(
 
     // ---------------- PAGE 2: 通用与视界布局 ----------------
     if (searching || tab == 2) {
-        if (!searching) page_header(L"通用与视界布局", L"定制枢机三维光学视界、左轨星脉分组折叠行为与系统级电源守护");
-        if (settings_ui::match_q(q, L"界面布局 视界 司天主座 星海观澜 星轨穹顶")) {
+        if (!searching) page_header(L"通用与视界布局", L"定制枢机三维光学视界、界面语言与原生字体栈及系统级电源守护");
+        if (settings_ui::match_q(q, L"界面布局 视界 司天主座 星海观澜 星轨穹顶 layout viewport stage sea orbit")) {
             sec_title(L"主工作台视界布局");
             const float gal_h = 144.0f;
             settings_ui::draw_slab(dc, x0, y, x1, y + gal_h);
@@ -410,9 +410,12 @@ void StudioChrome::render_settings_page_content(
             }
             y += gal_h + 14.0f;
         }
-        if (settings_ui::match_q(q, L"星脉 抽屉 休眠 托盘 开场 动画")) {
+        if (settings_ui::match_q(q, L"语言 字体 中文 English language font 星脉 抽屉 休眠 托盘 开场 动画 sidebar sleep tray intro")) {
             sec_title(L"星脉左轨与应用系统设置");
-            settings_ui::draw_slab(dc, x0, y, x1, y + 60.0f + 3.0f * 58.0f);
+            settings_ui::draw_slab(dc, x0, y, x1, y + 2.0f * 60.0f + 3.0f * 58.0f);
+            segment_row(L"界面语言与原生字体栈 (Language)", L"实时切换中/英文界面文案及 DirectWrite 西文/中文高端字体（无需重启）。",
+                        "ui_language", st.ov.ui_language,
+                        { { L"简体中文", "zh-CN" }, { L"English", "en-US" } }, true);
             segment_row(L"星脉抽屉常驻方式", L"选择鼠标贴近左缘自动滑出，或常驻钉住在主窗口左侧。",
                         "rail_pinned", st.rail_pinned ? "1" : "0",
                         { { L"边缘感应", "0" }, { L"常驻钉住", "1" } }, true);

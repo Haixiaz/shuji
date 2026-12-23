@@ -101,6 +101,9 @@ inline void load_studio_prefs(StudioState& st) {
     st.ov.prevent_sleep = j.get_bool("prevent_sleep", true);
     st.ov.close_to_tray = j.get_bool("close_to_tray", true);
     st.ov.play_intro_on_launch = j.get_bool("play_intro_on_launch", true);
+    std::string def_lang = (GetUserDefaultUILanguage() == 0x0804) ? "zh-CN" : "en-US";
+    std::string l = j.get_str("ui_language", def_lang);
+    st.ov.ui_language = (l == "zh-CN" || l == "en-US") ? l : def_lang;
     if (st.ov.prevent_sleep) SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
     const Json& cws = j.at_or_null("collapsed_ws_ids");
     if (cws.is_array()) {
@@ -122,10 +125,11 @@ inline void save_studio_prefs(const StudioState& st) {
     j["prevent_sleep"] = st.ov.prevent_sleep;
     j["close_to_tray"] = st.ov.close_to_tray;
     j["play_intro_on_launch"] = st.ov.play_intro_on_launch;
+    j["ui_language"] = st.ov.ui_language;
     Json cws = Json::array();
     for (const auto& id : st.ov.collapsed_ws_ids) cws.push_back(id);
     j["collapsed_ws_ids"] = std::move(cws);
-    j["version"] = "1.2.0";
+    j["version"] = "1.0.1";
     write_text_file(studio_prefs_path(), j.dump());
 }
 

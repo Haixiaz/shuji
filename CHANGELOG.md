@@ -2,6 +2,23 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.0.1] - 2026-12-23
+
+### Native Bilingual UI Localization & DirectWrite English Typography
+- **Full Live English ↔ Simplified Chinese UI Engine (`ui_i18n_core.cpp`, `ui_i18n_settings.cpp`)**:
+  - Complete native localization across all spatial viewports (**Stage**, **Sea**, **Orbit**), 3-stage Review Triage, 5-tab Right Observatory, Local 3-Vendor Account Switcher, High-Risk `PreToolUse` Confirmation Cards, 7-page Smoked-Crystal Settings Observatory, Onboarding Intro, and Win32 system tray menus.
+  - Zero-restart hot-switching: toggle between **English (`en-US`)** and **简体中文 (`zh-CN`)** instantaneously from **Settings → General & Viewport → Interface Language & Native Font Stack** or directly inside the bottom-left **Account Switcher Popover** (`Interface Language`).
+  - Automatic OS locale default detection (`GetUserDefaultUILanguage()`) with CLI override (`--lang en` / `--lang zh`) and persistent synchronization across `state/kernel_settings.json` and `state/studio_prefs.json`.
+- **Native DirectWrite English Font Stack (`gpu_init.cpp`, `gpu_glass_text.cpp`)**:
+  - Rebuilds the DirectWrite `FontVault` and flushes the 512-slot `IDWriteTextLayout` cache in `< 1 ms` when switching languages:
+    - **English (`en-US`)**: `Georgia` (display serif) + `Segoe UI Variable Display / Text / Small` (optical sans-serif) + `Cascadia Mono` (code/diff/ConPTY) with calibrated Latin letter-spacing tracking (`<= 0.055 em`).
+    - **Simplified Chinese (`zh-CN`)**: `Noto Serif SC` + `Noto Sans SC` + `Cascadia Mono`.
+- **Bilingual Pure Native Offline Installer (`ShuJi-Setup-v1.0.1-win64.exe`)**:
+  - Added top-right `[EN / 中文]` live language switcher pill and `--lang en|zh` CLI flag to the Direct2D setup wizard.
+  - Persists the user's chosen installer language directly into `state/studio_prefs.json` and launches `shuji-studio.exe` in the selected language on first boot.
+- **Bilingual Homepage & Dual-Language Native Screenshot Galleries**:
+  - Upgraded `README.md` (English primary) with full English Direct3D 11 / Direct2D screenshots (`assets/screenshots/en/`) alongside `README.zh-CN.md` (Simplified Chinese).
+
 ## [1.0.0] - 2026-12-23
 
 ### Initial Public Cleanroom Release

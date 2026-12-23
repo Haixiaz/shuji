@@ -90,7 +90,7 @@ inline void write_uninstall_registry(const std::filesystem::path& install_dir) {
         RegSetValueExW(hKey, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&v), sizeof(DWORD));
     };
     set_sz(L"DisplayName", L"枢机 · 星弧海澜 (ShuJi Native Workstation)");
-    set_sz(L"DisplayVersion", L"1.0.0");
+    set_sz(L"DisplayVersion", L"1.0.1");
     set_sz(L"Publisher", L"Haixiaz");
     set_sz(L"URLInfoAbout", L"https://github.com/Haixiaz/shuji");
     set_sz(L"InstallLocation", install_dir.wstring());
@@ -249,7 +249,7 @@ inline bool perform_offline_install(const InstallOptions& opt, std::wstring* err
         if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, smenu))) {
             auto dir = std::filesystem::path(smenu) / L"ShuJi (枢机)";
             create_shell_shortcut(dir / L"枢机 · 星弧海澜.lnk", studio_exe, opt.install_dir, ico_p, L"枢机 · 星弧海澜原生跨端协同指挥台");
-            create_shell_shortcut(dir / L"卸载 枢机.lnk", unins_exe, opt.install_dir, ico_p, L"卸载 枢机 (ShuJi v1.0.0)");
+            create_shell_shortcut(dir / L"卸载 枢机.lnk", unins_exe, opt.install_dir, ico_p, L"Uninstall ShuJi v1.0.1");
         }
     }
     if (opt.register_registry) write_uninstall_registry(opt.install_dir);

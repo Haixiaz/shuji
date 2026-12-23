@@ -1,6 +1,7 @@
 // Editorial Dialogue Pane Header, Message Stream & Floating Vernier Minimap Rail (shuji-studio.exe v1.0.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
+#include "ui_i18n.hpp"
 #include "ui_markdown.hpp"
 #include "vendor_icons.hpp"
 #include <algorithm>
@@ -332,7 +333,8 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
 
         D2D1_COLOR_F prose_col = is_sys ? rgba(214, 224, 236, 0.84f) : rgba(228, 238, 248, 0.94f);
         for (const auto& para : m.paragraphs) {
-            y = md::render_markdown_block(gpu, dc, para, col_x0, col_x1, y, prose_col, msg_area.top, msg_area.bottom);
+            std::string shown = (is_sys && gpu.is_english_ui()) ? wide_to_utf8(i18n::translate_en(utf8_w(para))) : para;
+            y = md::render_markdown_block(gpu, dc, shown, col_x0, col_x1, y, prose_col, msg_area.top, msg_area.bottom);
             y += 3.0f;
         }
 
