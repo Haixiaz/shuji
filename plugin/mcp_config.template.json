@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "shuji": {
+      "command": "{{SHUJI_INSTALL_DIR}}/bin/shujid.exe",
+      "args": ["--mcp"],
+      "env": {
+        "SHUJI_ROOT": "{{SHUJI_DATA_DIR}}"
+      }
+    }
+  }
+}

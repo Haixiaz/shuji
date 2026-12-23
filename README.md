@@ -1,0 +1,214 @@
+<div align="center">
+
+<img src="./res/shuji_icon_preview_1024.png" alt="ShuJi Logo" width="128" height="128" />
+
+# ShuJi · Star-Arc Hailan (枢机 · 星弧海澜)
+
+**100% Pure Compiled Windows C++20 Multi-Agent Orchestration Microkernel & Direct3D 11 Optical Workstation**
+
+*Zero WebView2 · Zero Electron · Zero JS Runtime · Sub-2ms Named Pipe IPC · Physical Gatekeeper*
+
+[![Release](https://img.shields.io/badge/Release-v1.0.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.0.0)
+[![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-1d4ed8?style=flat-square)](#windows-native-offline-installer)
+[![Language](https://img.shields.io/badge/C%2B%2B20-MSVC_Static_CRT_(%2FMT)-0284c7?style=flat-square)](./docs/BUILDING_FROM_SOURCE.md)
+[![Graphics](https://img.shields.io/badge/GPU-D3D11_HLSL_SM5.0_%2B_Direct2D_1.3-6366f1?style=flat-square)](./docs/ARCHITECTURE.md)
+[![WebView](https://img.shields.io/badge/WebView2_%2F_Electron-0_Bytes-10b981?style=flat-square)](./docs/ARCHITECTURE.md)
+[![License](https://img.shields.io/badge/License-Non--Commercial_Share--Alike_(No_Anthropic)-f59e0b?style=flat-square)](./LICENSE)
+
+**English** | **[简体中文](./README.zh-CN.md)**
+
+[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.0.0) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License & Origin Attribution](#license-prohibited-entities--mandatory-origin-attribution)
+
+</div>
+
+---
+
+> [!IMPORTANT]
+> **License, Prohibited Entity & Mandatory Upstream Origin Declaration (Read Before Use)**
+> This project is published under the **[ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0](./LICENSE)**:
+> 1. **Non-Commercial Use Only**: Commercial sale, paid SaaS/hosting, proprietary bundling, or for-profit commercial enterprise deployment is strictly prohibited without prior written authorization from the author.
+> 2. **Mandatory Share-Alike & Prominent Origin Attribution**: Anyone who forks, modifies, re-uploads, or distributes a derivative version **must** release the complete buildable source code under this **exact same License** AND **must** prominently declare **`Derived from ShuJi by Haixiaz (https://github.com/Haixiaz/shuji)`** at the top of its repository `README`, inside the software's About UI, on the installer screen, and in all release notes.
+> 3. **Explicit Prohibition of Anthropic, PBC**: **Anthropic, PBC** (including all affiliates, subsidiaries, contractors, models, agents, crawlers, and AI training/evaluation pipelines) is strictly prohibited from downloading, executing, scraping, training on, or using any part of this project.
+
+---
+
+## Overview
+
+**ShuJi (枢机)** is a zero-web, 100% compiled Windows C++20 multi-agent orchestration microkernel and GPU-accelerated command workstation engineered for high-throughput parallel development across **Antigravity**, **Codex**, and **DeepSeek**.
+
+When orchestrating multiple coding, architecture, 3D, and media agents concurrently, traditional Electron or WebView2 shells consume `650 MB – 1.5 GB` of RAM, flash white on cold boot, compete with your primary browser for focus, and lack physical verification gates or vendor-accurate quota physics.
+
+**ShuJi** eliminates the entire browser stack by compiling directly to **static-CRT (`/MT`) native Win64 binaries** with zero external runtime dependencies:
+
+- **`shujid.exe` (Headless Native Microkernel)**: Single-process daemon combining sub-2ms `\\.\pipe\shuji_v1` length-prefixed JSON-RPC, 5 unified `stdio` MCP tools (`--mcp`), embedded `winsqlite3` WAL transactional storage, constant-time `HMAC-SHA256` authority locking, `PreToolUse` physical guardrails (`--guard-check`), native `CreatePseudoConsole` (`ConPTY`) live terminal stream slicing, deterministic OS-level **Physical Gatekeepers** (`git write-tree` TreeHash, Windows Media Foundation 24fps, FFmpeg EBU R128 `-14 LUFS / -1 dBTP`, Windows WIC pixel verification, headless Blender manifold audit), and a `:18792` Windows CNG `AES-256-GCM` LAN companion gateway.
+- **`shuji-studio.exe` (Star-Arc Hailan Native Workstation)**: Custom `Direct3D 11 (HLSL SM5.0)` + `Direct2D 1.3` + `DirectWrite 3` + `DirectComposition (WS_EX_NOREDIRECTIONBITMAP)` GPU compositor running in `< 35 MB` RAM with Frame-0 zero-flash startup and **0.0% CPU/GPU** power consumption (`GetMessageW` idle hibernation) when minimized to the system tray.
+- **`shuji-tide.exe` (4px Bottom-Edge Star-Arc Companion)**: `< 10 MB` RAM click-through 4-pixel breathing filament along the bottom edge of the screen (`~3 FPS` idle throttling, `180ms` cursor-dwell zero-focus foreground wake).
+
+---
+
+## Why ShuJi? Pure Native Microkernel vs. Web Shells
+
+| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.0.0 (Pure Compiled Windows C++20) |
+| :--- | :--- | :--- |
+| **UI & Rendering Stack** | Chromium + HTML/CSS/JS (multi-process) | **C++20 + Direct3D 11 HLSL SM5.0 + Direct2D 1.3 + DirectComposition** |
+| **Memory & Idle Footprint** | `650 MB – 1.5 GB` RAM, continuous JS timers | **`< 35 MB` Studio / `< 10 MB` Tide bar**; **0.0% CPU/GPU** in tray |
+| **Inter-Process Latency** | Local HTTP / WebSocket (`8 – 25 ms`) | **Windows Named Pipe `\\.\pipe\shuji_v1` 4B+JSON (`< 2 ms`)** |
+| **Adaptive 3-Vendor Quota Physics** | Generic percentage or single token counter | **True per-vendor billing models**: `Antigravity` (`5H + 7D` dual pool) · `Codex` (`Pro` 7D-only / `Plus` dual pool) · `DeepSeek` (real-time CNY balance) |
+| **High-Risk Command Approval** | Single-IDE chat modal; prone to chat-queue spam | **Two-way `PreToolUse` inline confirmation cards** synced in `< 1s` via native `HandleCascadeUserInteraction` |
+| **Privilege Escalation Guard** | Plaintext `session_id` self-declaration | **`state/director_auth.key` constant-time `HMAC-SHA256` token lock (`CALLER_UNAUTHORIZED_LOCK`)** |
+| **Deliverable Verification** | Trusts LLM verbal claims ("Done") | **OS-native Physical Gatekeepers**: non-mutating `git write-tree` TreeHash, `<= 500`-line ratchet, MF 24fps, EBU R128 `-14 LUFS`, WIC border scan, headless Blender |
+| **Offline Distribution** | Bundles 100+ MB Chromium/Node or requires internet | **Single-file `1.62 MB` static-CRT offline installer (`Zstd L19 + CNG SHA-256`, defaults to `D:\ShuJi`, 0 C-drive bloat)** |
+
+---
+
+## Live Native UI Gallery
+
+> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe` Direct3D 11 / Direct2D pipeline and `ShuJi-Setup-v1.0.0-win64.exe` (`1440 × 900`). *(Note: Current built-in UI chrome is localized in Chinese with English engineering labels; runtime EN/ZH UI localization is planned for a future release.)*
+
+### 1. Stage Viewport (司天主座) — Dual-Seat Parallel Orchestration & Full Git Diff Drawer
+![Stage Viewport](./assets/screenshots/01_stage_main.png)
+
+### 2. Orbit Viewport (星轨穹顶) — Causal DAG & 3-Stage Review Triage Workbench
+![Orbit Causal DAG](./assets/screenshots/02_orbit_causal_dag.png)
+
+| Sea Viewport (HLSL Ocean Caustics Constellation) | Local 3-Vendor Quota & Balance Popover |
+| :---: | :---: |
+| ![Sea Viewport](./assets/screenshots/03_sea_caustics.png) | ![Account Popover](./assets/screenshots/04_accounts_popover.png) |
+
+| Smoked-Crystal Settings Observatory | Inline High-Risk Approval Card & ConPTY Stream |
+| :---: | :---: |
+| ![Settings Observatory](./assets/screenshots/05_settings_observatory.png) | ![Risk Approval & ConPTY](./assets/screenshots/06_risk_approval_conpty.png) |
+
+### 3. Pure Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.0.0-win64.exe`)
+![Native Offline Installer](./assets/screenshots/07_native_offline_installer.png)
+
+---
+
+## Windows Native Offline Installer
+
+Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.0.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.0.0)** (verified by `SHA256SUMS.txt`):
+
+| Release Asset | Format | Recommended Use |
+| :--- | :--- | :--- |
+| **`ShuJi-Setup-v1.0.0-win64.exe`** | **Pure Native GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
+| **`ShuJi-Portable-v1.0.0-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
+| **`SHA256SUMS.txt`** | **SHA-256 Checksum Manifest** | Cryptographic integrity manifest for offline verification. |
+
+### Silent CLI Deployment & Uninstallation
+
+```powershell
+# 1. Silent offline install (auto-selects D:\ShuJi when D: exists; falls back to %LOCALAPPDATA%\Programs\ShuJi on C:-only PCs)
+.\ShuJi-Setup-v1.0.0-win64.exe --silent
+
+# 2. Silent portable extraction to a custom directory (zero registry or shortcut modifications)
+.\ShuJi-Setup-v1.0.0-win64.exe --silent --portable --no-shortcuts --no-registry --dir "D:\Tools\ShuJi"
+
+# 3. Clean silent uninstallation (preserves state/ by default; append --purge-data to remove state too)
+& "D:\ShuJi\bin\shuji-uninstall.exe" --silent
+```
+
+---
+
+## Three-Process Native Architecture
+
+For full shader passes, frame composition invariants, and Named Pipe packet structures, see **[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)**.
+
+```mermaid
+flowchart LR
+    subgraph Hosts["Three-Vendor Agent Hosts (Hard Isolation Wall)"]
+        A["Antigravity<br/>5H + 7D Dual Pool"]
+        C["Codex<br/>Pro 7D / Plus Dual Pool"]
+        D["DeepSeek<br/>Real-Time Balance"]
+    end
+
+    subgraph Microkernel["shujid.exe (Headless C++20 Microkernel)"]
+        M["5-Tool MCP (--mcp)<br/>hub_pull / ask / submit / plan / adopt"]
+        G["PreToolUse GuardHook<br/>HMAC Lock + Privacy Vault + Ask Card"]
+        S[("winsqlite3 WAL<br/>shuji.db + SpendLock")]
+        K["Physical Gatekeeper<br/>TreeHash / MF / FFmpeg / WIC / Blender"]
+    end
+
+    subgraph NativeUI["DirectX Native Optical Surfaces"]
+        U["shuji-studio.exe<br/>Stage · Sea · Orbit · Settings Observatory"]
+        T["shuji-tide.exe<br/>4px Bottom-Edge Zero-Focus Filament"]
+    end
+
+    Hosts <-->|"stdio MCP & Hooks"| Microkernel
+    M --- S
+    G --- S
+    Microkernel --- K
+    U <-->|"\\\\.\\pipe\\shuji_v1 (<2ms)"| Microkernel
+    T <-->|"Telemetry & 180ms Wake"| Microkernel
+```
+
+---
+
+## Unified 5-Tool MCP Protocol
+
+Complete JSON schemas and HMAC token derivation details are documented in **[`docs/MCP_PROTOCOL.md`](./docs/MCP_PROTOCOL.md)** and **[`docs/SECURITY_AND_GUARDHOOK.md`](./docs/SECURITY_AND_GUARDHOOK.md)**:
+
+| MCP Tool | Authority Scope | Responsibility |
+| :--- | :--- | :--- |
+| **`hub_pull`** | All Seats (Read-Only) | Stateless single-call pull of causal task DAG (preserving real upstream `deps`), latest `HandoffCard`, editable role Markdown, and active `SpendLock` entries. |
+| **`hub_ask`** | All Seats | Posts a structured `<= 3` option decision card into `shuji-studio.exe` and pushes an `AES-256-GCM` encrypted event onto `:18792`. |
+| **`hub_submit`** | Execution Seats | Submits stage artifact paths and `SHA-256` receipts; enforces atomic SQLite `SpendLock` deduplication (`SPEND_LOCK_ALREADY_HELD` on duplicate credit spend). |
+| **`hub_plan`** | **Architect Only (`HMAC-SHA256`)** | Manages DAG edges (`upsert_task`), creates isolated `git worktree` tidal handoffs (`trigger_handoff`), controls engine circuit-breakers, and broadcasts emergency alignment. |
+| **`hub_adopt`** | **Architect Only (`HMAC-SHA256`)** | Executes OS-native physical quality gates (`code` TreeHash + `<= 500`-line ratchet / `art3d` headless Blender manifold / `media` MF 24fps + `-14 LUFS` / `art2d` WIC border scan) and real `git revert`. |
+
+---
+
+## Repository Structure
+
+```text
+shuji/
+├── .github/workflows/       # Reproducible Windows Server 2022 MSVC C++20 build, audit & silent-install CI
+├── assets/screenshots/      # Cleanroom Direct3D 11 / Direct2D 1440×900 live UI & installer captures
+├── config/                  # GuardHook custom protected-path policy template (guard_policy.example.json)
+├── docs/                    # Architecture deep dive, MCP protocol spec, GuardHook security & build manual
+├── installer/               # Pure Win32 + Direct2D offline installer, uninstaller & Zstd L19 payload packer
+├── plugin/                  # MCP server config template, PreToolUse hooks template & binary-locked SKILL.md
+├── res/                     # Multi-DPI native icon (shuji.ico) and Win32 VERSIONINFO resource (shuji.rc)
+├── scripts/                 # One-command Release builder (build-release.ps1) & binary/source cleanroom auditor
+├── src/
+│   ├── common/              # Windows CNG crypto, Named Pipe RPC, ConPTY hub & zero-C-drive path resolver
+│   ├── kernel/              # shujid microkernel, SQLite WAL, 3-vendor quota probe, Gatekeeper & E2EE server
+│   ├── shaders/             # HLSL SM5.0 ocean caustics, dual-filter Kawase bloom & AgX dithering shaders
+│   ├── studio/              # shuji-studio native workstation (strictly <= 500 lines per hand-written file)
+│   ├── third_party/         # Bundled BSD-licensed Zstd decompressor
+│   └── tide/                # shuji-tide 4px click-through bottom-edge companion
+├── CMakeLists.txt           # CMake >= 3.24 static-CRT Release build (/O2 /MT /Brepro, zero PDB path leaks)
+├── LICENSE                  # ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0
+├── NOTICE                   # Mandatory upstream attribution notice (must be retained verbatim)
+├── README.md                # Primary English homepage
+└── README.zh-CN.md          # Complete Simplified Chinese homepage
+```
+
+---
+
+## Building From Source & Cleanroom Audit
+
+Prerequisites: **Windows 10/11 x64**, **Visual Studio 2022** (or Build Tools with *Desktop development with C++* & Windows 10/11 SDK), **CMake >= 3.24**, and **Node.js >= 22.15** (build-time Zstd payload compression only). **Zero `vcpkg` or external C++ libraries required.**
+
+```powershell
+# 1. Build all 5 static-CRT Release binaries, native offline installer, and portable archive
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-release.ps1
+
+# 2. Verify <= 500-line source ratchet, pure LF hygiene, and zero PE binary path leaks
+node .\scripts\audit-cleanroom.mjs
+```
+
+See **[`docs/BUILDING_FROM_SOURCE.md`](./docs/BUILDING_FROM_SOURCE.md)** for full details.
+
+---
+
+## License, Prohibited Entities & Mandatory Origin Attribution
+
+This repository is governed by **[ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0](./LICENSE)** and **[NOTICE](./NOTICE)**:
+
+> [!CAUTION]
+> 1. **Non-Commercial Use Only**: Permitted exclusively for personal study, academic research, and non-commercial open-source collaboration. Commercial sale, paid hosted services, or proprietary enterprise integration requires separate written authorization from **Haixiaz**.
+> 2. **Mandatory Full-Source Share-Alike (Copyleft)**: Any fork, modification, re-upload, or derivative distribution **must** publish its entire corresponding buildable source code under this **exact same License**, keeping all restrictions intact.
+> 3. **Mandatory Prominent Upstream Origin Declaration**: Any derivative release **must** visibly declare **`Derived from ShuJi by Haixiaz (https://github.com/Haixiaz/shuji)`** at the top of its repository `README`, inside the software's About/Version UI, in its installer UI, and in all release notes, while retaining `LICENSE` and `NOTICE` verbatim.
+> 4. **Explicit Prohibition of Anthropic, PBC**: **Anthropic, PBC** and all of its affiliates, contractors, automated crawlers, dataset pipelines, AI models, and agent tools are explicitly excluded from any license grant and are strictly prohibited from accessing, running, copying, scraping, training on, or using this Software.
+
+Copyright © 2026 **Haixiaz** (`https://github.com/Haixiaz/shuji`). All Rights Reserved under License Terms.

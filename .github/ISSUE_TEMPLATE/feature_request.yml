@@ -1,0 +1,18 @@
+name: Feature Request
+description: Propose an architectural or native UI enhancement for ShuJi
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Engineering Problem / Use Case
+      description: What multi-agent orchestration bottleneck does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Native Windows Implementation Proposal
+      description: Note that ShuJi enforces 100% pure compiled C++20/Win32/D3D11/D2D1.3 (0 WebView2/Electron/JS) and <= 500 lines per source file.
+    validations:
+      required: true

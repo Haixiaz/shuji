@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a reproducible defect in shujid, shuji-studio, shuji-tide, or the native offline installer
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ShuJi Version & Windows Build
+      description: Output of `shujid.exe --version` and `winver`
+      placeholder: "ShuJi v1.0.0 / Windows 11 24H2 (x64)"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - shujid.exe (Microkernel / MCP / SQLite WAL / GuardHook)
+        - shuji-studio.exe (D3D11 + Direct2D 1.3 Workstation)
+        - shuji-tide.exe (4px Bottom-Edge Companion)
+        - ShuJi-Setup / shuji-uninstall (Native Offline Installer)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal deterministic steps to reproduce the issue
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true

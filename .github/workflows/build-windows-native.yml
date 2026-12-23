@@ -1,0 +1,49 @@
+name: Build Windows Native Suite & Offline Installer
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-win64-native:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (for Zstd payload packer & cleanroom auditor)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build Pure C++20 Binaries & Native Offline Installer
+        shell: pwsh
+        run: |
+          .\scripts\build-release.ps1
+
+      - name: Run Source & PE Binary Cleanroom Audit
+        shell: pwsh
+        run: |
+          node .\scripts\audit-cleanroom.mjs
+
+      - name: Smoke-Test Offline Installer Silent Deployment & E2EE Selftest
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP "shuji-ci-install"
+          $setupExe = Join-Path $PWD "dist\ShuJi-Setup-v1.0.0-win64.exe"
+          Start-Process -FilePath $setupExe -ArgumentList "--silent", "--portable", "--no-shortcuts", "--no-registry", "--dir", $testDir -Wait -NoNewWindow
+          & "$testDir\bin\shujid.exe" --version
+          & "$testDir\bin\shujid.exe" --e2ee-selftest
+          if ($LASTEXITCODE -ne 0) { throw "E2EE selftest failed" }
+
+      - name: Upload Native Offline Installer & Portable Archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShuJi-v1.0.0-win64-Native
+          path: |
+            dist/ShuJi-Setup-v1.0.0-win64.exe
+            dist/ShuJi-Portable-v1.0.0-win64.zip
+            dist/SHA256SUMS.txt

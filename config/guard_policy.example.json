@@ -1,0 +1,7 @@
+{
+  "protected_paths": [
+    "C:\\Users\\YourName\\Documents\\PrivateVault",
+    "D:\\Confidential"
+  ],
+  "notes": "Copy this file to %LOCALAPPDATA%\\ShuJi\\state\\guard_policy.json to enforce kernel-level PreToolUse physical path blocking."
+}

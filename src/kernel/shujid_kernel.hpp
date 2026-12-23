@@ -1,0 +1,102 @@
+#pragma once
+// ShuJi Microkernel Core Class Declaration (ShuJi v1.0.0 modular split <= 500 lines)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <atomic>
+#include <deque>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+#include "../common/conpty_runner.hpp"
+#include "../common/ipc_pipe.hpp"
+#include "../common/json.hpp"
+#include "../common/win_util.hpp"
+#include "db.hpp"
+#include "e2ee_server.hpp"
+#include "gatekeeper.hpp"
+#include "guard_hook.hpp"
+#include "live_bridge.hpp"
+#include "local_accounts.hpp"
+#include "mcp_server.hpp"
+#include "quota_relay.hpp"
+#include "review_triage.hpp"
+#include "skill_doc.hpp"
+
+namespace shuji {
+
+struct FlashRetryJob {
+    std::string target_id;
+    std::string platform;
+    std::string session_id;
+    std::string repo_path;
+    std::string seat_name;
+    std::string prompt;
+    int attempt = 0;           // 0 -> +1m, 1 -> +3m, 2 -> +10m
+    int64_t next_try_ms = 0;
+};
+
+class ShujiKernel {
+public:
+    bool init();
+    void start_background();
+    void stop_background();
+
+    Json handle_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id = "");
+    Json handle_v12_rpc(const std::string& method, const Json& params);
+    Json handle_mcp_tool(const std::string& tool, const Json& args, bool is_worker);
+    void set_shutdown_cb(std::function<void()> cb) { on_shutdown_ = std::move(cb); }
+
+private:
+    Json handle_send_message(const Json& params);
+    void dispatch_to_seat_async(const std::string& target_id, const std::string& plat,
+                                const std::string& sid, const std::string& repo,
+                                const std::string& sname, const std::string& prompt,
+                                bool is_codex_off, int retry_attempt = 0);
+    void enqueue_flash_retry(const FlashRetryJob& job);
+    void tick_flash_retries();
+
+    void refresh_plugins_cache();
+    void refresh_slow_telemetry();
+    void sync_single_seat(const std::string& sid_key, const std::string& sname,
+                          const std::string& plat, const std::string& sess,
+                          bool is_worker_relay, Json* out_exec_steps = nullptr);
+    void refresh_fast_sessions();
+    Json build_full_snapshot();
+
+    static bool is_transient_network_error(const std::string& err);
+
+    ShujiDb db_;
+    LocalAccountManager accounts_;
+    ReviewTriageManager triage_;
+    std::vector<LiveEngineQuota> last_probed_tel_;
+    std::atomic<bool> codex_disabled_{ false };
+    std::atomic<int> guard_blocked_count_{ 0 };
+    std::atomic<bool> bg_stop_{ false };
+    std::thread th_slow_;
+    std::thread th_fast_;
+    std::function<void()> on_shutdown_;
+
+    std::mutex cache_mu_;
+    Json cached_telemetry_;
+    double cached_kv_hit_ = 0.0;
+    Json cached_live_diffs_;
+    Json cached_ctx_vault_;
+    Json cached_timeline_cues_;
+    Json cached_plugins_;
+    Json cached_media_;
+    Json cached_exec_steps_;
+    Json cached_visual_deliverables_;
+    Json cached_file_locks_;
+    std::set<std::string> pushed_vd_ids_;
+    std::map<std::string, int64_t> last_auto_handoff_ms_;
+
+    std::mutex retry_mu_;
+    std::deque<FlashRetryJob> retry_queue_;
+};
+
+} // namespace shuji

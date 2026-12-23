@@ -1,0 +1,33 @@
+# Build & CMake outputs
+build/
+out/
+bin/
+bin_out/
+dist/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.aps
+*.res
+
+# Runtime state, SQLite WAL & local credentials (NEVER commit)
+state/
+.cache/
+*.db
+*.db-wal
+*.db-shm
+*.key
+e2ee_devices.json
+local_account_vault*
+guard_policy.json
+portable.flag
+
+# IDE & OS
+.vs/
+.vscode/
+CMakeUserPresets.json
+Thumbs.db
+Desktop.ini
