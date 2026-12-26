@@ -1,4 +1,4 @@
-// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.1.0)
+// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.2.0)
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {
@@ -19,7 +19,7 @@ void add_tray_icon(StudioApp* app) {
     nid.uCallbackMessage = WM_SHUJI_TRAY;
     nid.hIcon = app->tray_hicon;
     const bool en_tip = (app->state.ov.ui_language == "en-US");
-    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.1.0" : L"枢机 · 星弧海澜 v1.1.0", _TRUNCATE);
+    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.2.0" : L"枢机 · 星弧海澜 v1.2.0", _TRUNCATE);
     if (Shell_NotifyIconW(NIM_ADD, &nid)) {
         nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid);
@@ -306,7 +306,7 @@ LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             app->has_pending_convs = false;
         }
         app->chrome.ingest_local_convs(app->state, resp);
-        if (!app->state.onboarded && !app->state.conv_picker_open && !app->state.local_convs.empty()) {
+        if (!app->state.onboarded && !app->state.ov.workspace_only_active && !app->state.conv_picker_open && !app->state.local_convs.empty()) {
             if (app->state.intro_active) app->state.pending_onboarding = true;
             else app->chrome.open_conv_picker_onboarding(app->state);
         }

@@ -124,11 +124,30 @@ inline std::filesystem::path resolve_dsh_root() {
     return app_root;
 }
 
+inline std::string workspace_only_hash10() {
+    std::string raw = get_env_utf8(L"SHUJI_WORKSPACE_ONLY");
+    if (raw.empty()) return {};
+    for (char& c : raw) if (c == '/') c = '\\';
+    while (raw.size() > 3 && raw.back() == '\\') raw.pop_back();
+    std::string lo = to_lower_ascii(raw);
+    uint64_t h = 14695981039346656037ULL;
+    for (unsigned char ch : lo) { h ^= ch; h *= 1099511628211ULL; }
+    char buf[20];
+    std::snprintf(buf, sizeof(buf), "%010llx", static_cast<unsigned long long>(h & 0xFFFFFFFFFFULL));
+    return buf;
+}
+
 inline std::filesystem::path resolve_state_dir() {
     std::string ov = get_env_utf8(L"SHUJI_STATE_DIR_OVERRIDE");
-    auto d = !ov.empty()
-        ? std::filesystem::path(utf8_to_wide(ov))
-        : (resolve_dsh_root() / L"state");
+    std::filesystem::path d;
+    if (!ov.empty()) {
+        d = std::filesystem::path(utf8_to_wide(ov));
+    } else {
+        std::string wsh = workspace_only_hash10();
+        d = !wsh.empty()
+            ? (resolve_dsh_root() / L".cache" / L"shuji-ws-state" / utf8_to_wide(wsh))
+            : (resolve_dsh_root() / L"state");
+    }
     std::error_code ec;
     std::filesystem::create_directories(d, ec);
     return d;

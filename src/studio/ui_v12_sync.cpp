@@ -160,6 +160,11 @@ std::string format_vendor_seat_badge(
 }
 
 void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
+    if (snap.contains("workspace_only_active")) {
+        st.ov.workspace_only_active = snap.get_bool("workspace_only_active", st.ov.workspace_only_active);
+        if (!snap.get_str("workspace_only_name").empty()) st.ov.workspace_only_name = snap.get_str("workspace_only_name");
+        st.ov.privacy_mask = snap.get_bool("privacy_mask", st.ov.privacy_mask);
+    }
     const Json& tel = snap.at_or_null("telemetry");
     if (tel.is_array()) {
         for (const auto& t : tel.as_array()) {

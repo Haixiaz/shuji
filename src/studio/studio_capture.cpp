@@ -1,4 +1,4 @@
-// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.1.0
+// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.2.0
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {
@@ -63,6 +63,9 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
         app.state.ov.account_popover_anim = 0.0f;
         app.state.ov.settings_open = false;
         app.state.ov.settings_anim = 0.0f;
+        app.state.ov.new_seat_open = false;
+        app.state.ov.new_seat_busy = false;
+        app.state.focus = StudioState::FocusTarget::Composer;
         app.state.ov.pending_approvals.clear();
         app.state.ov.collapsed_ws_ids.clear();
         app.state.view_mode = kViewStage;
@@ -359,6 +362,25 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.ov.expanded_review_code.clear();
     app.state.ov.review_triage_tab = 1;
     all_ok &= render_and_save(L"34_lens_orbit_review_viewed_tab.png", 26.6f);
+
+    reset_view();
+    app.state.active_thread_id = "maint";
+    app.state.ov.workspace_only_active = true;
+    app.state.ov.workspace_only_name = "starfield-shooter";
+    app.chrome.open_new_seat_modal(app.state, "ws_isolated");
+    app.state.ov.new_seat_name = L"Game Logic";
+    app.state.ov.new_seat_plat_idx = 1;
+    all_ok &= render_and_save(L"35_new_seat_modal.png", 27.0f);
+
+    reset_view();
+    app.state.active_thread_id = "maint";
+    app.state.right_open = true;
+    app.state.right_anim = 1.0f;
+    app.state.lens_tab = 4;
+    app.state.focus = StudioState::FocusTarget::ConPtyInput;
+    app.state.ov.conpty_cmd_text = L"npm run build";
+    app.state.ov.cur_conpty_cmd.move_to_end(app.state.ov.conpty_cmd_text);
+    all_ok &= render_and_save(L"36_conpty_command_bar.png", 27.4f);
 
     return all_ok ? 0 : 2;
 }

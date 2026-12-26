@@ -82,7 +82,7 @@ void StudioChrome::on_mouse_move(StudioState& st, float x, float y, float w, flo
         }
     }
 
-    if (st.pure_canvas || st.xray_on() || st.lightbox_open || st.conv_picker_open || st.ov.settings_open || st.intro_active) return;
+    if (st.pure_canvas || st.xray_on() || st.lightbox_open || st.conv_picker_open || st.ov.settings_open || st.ov.new_seat_open || st.intro_active) return;
 
     st.left_prox = std::max(0.16f, 1.0f - x / 136.0f);
     st.right_prox = std::max(0.16f, 1.0f - (w - x) / 116.0f);
@@ -95,7 +95,7 @@ void StudioChrome::on_mouse_move(StudioState& st, float x, float y, float w, flo
              st.dragging_thread_id.empty() && st.drag_press_tid.empty() && x > 344.0f) st.left_open = false;
 
     if (x >= w - 34.0f && y > 52.0f && y < h - 52.0f) st.right_open = true;
-    else if (st.right_open && x < w - 410.0f) st.right_open = false;
+    else if (st.right_open && st.focus != StudioState::FocusTarget::ConPtyInput && x < w - 410.0f) st.right_open = false;
 }
 
 void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, float h) {
@@ -107,7 +107,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
     }
     if (!st.editing_ws_id.empty() && x > 312.0f) commit_ws_rename(st, false);
 
-    if (st.split_open && !st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open) {
+    if (st.split_open && !st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open) {
         float left_pad = st.rail_pinned ? (312.0f * st.left_anim) : 0.0f;
         bool in_left_veil = (st.left_anim > 0.5f && x < 312.0f);
         bool in_right_lens = (st.right_anim > 0.5f && x > w - 378.0f);

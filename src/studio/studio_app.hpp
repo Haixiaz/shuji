@@ -17,6 +17,7 @@
 
 #include "../common/ipc_pipe.hpp"
 #include "../common/win_util.hpp"
+#include "../kernel/workspace_filter.hpp"
 #include "gpu_renderer.hpp"
 #include "icon_export.hpp"
 #include "media_scrub.hpp"
@@ -27,6 +28,14 @@ namespace shuji::studio_host {
 
 constexpr const wchar_t* kStudioWindowClass = L"ShuJiStudioNativeV1";
 constexpr const wchar_t* kTideWindowClass   = L"ShuJiTideBarV1";
+
+inline std::wstring resolve_studio_window_class() {
+    std::string ws_hash = workspace_only_hash10();
+    if (!ws_hash.empty()) return std::wstring(kStudioWindowClass) + L"_" + utf8_to_wide(ws_hash);
+    std::string pipe_ov = get_env_utf8(L"SHUJI_PIPE_NAME_OVERRIDE");
+    if (!pipe_ov.empty()) return std::wstring(kStudioWindowClass) + L"_OV";
+    return kStudioWindowClass;
+}
 constexpr UINT WM_SHUJI_WAKE     = WM_APP + 77;
 constexpr UINT WM_SHUJI_SNAPSHOT = WM_APP + 78;
 constexpr UINT WM_SHUJI_CONVS    = WM_APP + 79;
@@ -131,7 +140,7 @@ inline void save_studio_prefs(const StudioState& st) {
     Json cws = Json::array();
     for (const auto& id : st.ov.collapsed_ws_ids) cws.push_back(id);
     j["collapsed_ws_ids"] = std::move(cws);
-    j["version"] = "1.1.0";
+    j["version"] = "1.2.0";
     write_text_file(studio_prefs_path(), j.dump());
 }
 
@@ -174,6 +183,10 @@ inline void ensure_shujid_running() {
     if (!std::filesystem::exists(daemon_exe)) return;
 
     std::wstring cmd = L"\"" + daemon_exe.wstring() + L"\" --daemon";
+    if (WorkspaceIsolation::is_active()) {
+        cmd += L" --workspace-only \"" + utf8_to_wide(WorkspaceIsolation::workspace_dir()) + L"\"";
+        cmd += WorkspaceIsolation::is_privacy_mask_enabled() ? L" --privacy-mask" : L" --no-privacy-mask";
+    }
     STARTUPINFOW si{};
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESHOWWINDOW;
@@ -193,6 +206,7 @@ inline void ensure_shujid_running() {
 
 // Automatic guardian keep-alive for shuji-tide.exe companion bar!
 inline void ensure_tide_running() {
+    if (WorkspaceIsolation::is_active()) return;
     if (FindWindowW(kTideWindowClass, nullptr)) return;
     wchar_t exe_path[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, exe_path, MAX_PATH);
@@ -215,6 +229,7 @@ inline void ensure_tide_running() {
 }
 
 inline void stop_tide_running() {
+    if (WorkspaceIsolation::is_active()) return;
     if (HWND hw = FindWindowW(kTideWindowClass, nullptr)) {
         PostMessageW(hw, WM_CLOSE, 0, 0);
     }
@@ -261,6 +276,16 @@ inline void position_ime_candidate(StudioApp* app) {
         const auto& r = app->state.ov.add_acc_rects[idx];
         pt.x = static_cast<LONG>(((r.right > r.left) ? r.left + 8.0f : dip_w * 0.45f) * scale);
         pt.y = static_cast<LONG>(((r.bottom > r.top) ? r.bottom + 2.0f : 380.0f) * scale);
+    } else if (app->state.focus == StudioState::FocusTarget::ConPtyInput) {
+        const auto& r = app->state.ov.conpty_cmd_rect;
+        pt.x = static_cast<LONG>(((r.right > r.left) ? r.left + 8.0f : dip_w - 330.0f) * scale);
+        pt.y = static_cast<LONG>(((r.bottom > r.top) ? r.top - 24.0f : dip_h - 80.0f) * scale);
+    } else if (app->state.focus == StudioState::FocusTarget::NewSeatName ||
+               app->state.focus == StudioState::FocusTarget::NewSeatPrompt) {
+        const auto& r = (app->state.focus == StudioState::FocusTarget::NewSeatPrompt)
+            ? app->state.ov.new_seat_prompt_rect : app->state.ov.new_seat_name_rect;
+        pt.x = static_cast<LONG>(((r.right > r.left) ? r.left + 12.0f : dip_w * 0.40f) * scale);
+        pt.y = static_cast<LONG>(((r.bottom > r.top) ? r.bottom + 2.0f : dip_h * 0.50f) * scale);
     } else {
         int pane = (app->state.split_open && app->state.active_pane == 1) ? 1 : 0;
         const auto& r = app->state.composer_rect[pane];

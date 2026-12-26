@@ -1,6 +1,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
+#include "workspace_filter.hpp"
 #include "../common/conpty_runner.hpp"
 
 namespace shuji {
@@ -155,8 +156,41 @@ Json LiveBridge::spawn_agy_worker(const std::string& title, const std::string& s
     if (!ep.found) { out["ok"] = false; out["error"] = "AGY LS offline"; return out; }
     auto hdrs = make_agy_headers(ep);
 
+    std::string project_id;
+    if (!workspace_dir.empty()) {
+        std::string pid = generate_uuid_v4();
+        std::string folder_uri = path_to_file_uri(workspace_dir);
+        Json res_item = Json::object();
+        std::error_code ec;
+        if (std::filesystem::exists(std::filesystem::path(utf8_to_wide(workspace_dir)) / L".git", ec)) {
+            Json gf = Json::object(); gf["folderUri"] = folder_uri;
+            res_item["gitFolder"] = std::move(gf);
+        } else {
+            res_item["folderUri"] = folder_uri;
+        }
+        Json res_arr = Json::array(); res_arr.push_back(std::move(res_item));
+        Json proj_res = Json::object(); proj_res["resources"] = std::move(res_arr);
+        Json pgrants = Json::object(); pgrants["v2Migrated"] = true;
+        Json proj = Json::object();
+        proj["id"] = pid;
+        proj["name"] = utf8_truncate(title.empty() ? wide_to_utf8(std::filesystem::path(utf8_to_wide(workspace_dir)).filename().wstring()) : title, 40);
+        proj["projectResources"] = std::move(proj_res);
+        proj["permissionGrants"] = std::move(pgrants);
+        proj["settings"] = Json::object();
+        proj["isWorkspaceOnly"] = false;
+        Json preq = Json::object(); preq["project"] = std::move(proj);
+        auto pr = winhttp_post_json(L"127.0.0.1", ep.http_port,
+            L"/exa.language_server_pb.LanguageServerService/CreateProject",
+            preq, hdrs, 6000);
+        if (pr.ok && pr.json.is_object()) {
+            project_id = pr.json.at_or_null("project").get_str("id", pid);
+        }
+    }
+
     Json req = Json::object();
+    if (!project_id.empty()) req["projectId"] = project_id;
     req["title"] = title;
+    req["model"] = "pro";
     Json tags = Json::array();
     tags.push_back("shuji-worker");
     if (!seat_id.empty()) tags.push_back(seat_id);
@@ -176,6 +210,7 @@ Json LiveBridge::spawn_agy_worker(const std::string& title, const std::string& s
         req, hdrs, 12000);
     out["ok"] = cr.ok;
     out["http_status"] = cr.status;
+    if (!project_id.empty()) out["project_id"] = project_id;
     if (cr.ok && cr.json.is_object()) {
         std::string cid = cr.json.get_str("id");
         if (cid.empty()) cid = cr.json.get_str("conversationId");
@@ -183,6 +218,7 @@ Json LiveBridge::spawn_agy_worker(const std::string& title, const std::string& s
         if (cid.empty()) cid = cr.json.at_or_null("conversation").get_str("id");
         if (cid.empty()) cid = cr.json.at_or_null("conversation").get_str("conversationId");
         out["conversation_id"] = cid;
+        if (cid.empty()) { out["ok"] = false; out["error"] = "CreateConversation returned empty id"; }
     } else {
         out["error"] = utf8_truncate(cr.body, 300);
     }
@@ -219,7 +255,8 @@ Json LiveBridge::dispatch_codex_message(const std::string& thread_id, const std:
         return out;
     }
     std::wstring codex = resolve_codex_exe();
-    std::wstring wcwd = cwd.empty() ? resolve_dsh_root().wstring() : utf8_to_wide(cwd);
+    std::string def_cwd = WorkspaceIsolation::is_active() ? WorkspaceIsolation::workspace_dir() : wide_to_utf8(resolve_dsh_root().wstring());
+    std::wstring wcwd = cwd.empty() ? utf8_to_wide(def_cwd) : utf8_to_wide(cwd);
 
     // Check if thread writer lock is active -> use `codex queue`, else detached `codex exec resume`
     auto lock_file = std::filesystem::path(utf8_to_wide(get_env_utf8(L"USERPROFILE")))
@@ -266,17 +303,27 @@ Json LiveBridge::dispatch_dsh_message(const std::string& session_id, const std::
     Json out = Json::object();
     out["platform"] = "DSH";
     out["session_id"] = session_id;
+    std::string use_cwd = !cwd.empty() ? cwd : (WorkspaceIsolation::is_active() ? WorkspaceIsolation::workspace_dir() : wide_to_utf8(resolve_dsh_root().wstring()));
     Json body = Json::object();
     body["sessionId"] = session_id;
     body["createNew"] = session_id.empty();
-    body["cwd"] = cwd.empty() ? wide_to_utf8(resolve_dsh_root().wstring()) : cwd;
-    body["workspaces"] = Json::array();
+    body["cwd"] = use_cwd;
+    Json ws_arr = Json::array();
+    if (!use_cwd.empty()) ws_arr.push_back(use_cwd);
+    body["workspaces"] = std::move(ws_arr);
     body["title"] = title;
     body["text"] = text;
     auto hr = winhttp_post_json(L"127.0.0.1", 47833, L"/push-dsh", body, {}, 6000);
-    out["ok"] = hr.ok;
+    bool resp_ok = hr.ok && (!hr.json.is_object() || hr.json.get_bool("ok", true));
+    out["ok"] = resp_ok;
     out["http_status"] = hr.status;
-    if (!hr.ok) out["error"] = hr.body.empty() ? "DSH :47833 unreachable" : utf8_truncate(hr.body, 250);
+    if (hr.json.is_object() && !hr.json.get_str("sessionId").empty()) {
+        out["session_id"] = hr.json.get_str("sessionId");
+    }
+    if (!resp_ok) {
+        std::string err = hr.json.is_object() ? hr.json.get_str("error") : "";
+        out["error"] = !err.empty() ? err : (hr.body.empty() ? "DSH :47833 unreachable" : utf8_truncate(hr.body, 250));
+    }
     return out;
 }
 

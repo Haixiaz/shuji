@@ -46,7 +46,7 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
     const auto& f = gpu.fonts();
     const float pw = pane_rc.right - pane_rc.left;
     const bool is_split_right = (pane_idx == 1);
-    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open);
+    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open);
     const ExecutionProgressState* ep = resolve_pane_exec_progress(st, th.id, pane_idx);
     const float exec_h = measure_exec_progress_height(st, ep);
     const float side_margin = st.split_open ? 54.0f : 136.0f;

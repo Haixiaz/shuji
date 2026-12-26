@@ -1,5 +1,6 @@
 #include "db_internal.hpp"
 #include "guard_hook.hpp"
+#include "workspace_filter.hpp"
 #include "../common/win_util.hpp"
 
 namespace shuji {
@@ -214,12 +215,13 @@ void ShujiDb::run_migrations() {
 
     // Backfill primary_session_id from session_id if not yet populated
     exec_sql("UPDATE seats SET primary_session_id=session_id WHERE primary_session_id='' AND session_id!='';");
-    exec_sql("UPDATE threads SET title='枢机 v1.1.0 原生微内核与跨端底座维护' WHERE id='maint' AND (title LIKE '%枢机 v1.0%' OR title LIKE '%枢机原生微内核%');");
+    exec_sql("UPDATE threads SET title='枢机 v1.2.0 原生微内核与跨端底座维护' WHERE id='maint' AND (title LIKE '%枢机 v1.0%' OR title LIKE '%枢机原生微内核%');");
     exec_sql("DELETE FROM threads WHERE id LIKE 'seat_custom_%' AND id IN (SELECT id FROM seats WHERE session_id='' AND primary_session_id='');");
     exec_sql("DELETE FROM seats WHERE id LIKE 'seat_custom_%' AND session_id='' AND primary_session_id='';");
 }
 
 void ShujiDb::backfill_pinned_bindings() {
+    if (WorkspaceIsolation::is_active()) return;
     exec_sql("UPDATE seats SET short_eng='DSH', engine='DeepSeek · 热驻留' WHERE platform='DSH' AND short_eng!='DSH';");
     exec_sql("UPDATE seats SET failover_json='[\"AGY\",\"Codex\",\"DSH\"]' WHERE lower(failover_json) LIKE '%clau%';");
 }
@@ -241,6 +243,13 @@ void ShujiDb::seed_initial_state_if_empty() {
     if (count > 0) return;
 
     int64_t now = now_epoch_ms();
+    if (WorkspaceIsolation::is_active()) {
+        Stmt st(db_, "INSERT INTO workspaces(id,name,tag,sort_order,updated_ms) VALUES('ws_isolated',?,'Isolated Workspace',1,?);");
+        st.bind_text(1, WorkspaceIsolation::workspace_basename());
+        st.bind_int(2, now);
+        sqlite3_step(st.s);
+        return;
+    }
     exec_sql("BEGIN TRANSACTION;");
 
     auto ins_ws = [&](const char* id, const char* name, const char* tag, int ord) {
@@ -287,12 +296,13 @@ void ShujiDb::seed_initial_state_if_empty() {
     ins_thread("art2d",    "ws_art",  "art2d",    "正交视觉概念设定与 WIC 像素体检", "Folder Workspace");
     ins_thread("art3d",    "ws_art",  "art3d",    "高模水密拓扑精修与 KTX2 纹理烘焙", "Folder Workspace");
     ins_thread("media",    "ws_reel", "media",    "24fps 分镜时间轴合成与 -14 LUFS 校音", "Independent Pipeline");
-    ins_thread("maint",    "ws_core", "maint",    "枢机 v1.1.0 原生微内核与跨端底座维护", "Git Worktree");
+    ins_thread("maint",    "ws_core", "maint",    "枢机 v1.2.0 原生微内核与跨端底座维护", "Git Worktree");
 
     exec_sql("COMMIT;");
 }
 
 void ShujiDb::sync_role_markdown_files(const std::filesystem::path& state_dir) {
+    if (WorkspaceIsolation::is_active()) return;
     auto roles_dir = state_dir / L"roles";
     auto handoffs_dir = state_dir / L"handoffs";
     std::error_code ec;

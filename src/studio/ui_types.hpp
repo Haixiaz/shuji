@@ -1,5 +1,5 @@
 #pragma once
-// Shared UI & Interactive State Types for shuji-studio.exe v1.0.0 (Pure Windows Native C++20)
+// Shared UI & Interactive State Types for shuji-studio.exe v1.2.0 (Pure Windows Native C++20)
 #include "ui_hits.hpp"
 #include "ui_overlay_types.hpp"
 #include "../common/json.hpp"
@@ -363,7 +363,7 @@ struct StudioState {
         None, Composer, WsRename, LineAnnot,
         ApprovalInput, SettingsSearch, SettingsProfileField,
         SettingsAddAccName, SettingsAddAccEmail, SettingsAddAccTier,
-        ReviewNote
+        ReviewNote, ConPtyInput, NewSeatName, NewSeatPrompt
     };
     FocusTarget focus = FocusTarget::Composer;
     std::wstring composer_text[2];

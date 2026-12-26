@@ -1,4 +1,5 @@
 #include "db_internal.hpp"
+#include "workspace_filter.hpp"
 #include "guard_hook.hpp"
 #include "../common/win_util.hpp"
 #include <algorithm>
@@ -9,6 +10,7 @@ using db_detail::Stmt;
 using db_detail::col_text;
 
 std::string ShujiDb::get_pm_primary_session_id() {
+    if (WorkspaceIsolation::is_active()) return "";
     std::lock_guard<std::mutex> lk(mu_);
     Stmt st(db_, "SELECT primary_session_id, session_id FROM seats WHERE id='pm' LIMIT 1;");
     if (st && sqlite3_step(st.s) == SQLITE_ROW) {

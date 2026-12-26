@@ -2,6 +2,13 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.2.0] - 2026-12-26
+
+### Real Multi-Agent Collaboration Loop: Single-Workspace Pure Isolation, `hub_plan` Auto-Fanout & Interactive ConPTY
+- **Single-Workspace Pure Isolation & Privacy Mask (`workspace_filter.hpp`, `win_str_fs.hpp`, `ipc_pipe.hpp`, `shujid_main.cpp`, `studio_main.cpp`)**: Added `--workspace-only <dir>` / `SHUJI_WORKSPACE_ONLY` and `--privacy-mask` / `SHUJI_PRIVACY_MASK` modes with automatically derived isolated Named Pipe (`\\.\pipe\shuji_ws_<hash10>`), isolated state storage, zero exposure of unrelated host conversations/tasks/media, and dynamic OS username/email/path masking.
+- **`hub_plan` Concurrent Auto-Dispatch Fan-Out & Lightweight Role Seat Creation (`plan_autofanout.cpp`, `seat_conpty_rpc.cpp`, `lb_dispatch.cpp`, `ui_new_seat_modal.cpp`)**: Extended `hub_plan(action="upsert_task")` with `auto_dispatch: true` and batch `tasks[]` parallel fan-out via `LiveBridge` (with upstream `deps` gating, firewall checks, `(task_id + rev)` idempotency locks, and live Star Orbit `running` pulses), plus `create_role_seat` RPC and native bilingual **New Role Seat** UI.
+- **Interactive ConPTY Terminal Command Bar (`ui_conpty_bar.cpp`, `seat_conpty_rpc.cpp`, `ui_right_lens.cpp`)**: Added a native Direct2D/DirectWrite + IME command bar to Right Observatory Tab 4 (`Terminal`) backed by `conpty_exec` / `conpty_kill` RPCs with live output streaming, command history, and full `GuardHook` redline + inline high-risk confirmation card routing.
+
 ## [1.1.0] - 2026-12-26
 
 ### License v1.1 & Repository Positioning Update

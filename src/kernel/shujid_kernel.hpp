@@ -1,5 +1,5 @@
 #pragma once
-// ShuJi Microkernel Core Class Declaration (ShuJi v1.1.0 modular split <= 500 lines)
+// ShuJi Microkernel Core Class Declaration (ShuJi v1.2.0 modular split <= 500 lines)
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -26,6 +26,7 @@
 #include "quota_relay.hpp"
 #include "review_triage.hpp"
 #include "skill_doc.hpp"
+#include "workspace_filter.hpp"
 
 namespace shuji {
 
@@ -51,6 +52,9 @@ public:
     Json handle_mobile_and_ext_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id);
     Json handle_mobile_media_rpc(const std::string& method, const Json& params);
     Json handle_mcp_tool(const std::string& tool, const Json& args, bool is_worker);
+    Json handle_plan_upsert_and_fanout(const Json& args);
+    Json handle_create_role_seat(const Json& params);
+    Json handle_conpty_exec(const Json& params);
     void set_shutdown_cb(std::function<void()> cb) { on_shutdown_ = std::move(cb); }
 
 private:
@@ -111,6 +115,13 @@ private:
 
     std::mutex retry_mu_;
     std::deque<FlashRetryJob> retry_queue_;
+
+    std::mutex dispatch_lock_mu_;
+    std::set<std::string> dispatched_plan_keys_;
+    bool dispatch_locks_loaded_ = false;
+    bool try_acquire_plan_dispatch_lock(const std::string& lock_key);
+    void mark_seat_running_pulse(const std::string& seat_id, const std::string& plat,
+                                 const std::string& sid, const std::string& focus_text);
 };
 
 } // namespace shuji

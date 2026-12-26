@@ -17,8 +17,10 @@ bool ShujiKernel::init() {
     codex_manual_disabled_.store(manual_cdx_off);
     codex_auto_disabled_.store(db_.is_engine_auto_off("Codex"));
     codex_disabled_.store(manual_cdx_off || codex_auto_disabled_.load());
-    if (accounts_.get_settings().tide_companion_enabled) ensure_tide_companion_alive();
-    else stop_tide_companion_window();
+    if (!WorkspaceIsolation::is_active()) {
+        if (accounts_.get_settings().tide_companion_enabled) ensure_tide_companion_alive();
+        else stop_tide_companion_window();
+    }
     refresh_slow_telemetry();
     refresh_fast_sessions();
     return true;
@@ -101,7 +103,8 @@ Json ShujiKernel::handle_send_message(const Json& params) {
 
     Json user_extra = Json::object();
     user_extra["exec_mode"] = exec_mode;
-    db_.append_message(tid, "user", accounts_.get_settings().director_name, exec_mode == "Auto" ? "" : ("模式 · " + exec_mode), false, "text", paras, user_extra);
+    std::string uauth = WorkspaceIsolation::is_privacy_mask_enabled() ? std::string("Studio Lead") : accounts_.get_settings().director_name;
+    db_.append_message(tid, "user", uauth, exec_mode == "Auto" ? "" : ("模式 · " + exec_mode), false, "text", paras, user_extra);
 
     std::string dispatch_prompt = full_prompt;
     if (exec_mode == "Plan") {
@@ -194,8 +197,10 @@ void ShujiKernel::refresh_plugins_cache() {
 
 void ShujiKernel::refresh_slow_telemetry() {
     auto kset = accounts_.get_settings();
-    if (kset.tide_companion_enabled) ensure_tide_companion_alive();
-    else stop_tide_companion_window();
+    if (!WorkspaceIsolation::is_active()) {
+        if (kset.tide_companion_enabled) ensure_tide_companion_alive();
+        else stop_tide_companion_window();
+    }
     auto bound_seats = db_.list_bound_seats();
     std::vector<std::string> agy_cids;
     for (const auto& s : bound_seats) {
@@ -280,7 +285,7 @@ void ShujiKernel::refresh_slow_telemetry() {
             (t.has_5h && t.quota_5h_pct >= kset.relay_5h_pct) ||
             (t.has_7d && t.quota_7d_pct >= kset.relay_7d_pct) ||
             (t.has_balance && t.balance_cny > 0.0 && t.balance_cny < kset.dsh_low_balance_cny));
-        if (relay_warn) {
+        if (relay_warn && !WorkspaceIsolation::is_active()) {
             int64_t last_ho = last_auto_handoff_ms_[t.key];
             if (now - last_ho > 15 * 60 * 1000LL) {
                 last_auto_handoff_ms_[t.key] = now;
@@ -454,6 +459,8 @@ Json ShujiKernel::build_full_snapshot(int64_t since_revision, bool include_full)
     e2["port"] = e2ee_port;
     e2["devices"] = E2eeDeviceStore::list_public_devices();
     snap["e2ee"] = std::move(e2);
+    WorkspaceIsolation::filter_isolated_snapshot(snap);
+    WorkspaceIsolation::apply_privacy_mask_to_snapshot(snap);
     trim_snapshot_budget(snap, include_full);
     return snap;
 }

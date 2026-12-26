@@ -1,5 +1,5 @@
 #pragma once
-// Pure Native C++ stdio JSON-RPC 2.0 MCP Server exposing strictly 5 ShuJi v1.0.0 Unified Tools:
+// Pure Native C++ stdio JSON-RPC 2.0 MCP Server exposing strictly 5 ShuJi v1.2.0 Unified Tools:
 //   Execution seats (all): hub_pull, hub_ask, hub_submit
 //   PM / Director seat (Caller Identity + HMAC hard lock): hub_plan, hub_adopt
 #include <iostream>
@@ -43,12 +43,12 @@ public:
         if (!is_worker) {
             tools.push_back(make_tool(
                 "hub_plan",
-                "主控席专用（带外身份 + HMAC 权杖硬锁 CALLER_UNAUTHORIZED_LOCK，--mcp 调用必须传有效 director_token，严禁仅传 caller_session_id）：双向同步更新任务依赖图 DAG、动态潮汐接棒（真实 git worktree）、归档小时工或拉起应急会议室。",
-                R"JSON({"type":"object","properties":{"caller_session_id":{"type":"string","description":"主控席会话 UUID"},"director_token":{"type":"string","description":"必填主控 HMAC-SHA256 权杖（由 state/director_auth.key 签发）"},"action":{"type":"string","enum":["upsert_task","trigger_handoff","complete_worker_handback","set_engine_off","emergency_room"]},"task":{"type":"object"},"seat_id":{"type":"string"},"engine":{"type":"string"},"worktree_path":{"type":"string"},"spawn_worker":{"type":"boolean"},"disabled":{"type":"boolean"},"brief_400":{"type":"string"}},"required":["action"]})JSON"));
+                "主控席专用（带外身份 + HMAC 权杖硬锁 CALLER_UNAUTHORIZED_LOCK，--mcp 调用必须传有效 director_token，严禁仅传 caller_session_id）：双向同步更新任务依赖图 DAG（支持 auto_dispatch 自动并发扇出唤醒真实席位与 tasks 批量拆单）、动态潮汐接棒（真实 git worktree）、归档小时工或拉起应急会议室。",
+                R"JSON({"type":"object","properties":{"caller_session_id":{"type":"string","description":"主控席会话 UUID"},"director_token":{"type":"string","description":"必填主控 HMAC-SHA256 权杖（由 state/director_auth.key 签发）"},"action":{"type":"string","enum":["upsert_task","trigger_handoff","complete_worker_handback","set_engine_off","emergency_room"]},"auto_dispatch":{"type":"boolean","description":"为 true 且任务前置 deps 满足时，微内核通过 LiveBridge 并发自动唤醒目标真实 AI 席位并点亮星轨 running 态"},"dry_run":{"type":"boolean"},"task":{"type":"object","properties":{"code":{"type":"string"},"seat_id":{"type":"string"},"label":{"type":"string"},"deps":{"type":"array","items":{"type":"string"}},"status":{"type":"string"},"worktree_path":{"type":"string"},"target_session_id":{"type":"string"},"target_platform":{"type":"string","enum":["AGY","Codex","DSH"]},"dispatch_prompt":{"type":"string"},"auto_dispatch":{"type":"boolean"},"rev":{"type":"string"}}},"tasks":{"type":"array","items":{"type":"object"},"description":"可选：一次性写入并并发扇出多个子任务"},"seat_id":{"type":"string"},"engine":{"type":"string"},"worktree_path":{"type":"string"},"spawn_worker":{"type":"boolean"},"disabled":{"type":"boolean"},"brief_400":{"type":"string"}},"required":["action"]})JSON"));
 
             tools.push_back(make_tool(
                 "hub_adopt",
-                "主控席专用（带外身份 + HMAC 权杖硬锁 + 前后 TreeHash 一致性硬锁，--mcp 调用必须传有效 director_token）：执行四大真物理门禁（code: TreeHash+ES5+<=500行+gate-fast / art2d: #2A2C30+无水印+OCR回执 / art3d: SpendLock+Blender洁净几何+KTX2 / media: 24fps+-14LUFS/-1dBTP+零字幕）或安全真实 git revert。",
+                "主控席专用（带外身份 + HMAC 权杖硬锁 + 前后 TreeHash 一致性硬锁，--mcp 调用必须传有效 director_token）：执行四大真物理门禁（code: TreeHash+<=500行+repo gate / art2d: #2A2C30+无水印+OCR回执 / art3d: SpendLock+Blender洁净几何+KTX2 / media: 24fps+-14LUFS/-1dBTP+零字幕）或安全真实 git revert。",
                 R"JSON({"type":"object","properties":{"caller_session_id":{"type":"string","description":"主控席会话 UUID"},"director_token":{"type":"string","description":"必填主控 HMAC-SHA256 权杖（由 state/director_auth.key 签发）"},"mode":{"type":"string","enum":["code","art2d","art3d","media","revert"]},"repo_dir":{"type":"string"},"expected_tree_hash":{"type":"string"},"es5_files":{"type":"array","items":{"type":"string"}},"test_cmd":{"type":"string"},"run_repo_gate":{"type":"boolean"},"artifact_path":{"type":"string"},"spend_lock_key":{"type":"string"},"require_ktx2":{"type":"boolean"},"max_tris":{"type":"integer"},"ocr_clean_receipt":{"type":"string"},"flow_prompt":{"type":"string"},"decision_id":{"type":"string"},"title":{"type":"string"},"tier":{"type":"integer"}},"required":["mode"]})JSON"));
         }
 

@@ -1,4 +1,4 @@
-// shuji-studio.exe v1.1.0 — Pure Windows Native C++20 Workstation Entrypoint
+// shuji-studio.exe v1.2.0 — Pure Windows Native C++20 Workstation Entrypoint
 // Zero Web/HTML/JS/WebView2/Electron. D3D11/HLSL + Direct2D 1.3 + DirectWrite 3 + DirectComposition + Media Foundation + IME.
 #include "studio_app.hpp"
 
@@ -23,16 +23,21 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     std::wstring capture_dir;
     std::wstring export_ico, export_preview;
     std::string cli_lang;
+    std::vector<std::string> cli_args;
     for (int i = 1; i < argc; ++i) {
+        cli_args.push_back(shuji::wide_to_utf8(argv[i]));
         if (wcscmp(argv[i], L"--capture-frames") == 0 && i + 1 < argc) {
             capture_mode = true;
             capture_dir = argv[++i];
+            cli_args.push_back(shuji::wide_to_utf8(argv[i]));
         } else if (wcscmp(argv[i], L"--lang") == 0 && i + 1 < argc) {
             std::wstring lv = argv[++i];
             cli_lang = (lv == L"zh" || lv == L"zh-CN") ? "zh-CN" : "en-US";
+            cli_args.push_back(shuji::wide_to_utf8(argv[i]));
         } else if (wcscmp(argv[i], L"--export-icon") == 0 && i + 1 < argc) {
             export_ico = argv[++i];
-            if (i + 1 < argc && argv[i + 1][0] != L'-') export_preview = argv[++i];
+            cli_args.push_back(shuji::wide_to_utf8(argv[i]));
+            if (i + 1 < argc && argv[i + 1][0] != L'-') { export_preview = argv[++i]; cli_args.push_back(shuji::wide_to_utf8(argv[i])); }
         } else if (wcscmp(argv[i], L"--tray") == 0 || wcscmp(argv[i], L"--background") == 0) {
             start_in_tray = true;
         } else if (wcscmp(argv[i], L"--minimized") == 0) {
@@ -40,13 +45,15 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         }
     }
     if (argv) LocalFree(argv);
+    shuji::WorkspaceIsolation::apply_cli_flags(cli_args);
 
     if (!export_ico.empty()) {
         return shuji::export_brand_icon(export_ico, export_preview) ? 0 : 3;
     }
 
+    const std::wstring wnd_class = resolve_studio_window_class();
     if (!capture_mode) {
-        HWND existing = FindWindowW(kStudioWindowClass, nullptr);
+        HWND existing = FindWindowW(wnd_class.c_str(), nullptr);
         if (existing) {
             DWORD epid = 0;
             GetWindowThreadProcessId(existing, &epid);
@@ -68,6 +75,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     app.state.ov.ui_language = (GetUserDefaultUILanguage() == 0x0804) ? "zh-CN" : "en-US";
     if (!capture_mode) load_studio_prefs(app.state);
     if (!cli_lang.empty()) app.state.ov.ui_language = cli_lang;
+    if (shuji::WorkspaceIsolation::is_active()) { app.state.onboarded = true; app.state.ov.close_to_tray = false; }
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -79,7 +87,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                                              GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR));
     wc.hIconSm = static_cast<HICON>(LoadImageW(hInstance, MAKEINTRESOURCEW(1), IMAGE_ICON,
                                                GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
-    wc.lpszClassName = kStudioWindowClass;
+    wc.lpszClassName = wnd_class.c_str();
     if (!RegisterClassExW(&wc)) {
         g_app = nullptr;
         return 1;
@@ -104,9 +112,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     DWORD ex_style = WS_EX_NOREDIRECTIONBITMAP | (capture_mode ? WS_EX_TOOLWINDOW : WS_EX_APPWINDOW);
 
     const bool init_en = (app.state.ov.ui_language == "en-US");
+    std::wstring init_title = shuji::WorkspaceIsolation::is_active()
+        ? (init_en ? (L"ShuJi · " + shuji::utf8_to_wide(shuji::WorkspaceIsolation::workspace_basename()) + L" (Isolated)")
+                   : (L"枢机 · " + shuji::utf8_to_wide(shuji::WorkspaceIsolation::workspace_basename()) + L" (纯净工作区)"))
+        : (init_en ? L"ShuJi · Star-Arc Hailan v1.2.0" : L"枢机 · 星弧海澜 v1.2.0");
     app.hwnd = CreateWindowExW(
-        ex_style, kStudioWindowClass,
-        init_en ? L"ShuJi · Star-Arc Hailan v1.1.0" : L"枢机 · 星弧海澜 v1.1.0", style,
+        ex_style, wnd_class.c_str(), init_title.c_str(), style,
         init_x, init_y, init_w, init_h, nullptr, nullptr, hInstance, nullptr);
     if (!app.hwnd) {
         g_app = nullptr;
@@ -207,7 +218,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
             }
         });
 
-        add_tray_icon(&app);
+        if (!shuji::WorkspaceIsolation::is_active()) add_tray_icon(&app);
 
         // Frame 0 pre-render BEFORE ShowWindow (zero white flash, zero theme drift!)
         if (app.state.ov.play_intro_on_launch) app.chrome.trigger_intro(app.state, 0.0f);
@@ -282,7 +293,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                 bool want_en = (app.state.ov.ui_language == "en-US");
                 if (app.gpu.is_english_ui() != want_en) {
                     app.gpu.set_ui_language(want_en);
-                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.1.0" : L"枢机 · 星弧海澜 v1.1.0");
+                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.2.0" : L"枢机 · 星弧海澜 v1.2.0");
                 }
             }
 

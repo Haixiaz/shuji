@@ -1,5 +1,6 @@
 #include "db_internal.hpp"
 #include "board_lock.hpp"
+#include "workspace_filter.hpp"
 #include "../common/win_util.hpp"
 #include <set>
 
@@ -10,6 +11,7 @@ using db_detail::col_text;
 
 // mirrors hub_plan(upsert_task) back to collab-bus/board.json under board.json.lock
 void ShujiDb::mirror_task_to_collab_board(const std::string& code, const Json& t) {
+    if (WorkspaceIsolation::is_active() && get_env_utf8(L"SHUJI_BOARD_PATH_OVERRIDE").empty()) return;
     auto board_path = resolve_collab_board_path();
     if (!std::filesystem::exists(board_path)) return;
     BoardFileLock flk(board_path);

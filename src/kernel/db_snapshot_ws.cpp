@@ -1,6 +1,7 @@
 #include "db_internal.hpp"
 #include "guard_hook.hpp"
 #include "skill_doc.hpp"
+#include "workspace_filter.hpp"
 #include "../common/win_util.hpp"
 #include <algorithm>
 
@@ -377,7 +378,7 @@ Json ShujiDb::bind_existing_conversation(const std::string& ws_id, const std::st
         res["error"] = "仅允许接入 AGY / Codex / DSH 三端合法引擎";
         return res;
     }
-    std::string use_ws = ws_id.empty() ? "ws_core" : ws_id;
+    std::string use_ws = ws_id.empty() ? (WorkspaceIsolation::is_active() ? "ws_isolated" : "ws_core") : ws_id;
 
     if (!target_seat_id.empty()) {
         Stmt st(db_, "UPDATE seats SET platform=?, session_id=?, primary_session_id=?, active_worker_session_id='', repo_path=?, engine=?, short_eng=?, pinned=1, heartbeat_ms=? WHERE id=?;");
@@ -480,8 +481,8 @@ Json ShujiDb::reorder_thread(const std::string& thread_id, const std::string& ne
 Json ShujiDb::remove_thread(const std::string& thread_id) {
     std::lock_guard<std::mutex> lk(mu_);
     Json res = Json::object();
-    if (thread_id == "pm" || thread_id == "core" || thread_id == "frontend" ||
-        thread_id == "art2d" || thread_id == "art3d" || thread_id == "media" || thread_id == "maint") {
+    if (!WorkspaceIsolation::is_active() && (thread_id == "pm" || thread_id == "core" || thread_id == "frontend" ||
+        thread_id == "art2d" || thread_id == "art3d" || thread_id == "media" || thread_id == "maint")) {
         res["ok"] = false; res["error"] = "核心固定席位不可移除"; return res;
     }
     exec_sql("BEGIN TRANSACTION;");

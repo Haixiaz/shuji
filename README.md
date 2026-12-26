@@ -10,7 +10,7 @@
 
 **Source Available · Free for Non-Commercial Use · Commercial Licensing Available**
 
-[![Release](https://img.shields.io/badge/Release-v1.1.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0)
+[![Release](https://img.shields.io/badge/Release-v1.2.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.2.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-1d4ed8?style=flat-square)](#windows-native-offline-installer)
 [![Language](https://img.shields.io/badge/C%2B%2B20-MSVC_Static_CRT_(%2FMT)-0284c7?style=flat-square)](./docs/BUILDING_FROM_SOURCE.md)
 [![Localization](https://img.shields.io/badge/Native_UI-English_%E2%86%94_%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-38bdf8?style=flat-square)](#live-native-ui-gallery)
@@ -20,7 +20,7 @@
 
 **English** | **[简体中文](./README.zh-CN.md)**
 
-[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0) · [What's New in v1.1.0](#whats-new-in-v110) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License and commercial use](#license-and-commercial-use)
+[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.2.0) · [What's New in v1.2.0](#whats-new-in-v120) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License and commercial use](#license-and-commercial-use)
 
 </div>
 
@@ -44,8 +44,11 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.2.0
 
+- **Single-Workspace Pure Isolation & Privacy Mask (`--workspace-only <dir> --privacy-mask`)**: Keeps 100% live Antigravity / Codex / DeepSeek execution on an isolated derived pipe (`\\.\pipe\shuji_ws_<hash10>`) while scoping Star Sea, Left Star Vein, Star Orbit DAG, and Observatory strictly to one project folder — 0 unrelated host sessions exposed and automatic OS username/email/path masking for demos and screen recordings.
+- **`hub_plan` Concurrent Auto-Dispatch Fan-Out & New Role Seat Modal**: Passing `auto_dispatch: true` (single `task` or batch `tasks[]`) lets the microkernel verify upstream `deps`, enforce `CLAUDE_FIREWALL_BLOCK` and `(task_id + rev)` idempotency locks, and concurrently wake or spawn real multi-vendor seats while lighting up Star Orbit `running` nodes; Left Star Vein and Conversation Picker now include a native **New Role Seat** modal (`create_role_seat`).
+- **Interactive Native ConPTY Terminal Command Bar (`conpty_exec`)**: Execute live build, test, and verification commands directly from the Right Observatory Terminal tab with ANSI-stripped streaming output, `EXIT 0` badges, command history (`Up`/`Down`), and full `GuardHook` redline + inline high-risk confirmation card enforcement.
 - **Ultra-Low-Idle Microkernel & `<= 120 KB` Slim Snapshots**: Incremental `(mtime, size, offset)` transcript watermarks, Git metadata stamp caching (zero idle `git.exe` storms), slim `<= 120 KB` default snapshots with `< 512 B` `since_revision` short-circuit responses, and on-demand `get_seat_diff` / `list_visual_deliverables` / `get_thread_history` RPCs.
 - **Honest Tiered Local Account Switching & Auto Cycle Recovery**: Real bidirectional atomic file swapping for **Codex** (`auth.json` + SHA-256 readback) and **DeepSeek** (`credentials.yaml` + live `/user/balance` probe), honest `Host Login (Read-Only)` status with one-click **Focus Antigravity Host** for Antigravity, plus separated manual vs. automatic quota-exhaustion breakers that auto-recover when a new quota cycle opens.
 - **Workstation Power, Editing & Queueing Upgrades**: `2.5 s` visible idle GPU downclocking (`~13.5 FPS` + releasing `timeBeginPeriod(1)`), `15 s` lightweight tray heartbeats, full DirectWrite caret/selection/clipboard/`Shift+Enter` editing, SQLite persistent busy-seat prompt queueing, interactive ConPTY `■ Stop` termination, and clean `shuji-tide.exe` process reclamation when disabled.
@@ -55,7 +58,7 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ## Why ShuJi? Pure Native Microkernel vs. Web Shells
 
-| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.1.0 (Pure Compiled Windows C++20) |
+| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.2.0 (Pure Compiled Windows C++20) |
 | :--- | :--- | :--- |
 | **UI & Rendering Stack** | Chromium + HTML/CSS/JS (multi-process) | **C++20 + Direct3D 11 HLSL SM5.0 + Direct2D 1.3 + DirectComposition** |
 | **Native Localization & Fonts** | Single-locale CSS web fonts | **Instant live `English ↔ 简体中文` switch in Settings & Installer** with dedicated DirectWrite font stacks (`Georgia + Segoe UI Variable + Cascadia Mono` / `Noto Serif SC + Noto Sans SC`) |
@@ -71,7 +74,7 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ## Live Native UI Gallery
 
-> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe --lang en` Direct3D 11 / Direct2D pipeline (`Georgia` + `Segoe UI Variable` + `Cascadia Mono` native DirectWrite stack) and `ShuJi-Setup-v1.1.0-win64.exe --lang en` (`1440 × 900`). Switch between **English** and **简体中文** live anytime in **Settings → General & Viewport** or the bottom-left **Account Switcher** without restarting.
+> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe --lang en` Direct3D 11 / Direct2D pipeline (`Georgia` + `Segoe UI Variable` + `Cascadia Mono` native DirectWrite stack) and `ShuJi-Setup-v1.2.0-win64.exe --lang en` (`1440 × 900`). Switch between **English** and **简体中文** live anytime in **Settings → General & Viewport** or the bottom-left **Account Switcher** without restarting.
 
 ### 1. Stage Viewport — Dual-Seat Parallel Orchestration & Full Git Diff Drawer
 ![Stage Viewport](./assets/screenshots/en/01_stage_main.png)
@@ -87,29 +90,29 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 | :---: | :---: |
 | ![Settings Observatory](./assets/screenshots/en/05_settings_observatory.png) | ![Risk Approval & ConPTY](./assets/screenshots/en/06_risk_approval_conpty.png) |
 
-### 3. Bilingual Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.1.0-win64.exe`)
+### 3. Bilingual Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.2.0-win64.exe`)
 ![Native Offline Installer](./assets/screenshots/en/07_native_offline_installer.png)
 
 ---
 
 ## Windows Native Offline Installer
 
-Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.1.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0)** (verified by `SHA256SUMS.txt`):
+Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.2.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.2.0)** (verified by `SHA256SUMS.txt`):
 
 | Release Asset | Format | Recommended Use |
 | :--- | :--- | :--- |
-| **`ShuJi-Setup-v1.1.0-win64.exe`** | **Pure Native Bilingual GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction, with a live top-right **`[EN / 中文]`** switcher. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
-| **`ShuJi-Portable-v1.1.0-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
+| **`ShuJi-Setup-v1.2.0-win64.exe`** | **Pure Native Bilingual GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction, with a live top-right **`[EN / 中文]`** switcher. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
+| **`ShuJi-Portable-v1.2.0-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
 | **`SHA256SUMS.txt`** | **SHA-256 Checksum Manifest** | Cryptographic integrity manifest for offline verification. |
 
 ### Silent CLI Deployment & Uninstallation
 
 ```powershell
 # 1. Silent offline install (auto-selects D:\ShuJi when D: exists; falls back to %LOCALAPPDATA%\Programs\ShuJi on C:-only PCs)
-.\ShuJi-Setup-v1.1.0-win64.exe --silent --lang en
+.\ShuJi-Setup-v1.2.0-win64.exe --silent --lang en
 
 # 2. Silent portable extraction to a custom directory (zero registry or shortcut modifications)
-.\ShuJi-Setup-v1.1.0-win64.exe --silent --portable --no-shortcuts --no-registry --lang en --dir "D:\Tools\ShuJi"
+.\ShuJi-Setup-v1.2.0-win64.exe --silent --portable --no-shortcuts --no-registry --lang en --dir "D:\Tools\ShuJi"
 
 # 3. Clean silent uninstallation (preserves state/ by default; append --purge-data to remove state too)
 & "D:\ShuJi\bin\shuji-uninstall.exe" --silent

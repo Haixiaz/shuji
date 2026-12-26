@@ -184,6 +184,25 @@ struct StudioOverlayState {
     textedit::CursorState cur_settings_search;
     textedit::CursorState cur_profile_field;
     textedit::CursorState cur_add_acc[3];
+
+    bool workspace_only_active = false;
+    std::string workspace_only_name;
+    bool privacy_mask = false;
+    bool new_seat_open = false;
+    bool new_seat_busy = false;
+    int new_seat_plat_idx = 0;
+    std::string new_seat_ws_id;
+    std::wstring new_seat_name;
+    std::wstring new_seat_prompt;
+    D2D1_RECT_F new_seat_name_rect{};
+    D2D1_RECT_F new_seat_prompt_rect{};
+    textedit::CursorState cur_new_seat_name;
+    textedit::CursorState cur_new_seat_prompt;
+    std::wstring conpty_cmd_text;
+    D2D1_RECT_F conpty_cmd_rect{};
+    textedit::CursorState cur_conpty_cmd;
+    std::vector<std::wstring> conpty_cmd_history;
+    int conpty_hist_idx = -1;
 };
 
 } // namespace shuji

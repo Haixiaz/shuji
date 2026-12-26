@@ -29,7 +29,7 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
 
     bool is_active_pane = (!st.split_open) || (st.active_pane == pane_idx);
     bool focused = (st.focus == StudioState::FocusTarget::Composer && is_active_pane);
-    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open);
+    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open);
     const auto* th = st.pane_thread(pane_idx);
 
     D2D1_RECT_F box = D2D1::RectF(col_x0, fl.top + 8.0f, col_x1, fl.top + 88.0f);

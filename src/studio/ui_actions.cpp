@@ -13,7 +13,7 @@ using namespace uidraw;
 
 namespace {
 bool is_builtin_ws_id(const std::string& ws_id) {
-    return ws_id == "ws_core" || ws_id == "ws_art" || ws_id == "ws_reel";
+    return ws_id == "ws_core" || ws_id == "ws_art" || ws_id == "ws_reel" || ws_id == "ws_isolated";
 }
 } // namespace
 
@@ -451,7 +451,7 @@ void StudioChrome::step_lightbox_media(StudioState& st, int delta) {
 void StudioChrome::launch_conpty_probe(StudioState& st) {
     if (!pipe_call_) { show_toast(st, "无法启动 ConPTY：shujid 未连接"); return; }
     const auto* th = st.focused_thread();
-    std::string cwd = (th && !th->repo_path.empty()) ? th->repo_path : wide_to_utf8(resolve_dsh_root().wstring());
+    std::string cwd = (th && !th->repo_path.empty()) ? th->repo_path : (st.ov.workspace_only_active ? "" : wide_to_utf8(resolve_dsh_root().wstring()));
     std::string seat = th ? th->id : "maint";
     Json p = Json::object();
     p["seat_id"] = seat;

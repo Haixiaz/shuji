@@ -1,6 +1,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
+#include "workspace_filter.hpp"
 #include "gatekeeper.hpp"
 #include <mutex>
 #include <regex>
@@ -77,6 +78,9 @@ Json extract_real_task_deps(const Json& t, const std::set<std::string>& known_id
 } // namespace
 
 Json LiveBridge::read_collab_bus_snapshot(const std::vector<Json>& bound_seats) {
+    if (WorkspaceIsolation::is_active() && get_env_utf8(L"SHUJI_BOARD_PATH_OVERRIDE").empty()) {
+        Json e = Json::object(); e["ok"] = true; e["tasks"] = Json::array(); e["visual_deliverables"] = Json::array(); e["file_locks"] = Json::array(); return e;
+    }
     Json out = Json::object();
     out["tasks"] = Json::array();
     out["visual_deliverables"] = Json::array();
@@ -159,6 +163,7 @@ Json LiveBridge::read_collab_bus_tasks(int max_tasks, const std::vector<Json>& b
 }
 
 Json LiveBridge::read_ctx_vault_folds() {
+    if (WorkspaceIsolation::is_active()) return Json::array();
     static std::mutex mu;
     static int64_t last_ms = 0;
     static Json cached = Json::array();
@@ -200,6 +205,7 @@ Json LiveBridge::read_ctx_vault_folds() {
 }
 
 Json LiveBridge::read_timeline_review_cues() {
+    if (WorkspaceIsolation::is_active()) { Json e = Json::object(); e["ok"] = true; e["cues"] = Json::array(); return e; }
     static std::mutex mu;
     static int64_t last_ms = 0;
     static Json cached;
@@ -285,10 +291,15 @@ Json LiveBridge::list_workspace_media(int max_items) {
 
     Json arr = Json::array();
     struct ScanRoot { std::wstring dir; std::string tag; int max_depth; };
-    const std::vector<ScanRoot> roots = {
-        { (resolve_dsh_root() / L"workspaces").wstring(), "工作区资产", 3 },
-        { (resolve_dsh_root() / L"media").wstring(), "制片归档", 3 }
-    };
+    std::vector<ScanRoot> roots;
+    if (WorkspaceIsolation::is_active()) {
+        roots.push_back({ utf8_to_wide(WorkspaceIsolation::workspace_dir()), WorkspaceIsolation::workspace_basename(), 4 });
+    } else {
+        roots = {
+            { (resolve_dsh_root() / L"workspaces").wstring(), "工作区资产", 3 },
+            { (resolve_dsh_root() / L"media").wstring(), "制片归档", 3 }
+        };
+    }
 
     struct Entry {
         std::filesystem::path p;

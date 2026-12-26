@@ -95,6 +95,16 @@ public:
     void execute_review_triage(StudioState& st, const std::string& code, const std::string& action, const std::string& note = "");
     void hydrate_seat_diff_on_demand(StudioState& st, const std::string& msg_key);
 
+    // v1.3.2 New Role Seat Modal, Empty Isolated Stage & Interactive ConPTY Command Bar
+    void open_new_seat_modal(StudioState& st, const std::string& ws_id = "");
+    void submit_create_role_seat(StudioState& st);
+    void render_new_seat_modal(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
+    void render_empty_workspace_stage(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F stage_rc);
+    void render_conpty_command_bar(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float bar_top, float bar_bot, float t);
+    void submit_conpty_command(StudioState& st);
+    bool handle_v132_mouse_down(StudioState& st, const HitRect& hr);
+    bool handle_v132_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+
 private:
     // Native Windows WIC image decoder & GPU bitmap cache
     ID2D1Bitmap1* load_wic_bitmap(const std::string& utf8_path, ID2D1DeviceContext* dc);

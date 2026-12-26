@@ -13,7 +13,7 @@ using namespace uidraw;
 
 namespace {
 bool is_builtin_ws(const std::string& ws_id) {
-    return ws_id == "ws_core" || ws_id == "ws_art" || ws_id == "ws_reel";
+    return ws_id == "ws_core" || ws_id == "ws_art" || ws_id == "ws_reel" || ws_id == "ws_isolated";
 }
 
 void draw_disclosure_chevron(ID2D1DeviceContext2* dc, float cx, float cy, bool collapsed, D2D1_COLOR_F col) {
@@ -313,8 +313,23 @@ void StudioChrome::render_left_veil(GpuRenderer& gpu, StudioState& st, float /*W
     st.ws_target_y["__actions__"] = cy;
     if (!st.ws_anim_y.count("__actions__")) st.ws_anim_y["__actions__"] = cy;
     const float act_y = list_origin_y + st.ws_anim_y["__actions__"] - st.rail_scroll;
-    D2D1_RECT_F add_rc = D2D1::RectF(xoff + 22.0f, act_y + 8.0f, xoff + 150.0f, act_y + 36.0f);
-    D2D1_RECT_F bnd_rc = D2D1::RectF(xoff + 154.0f, act_y + 8.0f, xoff + dw - 18.0f, act_y + 36.0f);
+    std::string target_ws = st.workspaces.empty() ? (st.ov.workspace_only_active ? "ws_isolated" : "ws_core") : st.workspaces.front().id;
+    if (const auto* ath = st.active_thread()) target_ws = ath->ws_id;
+
+    D2D1_RECT_F ns_rc = D2D1::RectF(xoff + 18.0f, act_y + 4.0f, xoff + dw - 18.0f, act_y + 34.0f);
+    bool ns_hov = cursor_in_scroll && pt_in_rect(st.cursor_x, st.cursor_y, ns_rc);
+    dc->FillRoundedRectangle(D2D1::RoundedRect(ns_rc, 8.0f, 8.0f),
+                             solid(dc, ns_hov ? rgba(132, 206, 255, 0.16f) : rgba(132, 206, 255, 0.08f)).Get());
+    dc->DrawRoundedRectangle(D2D1::RoundedRect(ns_rc, 8.0f, 8.0f),
+                             solid(dc, rgba(168, 220, 255, ns_hov ? 0.42f : 0.20f)).Get(), 0.7f);
+    gpu.draw_tracked_text(L"✦ 新建角色席位", f.serif_small.Get(),
+                          D2D1::RectF(ns_rc.left, ns_rc.top + 6.0f, ns_rc.right, ns_rc.bottom),
+                          solid(dc, ns_hov ? rgba(255, 252, 246) : rgba(206, 234, 255, 0.92f)).Get(),
+                          0.10f, DWRITE_TEXT_ALIGNMENT_CENTER);
+    add_rail_hit(ns_rc, HitKind::NewSeatOpen, target_ws);
+
+    D2D1_RECT_F add_rc = D2D1::RectF(xoff + 22.0f, act_y + 40.0f, xoff + 144.0f, act_y + 68.0f);
+    D2D1_RECT_F bnd_rc = D2D1::RectF(xoff + 148.0f, act_y + 40.0f, xoff + dw - 18.0f, act_y + 68.0f);
     bool add_hov = cursor_in_scroll && pt_in_rect(st.cursor_x, st.cursor_y, add_rc);
     bool bnd_hov = cursor_in_scroll && pt_in_rect(st.cursor_x, st.cursor_y, bnd_rc);
     gpu.draw_tracked_text(L"+ 新建星域", f.serif_small.Get(), D2D1::RectF(add_rc.left, add_rc.top + 4, add_rc.right, add_rc.bottom),
@@ -324,10 +339,8 @@ void StudioChrome::render_left_veil(GpuRenderer& gpu, StudioState& st, float /*W
     gpu.draw_tracked_text(bnd_label, f.serif_small.Get(), D2D1::RectF(bnd_rc.left, bnd_rc.top + 4, bnd_rc.right, bnd_rc.bottom),
                           solid(dc, bnd_hov ? rgba(255, 246, 235) : rgba(244, 214, 182, 0.78f)).Get(), 0.08f, DWRITE_TEXT_ALIGNMENT_TRAILING, false, true);
     add_rail_hit(add_rc, HitKind::WsAdd);
-    std::string target_ws = st.workspaces.empty() ? "ws_core" : st.workspaces.front().id;
-    if (const auto* ath = st.active_thread()) target_ws = ath->ws_id;
     add_rail_hit(bnd_rc, HitKind::WsAttachConv, target_ws);
-    cy += 44.0f;
+    cy += 76.0f;
 
     const float view_h = std::max(1.0f, scroll_rc.bottom - scroll_rc.top);
     const float content_h = cy + 12.0f;

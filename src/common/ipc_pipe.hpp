@@ -22,6 +22,24 @@ inline std::wstring resolve_shuji_pipe_name() {
             return buf;
         }
     }
+    DWORD wlen = GetEnvironmentVariableW(L"SHUJI_WORKSPACE_ONLY", nullptr, 0);
+    if (wlen > 1) {
+        std::wstring wbuf(wlen, L'\0');
+        DWORD wgot = GetEnvironmentVariableW(L"SHUJI_WORKSPACE_ONLY", wbuf.data(), wlen);
+        if (wgot > 0) {
+            wbuf.resize(wgot);
+            for (wchar_t& c : wbuf) {
+                if (c == L'/') c = L'\\';
+                else if (c >= L'A' && c <= L'Z') c = static_cast<wchar_t>(c - L'A' + L'a');
+            }
+            while (wbuf.size() > 3 && wbuf.back() == L'\\') wbuf.pop_back();
+            uint64_t h = 14695981039346656037ULL;
+            for (wchar_t c : wbuf) { h ^= static_cast<uint16_t>(c); h *= 1099511628211ULL; }
+            wchar_t hex[20];
+            swprintf_s(hex, L"%010llx", static_cast<unsigned long long>(h & 0xFFFFFFFFFFULL));
+            return std::wstring(L"\\\\.\\pipe\\shuji_ws_") + hex;
+        }
+    }
     return kShujiPipeName;
 }
 

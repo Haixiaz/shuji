@@ -1,4 +1,4 @@
-// shujid.exe v1.0.0 — Pure Windows Native Headless Microkernel Entrypoint
+// shujid.exe v1.2.0 — Pure Windows Native Headless Microkernel Entrypoint
 #include "shujid_kernel.hpp"
 #include <shellapi.h>
 #include <iostream>
@@ -35,6 +35,7 @@ int main(int /*argc*/, char** /*argv*/) {
         for (int i = 0; i < wargc; ++i) args.push_back(wide_to_utf8(wargv[i]));
         LocalFree(wargv);
     }
+    WorkspaceIsolation::apply_cli_flags(args);
 
     std::string mode = (args.size() >= 2) ? args[1] : "--daemon";
 
@@ -90,7 +91,7 @@ int main(int /*argc*/, char** /*argv*/) {
                 std::cout << out.dump();
                 return 0;
             }
-            // ShuJi v1.0.0: Evaluate high-risk confirmable actions & sync inline approval card to shuji-studio
+            // ShuJi v1.2.0: Evaluate high-risk confirmable actions & sync inline approval card to shuji-studio
             Json ask_req = Json::object();
             ask_req["hook_input"] = hook_in;
             Json ask_resp;
@@ -191,10 +192,7 @@ int main(int /*argc*/, char** /*argv*/) {
         Json req_body = Json::object();
         req_body["envelope"] = env;
 
-        int selftest_port = 18792;
-        std::string pov = get_env_utf8(L"SHUJI_E2EE_PORT_OVERRIDE");
-        if (!pov.empty()) { try { selftest_port = std::stoi(pov); } catch (...) { selftest_port = 18792; } }
-        bool live_tcp = (selftest_port > 0) && LiveBridge::probe_localhost_tcp(static_cast<uint16_t>(selftest_port), 300);
+        bool live_tcp = LiveBridge::probe_localhost_tcp(18792, 300);
         Json out = Json::object();
         out["encrypt_ok"] = enc_ok;
         out["tcp_18792_live"] = live_tcp;
@@ -202,8 +200,8 @@ int main(int /*argc*/, char** /*argv*/) {
 
         bool pass = false;
         if (live_tcp && enc_ok) {
-            auto r1 = LiveBridge::winhttp_post_json(L"127.0.0.1", static_cast<uint16_t>(selftest_port), L"/api/e2ee/rpc", req_body, {}, 4000);
-            auto r2 = LiveBridge::winhttp_post_json(L"127.0.0.1", static_cast<uint16_t>(selftest_port), L"/api/e2ee/rpc", req_body, {}, 4000);
+            auto r1 = LiveBridge::winhttp_post_json(L"127.0.0.1", 18792, L"/api/e2ee/rpc", req_body, {}, 4000);
+            auto r2 = LiveBridge::winhttp_post_json(L"127.0.0.1", 18792, L"/api/e2ee/rpc", req_body, {}, 4000);
             bool dec_ok = false;
             std::string daemon_name;
             if (r1.ok && r1.json.get_bool("ok")) {
@@ -234,9 +232,10 @@ int main(int /*argc*/, char** /*argv*/) {
     }
 
     std::wstring mutex_name = L"Local\\ShuJiKernelDaemonV1";
-    std::string pipe_ov = get_env_utf8(L"SHUJI_PIPE_NAME_OVERRIDE");
-    if (!pipe_ov.empty()) {
-        std::string tag = sha256_hex(pipe_ov.data(), pipe_ov.size()).substr(0, 12);
+    std::wstring resolved_pipe = resolve_shuji_pipe_name();
+    if (resolved_pipe != kShujiPipeName) {
+        std::string pipe_u8 = wide_to_utf8(resolved_pipe);
+        std::string tag = sha256_hex(pipe_u8.data(), pipe_u8.size()).substr(0, 12);
         mutex_name = L"Local\\ShuJiKernelDaemon_" + utf8_to_wide(tag);
     }
     HANDLE hMutex = CreateMutexW(nullptr, TRUE, mutex_name.c_str());
@@ -245,10 +244,10 @@ int main(int /*argc*/, char** /*argv*/) {
         return 0;
     }
 
-    int e2ee_port = 18792;
+    int e2ee_port = WorkspaceIsolation::is_active() ? 0 : 18792;
     std::string port_ov = get_env_utf8(L"SHUJI_E2EE_PORT_OVERRIDE");
     if (!port_ov.empty()) {
-        try { e2ee_port = std::stoi(port_ov); } catch (...) { e2ee_port = 18792; }
+        try { e2ee_port = std::stoi(port_ov); } catch (...) { e2ee_port = WorkspaceIsolation::is_active() ? 0 : 18792; }
     }
 
     ShujiKernel kernel;

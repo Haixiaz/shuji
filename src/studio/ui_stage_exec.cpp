@@ -1,4 +1,4 @@
-// Master Optical Frame Orchestration, Top Spectral Filament & Live Execution Steps Card (shuji-studio.exe v1.1.0)
+// Master Optical Frame Orchestration, Top Spectral Filament & Live Execution Steps Card (shuji-studio.exe v1.2.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -97,6 +97,7 @@ void StudioChrome::render(GpuRenderer& gpu, MediaScrubber& media, StudioState& s
 
     if (st.ov.account_popover_anim > 0.01f && !st.intro_active) render_account_switcher_popover(gpu, st, W, H);
     if (st.conv_picker_open && !st.intro_active) render_conv_picker_modal(gpu, st, W, H);
+    if (st.ov.new_seat_open && !st.intro_active) render_new_seat_modal(gpu, st, W, H, elapsed_s);
     if (st.lightbox_open && !st.intro_active) render_lightbox_modal(gpu, media, st, W, H, elapsed_s);
     if (st.ov.settings_anim > 0.01f && !st.intro_active) render_settings_modal(gpu, st, W, H, elapsed_s);
 
@@ -146,7 +147,9 @@ void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioSt
                                                         D2D1::Matrix3x2F::Identity(), stage_opacity);
     dc->PushLayer(lp, nullptr);
 
-    if (st.split_open) {
+    if (st.threads.empty()) {
+        render_empty_workspace_stage(gpu, st, stage_rc);
+    } else if (st.split_open) {
         float mid = (stage_rc.left + stage_rc.right) * 0.5f;
         D2D1_RECT_F left_p = D2D1::RectF(stage_rc.left, stage_rc.top, mid, stage_rc.bottom);
         D2D1_RECT_F right_p = D2D1::RectF(mid, stage_rc.top, stage_rc.right, stage_rc.bottom);

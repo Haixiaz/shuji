@@ -11,6 +11,8 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         r["version"] = kShujiVersion;
         r["pid"] = static_cast<int>(GetCurrentProcessId());
         r["pm_primary_session_id"] = db_.get_pm_primary_session_id();
+        r["workspace_only_active"] = WorkspaceIsolation::is_active();
+        if (WorkspaceIsolation::is_active()) r["workspace_only_name"] = WorkspaceIsolation::workspace_basename();
         return r;
     }
     if (method == "shutdown") {
@@ -46,6 +48,13 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         }
         return r;
     }
+    if (method == "conpty_exec") return handle_conpty_exec(params);
+    if (method == "conpty_kill") {
+        Json r = ConPtyHub::instance().kill_session(params.get_str("stream_id"));
+        if (r.get_bool("ok")) bump_revision();
+        return r;
+    }
+    if (method == "create_role_seat") return handle_create_role_seat(params);
     if (method == "run_conpty_cmd") {
         std::string cmd = params.get_str("cmd");
         auto gv = GuardHook::check_command(cmd);
@@ -99,8 +108,8 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
             return e;
         }
         Json r = db_.bind_existing_conversation(
-            params.get_str("ws_id", "ws_core"), plat, params.get_str("session_id"),
-            params.get_str("title"), params.get_str("cwd"), params.get_str("target_seat_id"));
+            params.get_str("ws_id", WorkspaceIsolation::is_active() ? "ws_isolated" : "ws_core"), plat, params.get_str("session_id"),
+            params.get_str("title"), WorkspaceIsolation::resolve_target_path(params.get_str("cwd")), params.get_str("target_seat_id"));
         if (r.get_bool("ok")) {
             sync_single_seat(r.get_str("thread_id"), params.get_str("title"), plat, params.get_str("session_id"), false);
         }
@@ -186,10 +195,10 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         return db_.mark_decision_reverted(did, !cur);
     }
     if (method == "get_repo_diff") {
-        std::string repo = params.get_str("repo_dir");
+        std::string repo = WorkspaceIsolation::resolve_target_path(params.get_str("repo_dir"));
         if (repo.empty()) {
             auto info = db_.get_seat_info(params.get_str("seat_id", "core"));
-            repo = info.get_str("repo_path");
+            repo = WorkspaceIsolation::resolve_target_path(info.get_str("repo_path"));
         }
         return LiveBridge::read_repo_diff(repo, static_cast<int>(params.get_int("max_lines", 400)));
     }
@@ -210,7 +219,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         Json out = Json::object(); out["ok"] = true; out["media"] = LiveBridge::list_workspace_media(48); return out;
     }
     if (method == "open_path_in_explorer") {
-        std::string path = params.get_str("path");
+        std::string path = WorkspaceIsolation::resolve_target_path(params.get_str("path"));
         Json out = Json::object();
         auto pg = GuardHook::check_path(path);
         if (!pg.allowed) { guard_blocked_count_.fetch_add(1); out["ok"] = false; out["error"] = pg.reason; return out; }
@@ -385,7 +394,7 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
     }
     if (tool == "hub_plan") {
         std::string act = args.get_str("action");
-        if (act == "upsert_task") return db_.upsert_task(args.at_or_null("task"));
+        if (act == "upsert_task") return handle_plan_upsert_and_fanout(args);
         auto cv = GuardHook::check_claude_wall("hub_plan", args.get_str("engine") + " " + args.get_str("brief_400"));
         if (!cv.allowed) { guard_blocked_count_.fetch_add(1); Json e = cv.to_json(); e["ok"] = false; return e; }
 

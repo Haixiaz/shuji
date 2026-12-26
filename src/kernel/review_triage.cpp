@@ -1,6 +1,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include "review_triage.hpp"
+#include "workspace_filter.hpp"
 #include "board_lock.hpp"
 #include "db.hpp"
 #include "lb_internal.hpp"
@@ -251,6 +252,7 @@ Json ReviewTriageManager::enrich_dag_and_reviews(const Json& raw_dag, const Json
 }
 
 Json ReviewTriageManager::read_recent_resolved_tasks(const std::vector<Json>& bound_seats, int limit) const {
+    if (WorkspaceIsolation::is_active() && get_env_utf8(L"SHUJI_BOARD_PATH_OVERRIDE").empty()) return Json::array();
     Json arr = Json::array();
     auto board_path = resolve_collab_board_path();
     if (!std::filesystem::exists(board_path)) return arr;

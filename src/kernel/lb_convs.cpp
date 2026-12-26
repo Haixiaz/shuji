@@ -1,12 +1,15 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
+#include "workspace_filter.hpp"
 
 namespace shuji {
 using namespace lb_detail;
 
 Json LiveBridge::list_local_conversations() {
     Json out = Json::array();
+    const bool ws_only = WorkspaceIsolation::is_active();
+    const bool pmask = WorkspaceIsolation::is_privacy_mask_enabled();
 
     // A. AGY top-level conversations from RO conversation_summaries.db (zero subagents/workers/probes)
     {
@@ -16,23 +19,43 @@ Json LiveBridge::list_local_conversations() {
             if (sqlite3_open_v2(wide_to_utf8(cs_db.wstring()).c_str(), &ro, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
                 sqlite3_busy_timeout(ro, 150);
                 sqlite3_stmt* st = nullptr;
-                const char* sql =
-                    "SELECT conversation_id, title, preview, step_count, status, last_modified_time, workspace_uris, not_fully_idle "
-                    "FROM conversation_summaries "
-                    "WHERE killed=0 AND COALESCE(parent_conversation_id,'')='' AND COALESCE(nesting_depth,0)=0 "
-                    "  AND step_count > 0 AND COALESCE(title,'') != '' "
-                    "  AND title NOT LIKE 'worker-tkt_%' AND title != '[ShuJi E2E Probe]' "
-                    "ORDER BY last_modified_time DESC LIMIT 32;";
+                const char* sql = ws_only
+                    ? "SELECT conversation_id, title, preview, step_count, status, last_modified_time, workspace_uris, not_fully_idle "
+                      "FROM conversation_summaries "
+                      "WHERE killed=0 AND COALESCE(parent_conversation_id,'')='' AND COALESCE(nesting_depth,0)=0 "
+                      "  AND title NOT LIKE 'worker-tkt_%' AND title != '[ShuJi E2E Probe]' "
+                      "ORDER BY last_modified_time DESC LIMIT 256;"
+                    : "SELECT conversation_id, title, preview, step_count, status, last_modified_time, workspace_uris, not_fully_idle "
+                      "FROM conversation_summaries "
+                      "WHERE killed=0 AND COALESCE(parent_conversation_id,'')='' AND COALESCE(nesting_depth,0)=0 "
+                      "  AND step_count > 0 AND COALESCE(title,'') != '' "
+                      "  AND title NOT LIKE 'worker-tkt_%' AND title != '[ShuJi E2E Probe]' "
+                      "ORDER BY last_modified_time DESC LIMIT 32;";
                 if (sqlite3_prepare_v2(ro, sql, -1, &st, nullptr) == SQLITE_OK) {
                     while (sqlite3_step(st) == SQLITE_ROW) {
+                        std::string cwd;
+                        bool any_ws_match = false;
+                        bool any_ws_outside = false;
+                        Json warr = Json::parse_or_null(col_text_ro(st, 6));
+                        if (warr.is_array() && !warr.as_array().empty()) {
+                            cwd = file_uri_to_win_path(warr.as_array()[0].as_string());
+                            for (const auto& wu : warr.as_array()) {
+                                std::string wp = file_uri_to_win_path(wu.as_string());
+                                if (WorkspaceIsolation::matches_workspace(wp)) { any_ws_match = true; if (cwd.empty()) cwd = wp; }
+                                else if (!wp.empty()) any_ws_outside = true;
+                            }
+                        }
+                        if (ws_only && (!any_ws_match || any_ws_outside)) continue;
                         Json c = Json::object();
                         c["platform"] = "AGY";
                         c["session_id"] = col_text_ro(st, 0);
                         std::string title = trim_ws(col_text_ro(st, 1));
+                        if (title.empty()) title = ws_only ? ("AGY " + c.get_str("session_id").substr(0, 8)) : "";
                         if (title.empty()) continue;
                         if (GuardHook::is_claude_token(title) || GuardHook::is_claude_token(col_text_ro(st, 0))) continue;
-                        c["title"] = utf8_truncate(title, 88);
-                        c["preview"] = utf8_truncate(sanitize_one_line(col_text_ro(st, 2)), 96);
+                        c["title"] = utf8_truncate(pmask ? WorkspaceIsolation::mask_text(title) : title, 88);
+                        std::string prev = sanitize_one_line(col_text_ro(st, 2));
+                        c["preview"] = utf8_truncate(pmask ? WorkspaceIsolation::mask_text(prev) : prev, 96);
                         c["step_count"] = sqlite3_column_int(st, 3);
                         std::string raw_st = col_text_ro(st, 4);
                         bool running = (raw_st.find("RUNNING") != std::string::npos || sqlite3_column_int(st, 7) != 0);
@@ -40,12 +63,7 @@ Json LiveBridge::list_local_conversations() {
                         c["status"] = running ? "running" : "idle";
                         c["updated_at"] = col_text_ro(st, 5);
                         c["updated_ms"] = parse_iso8601_to_epoch_ms(c.get_str("updated_at"));
-                        std::string cwd;
-                        Json warr = Json::parse_or_null(col_text_ro(st, 6));
-                        if (warr.is_array() && !warr.as_array().empty()) {
-                            cwd = file_uri_to_win_path(warr.as_array()[0].as_string());
-                        }
-                        c["cwd"] = cwd;
+                        c["cwd"] = pmask ? WorkspaceIsolation::mask_text(cwd) : cwd;
                         out.push_back(std::move(c));
                     }
                     sqlite3_finalize(st);
@@ -63,16 +81,23 @@ Json LiveBridge::list_local_conversations() {
             if (sqlite3_open_v2(wide_to_utf8(codex_db.wstring()).c_str(), &ro, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
                 sqlite3_busy_timeout(ro, 150);
                 sqlite3_stmt* st = nullptr;
-                const char* sql =
-                    "SELECT id, COALESCE(NULLIF(name,''), title) AS disp_name, title, cwd, model, tokens_used, updated_at, is_pinned "
-                    "FROM threads "
-                    "WHERE archived=0 AND COALESCE(attached_thread_parent_id,'')='' "
-                    "  AND COALESCE(agent_role,'')='' AND COALESCE(source,'') NOT LIKE '{\"subagent\"%' "
-                    "  AND COALESCE(title,'') != 'Guardian review' "
-                    " "
-                    "ORDER BY (CASE WHEN COALESCE(name,'')!='' THEN 0 ELSE 1 END), is_pinned DESC, updated_at DESC LIMIT 32;";
+                const char* sql = ws_only
+                    ? "SELECT id, COALESCE(NULLIF(name,''), title) AS disp_name, title, cwd, model, tokens_used, updated_at, is_pinned "
+                      "FROM threads "
+                      "WHERE archived=0 AND COALESCE(attached_thread_parent_id,'')='' "
+                      "  AND COALESCE(agent_role,'')='' AND COALESCE(source,'') NOT LIKE '{\"subagent\"%' "
+                      "  AND COALESCE(title,'') != 'Guardian review' "
+                      "ORDER BY updated_at DESC LIMIT 256;"
+                    : "SELECT id, COALESCE(NULLIF(name,''), title) AS disp_name, title, cwd, model, tokens_used, updated_at, is_pinned "
+                      "FROM threads "
+                      "WHERE archived=0 AND COALESCE(attached_thread_parent_id,'')='' "
+                      "  AND COALESCE(agent_role,'')='' AND COALESCE(source,'') NOT LIKE '{\"subagent\"%' "
+                      "  AND COALESCE(title,'') != 'Guardian review' "
+                      "ORDER BY (CASE WHEN COALESCE(name,'')!='' THEN 0 ELSE 1 END), is_pinned DESC, updated_at DESC LIMIT 32;";
                 if (sqlite3_prepare_v2(ro, sql, -1, &st, nullptr) == SQLITE_OK) {
                     while (sqlite3_step(st) == SQLITE_ROW) {
+                        std::string cwd = strip_win_verbatim(col_text_ro(st, 3));
+                        if (ws_only && !WorkspaceIsolation::matches_workspace(cwd)) continue;
                         std::string tid = col_text_ro(st, 0);
                         auto lk = std::filesystem::path(utf8_to_wide(get_env_utf8(L"USERPROFILE")))
                                   / L".codex" / L"thread-writer-locks" / (utf8_to_wide(tid) + L".lock");
@@ -82,11 +107,11 @@ Json LiveBridge::list_local_conversations() {
                         c["session_id"] = tid;
                         std::string title = trim_ws(sanitize_one_line(col_text_ro(st, 1)));
                         if (title.empty()) title = "Codex " + tid.substr(0, 8);
-                        std::string cwd = strip_win_verbatim(col_text_ro(st, 3));
                         std::string model = col_text_ro(st, 4);
                         if (GuardHook::is_claude_token(model) || GuardHook::is_claude_token(title)) continue;
-                        c["title"] = utf8_truncate(title, 88);
-                        c["cwd"] = cwd;
+                        std::string disp_cwd = pmask ? WorkspaceIsolation::mask_text(cwd) : cwd;
+                        c["title"] = utf8_truncate(pmask ? WorkspaceIsolation::mask_text(title) : title, 88);
+                        c["cwd"] = disp_cwd;
                         c["model"] = model;
                         c["tokens_used"] = sqlite3_column_int64(st, 5);
                         int64_t ums = sqlite3_column_int64(st, 6) * 1000LL;
@@ -95,7 +120,7 @@ Json LiveBridge::list_local_conversations() {
                         c["running"] = running;
                         c["status"] = running ? "running" : "idle";
                         c["pinned"] = sqlite3_column_int(st, 7) != 0;
-                        c["preview"] = (model.empty() ? "Codex" : model) + (cwd.empty() ? "" : (" · " + cwd));
+                        c["preview"] = (model.empty() ? "Codex" : model) + (disp_cwd.empty() ? "" : (" · " + disp_cwd));
                         out.push_back(std::move(c));
                     }
                     sqlite3_finalize(st);
@@ -132,10 +157,11 @@ Json LiveBridge::list_local_conversations() {
             if (last_turn <= 0 && rows.at_or_null("turnOutline").at_or_null("val").at_or_null("turns").is_array()) {
                 last_turn = static_cast<int>(rows.at_or_null("turnOutline").at_or_null("val").at_or_null("turns").as_array().size());
             }
-            if (title.empty() || last_turn < min_turns) return false;
+            if (title.empty() || (!ws_only && last_turn < min_turns)) return false;
             if (GuardHook::is_claude_token(title) || GuardHook::is_claude_token(ws_title)) return false;
             std::string cwd = strip_win_verbatim(rows.at_or_null("workingDirectory").get_str("val"));
             if (cwd.empty()) cwd = strip_win_verbatim(rec.at_or_null("identity").get_str("cwd"));
+            if (ws_only && !WorkspaceIsolation::matches_workspace(cwd)) return false;
             int64_t created_ms = rows.at_or_null("sessionListMetadata").at_or_null("val").get_int("lastPromptAt", 0);
             if (created_ms <= 0) created_ms = rec.at_or_null("identity").get_int("createdAt", 0);
 
@@ -158,13 +184,14 @@ Json LiveBridge::list_local_conversations() {
                 }
             }
 
+            std::string disp_cwd = pmask ? WorkspaceIsolation::mask_text(cwd) : cwd;
             Json c = Json::object();
             c["platform"] = "DSH";
             c["session_id"] = sid;
-            c["title"] = utf8_truncate(title, 88);
-            c["cwd"] = cwd;
+            c["title"] = utf8_truncate(pmask ? WorkspaceIsolation::mask_text(title) : title, 88);
+            c["cwd"] = disp_cwd;
             c["step_count"] = last_turn;
-            c["preview"] = (ws_title.empty() ? "DSH" : ws_title) + " · " + std::to_string(last_turn) + " 轮" + (cwd.empty() ? "" : (" · " + cwd));
+            c["preview"] = (ws_title.empty() ? "DSH" : ws_title) + " · " + std::to_string(last_turn) + " 轮" + (disp_cwd.empty() ? "" : (" · " + disp_cwd));
             c["running"] = running;
             c["status"] = running ? "running" : "idle";
             c["updated_ms"] = upd_ms > 0 ? upd_ms : now_epoch_ms();
@@ -210,8 +237,8 @@ Json LiveBridge::list_local_conversations() {
             std::sort(files.begin(), files.end(), [](const DshFile& a, const DshFile& b) { return a.mt > b.mt; });
             int extra = 0;
             for (const auto& df : files) {
-                if (extra >= 8) break;
-                if (load_dsh_entry(wide_to_utf8(df.p.stem().wstring()), "DSH 历史", 4)) ++extra;
+                if (!ws_only && extra >= 8) break;
+                if (load_dsh_entry(wide_to_utf8(df.p.stem().wstring()), ws_only ? "Workspace" : "DSH 历史", ws_only ? 0 : 4)) ++extra;
             }
         }
     }

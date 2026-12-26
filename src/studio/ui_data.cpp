@@ -1,6 +1,7 @@
 #include "ui_types.hpp"
 #include "../common/win_util.hpp"
 #include "../kernel/guard_hook.hpp"
+#include "../kernel/workspace_filter.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -135,6 +136,21 @@ MessageItem parse_db_message(const Json& mj, StudioState& st) {
 } // namespace
 
 void init_default_studio_state(StudioState& st) {
+    if (WorkspaceIsolation::is_active()) {
+        st.ov.workspace_only_active = true;
+        st.ov.workspace_only_name = WorkspaceIsolation::workspace_basename();
+        st.ov.privacy_mask = WorkspaceIsolation::is_privacy_mask_enabled();
+        st.workspaces = { { "ws_isolated", st.ov.workspace_only_name, "Isolated Workspace" } };
+        st.thread_order.clear(); st.threads.clear(); st.active_thread_id.clear(); st.split_thread_id.clear();
+        st.onboarded = true;
+        if (st.ov.privacy_mask) { st.ov.director_name = "Studio Lead"; st.ov.director_handle = "@lead"; st.ov.director_email = "lead@studio.local"; }
+        st.ov.accounts = {
+            { "agy_default", "AGY", st.ov.director_name, st.ov.director_email, "Google AI Ultra", "dual_5h_7d", "", true, true, false, true, true, false, 0, 0, 100, 100, false, 0.0, 0.0, 0.0, false },
+            { "codex_builtin_live", "Codex", st.ov.director_name, st.ov.director_email, "Pro", "single_7d", "", true, true, false, true, false, true, 0, 0, 100, 100, false, 0.0, 0.0, 0.0, false },
+            { "dsh_builtin_live", "DSH", st.ov.director_name, "~/.dsh · desktop", "官方 API", "balance_only", "", true, true, false, true, false, true, 0, 0, 100, 100, false, 0.0, 0.0, 0.0, false }
+        };
+        return;
+    }
     st.workspaces = {
         { "ws_core", "核心引擎与系统底座", "Git Worktree" },
         { "ws_art",  "视觉设计与三维资产", "Folder Workspace" },
@@ -157,7 +173,7 @@ void init_default_studio_state(StudioState& st) {
     add_seed("art2d",    "ws_art",  "2D 视觉定调席",    "WIC 纯灰底光学门禁",           "正交视觉设定母版体检",   "Antigravity · 待同步", "AGY",   "AGY");
     add_seed("art3d",    "ws_art",  "3D 几何与资产席",  "无头 Blender 流形门禁",        "水密拓扑精修与 KTX2 烘焙","Antigravity · 待同步","AGY",   "AGY");
     add_seed("media",    "ws_reel", "多模态分镜制片席", "24fps 帧级时间轴 · SpendLock", "分镜合成与 -14 LUFS 校音","Antigravity · 待同步","AGY",   "AGY");
-    add_seed("maint",    "ws_core", "原生工具底座席",   "纯原生 C++20 · 零C盘污染",     "枢机 v1.1.0 与工具链维护", "Antigravity · 待同步", "AGY",   "AGY");
+    add_seed("maint",    "ws_core", "原生工具底座席",   "纯原生 C++20 · 零C盘污染",     "枢机 v1.2.0 与工具链维护", "Antigravity · 待同步", "AGY",   "AGY");
     st.ov.accounts = {
         { "agy_default",        "AGY",   "Studio Lead", "director@shuji.local", "Google AI Ultra", "dual_5h_7d",   "", true, true, false, true, true,  false, 12, 28, 88, 72, false, 1850.0, 0.0,   0.0,  false },
         { "codex_builtin_live", "Codex", "Studio Lead", "director@shuji.local", "Pro",             "single_7d",    "", true, true, false, true, false, true,  0,  24, 100, 76, false, 0.0,   0.0,   0.0,  false },
@@ -248,7 +264,9 @@ void apply_daemon_snapshot(StudioState& st, const Json& snap) {
 
     const Json& live_diffs = snap.at_or_null("live_diffs");
     const Json& th_arr = snap.at_or_null("threads");
-    if (th_arr.is_array() && !th_arr.as_array().empty()) {
+    if (th_arr.is_array() && th_arr.as_array().empty() && snap.get_bool("workspace_only_active", false)) {
+        st.threads.clear(); st.thread_order.clear(); st.active_thread_id.clear(); st.split_thread_id.clear();
+    } else if (th_arr.is_array() && !th_arr.as_array().empty()) {
         std::vector<std::string> new_order;
         std::set<std::string> present_ids;
 

@@ -366,13 +366,17 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
             return true;
         }
         default:
-            return false;
+            return handle_v132_mouse_down(st, hr);
     }
 }
 
 namespace {
 struct OverlayFieldRef { std::wstring* buf = nullptr; textedit::CursorState* cur = nullptr; size_t max_len = 240; };
 OverlayFieldRef resolve_overlay_field(StudioState& st) {
+    if (st.ov.new_seat_open) {
+        if (st.focus == StudioState::FocusTarget::NewSeatPrompt) return { &st.ov.new_seat_prompt, &st.ov.cur_new_seat_prompt, 320 };
+        return { &st.ov.new_seat_name, &st.ov.cur_new_seat_name, 48 };
+    }
     if (st.ov.settings_open) {
         if (st.focus == StudioState::FocusTarget::SettingsProfileField) return { &st.ov.editing_profile_val, &st.ov.cur_profile_field, 64 };
         if (st.focus == StudioState::FocusTarget::SettingsAddAccName)   return { &st.ov.add_acc_name, &st.ov.cur_add_acc[0], 40 };
@@ -380,6 +384,7 @@ OverlayFieldRef resolve_overlay_field(StudioState& st) {
         if (st.focus == StudioState::FocusTarget::SettingsAddAccTier)   return { &st.ov.add_acc_tier, &st.ov.cur_add_acc[2], 32 };
         return { &st.ov.settings_search, &st.ov.cur_settings_search, 48 };
     }
+    if (st.focus == StudioState::FocusTarget::ConPtyInput)   return { &st.ov.conpty_cmd_text, &st.ov.cur_conpty_cmd, 512 };
     if (st.focus == StudioState::FocusTarget::ReviewNote)    return { &st.ov.review_note_text, &st.ov.cur_review_note, 240 };
     if (st.focus == StudioState::FocusTarget::ApprovalInput) return { &st.ov.approval_redirect_text, &st.ov.cur_approval, 240 };
     return {};
@@ -418,6 +423,7 @@ bool StudioChrome::handle_v12_ime(StudioState& st, const std::wstring& comp, boo
 }
 
 bool StudioChrome::handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
+    if (handle_v132_key_down(st, vk, shift, ctrl)) return true;
     if (ctrl && (vk == VK_OEM_COMMA || vk == 188)) {
         if (st.ov.settings_open) { st.ov.settings_open = false; st.focus = StudioState::FocusTarget::Composer; }
         else open_settings_modal(st, 2);

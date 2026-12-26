@@ -115,7 +115,7 @@ void StudioChrome::render_pure_whisper(GpuRenderer& gpu, const StudioState& st, 
     auto pearl = make_vgrad(dc, H - 88.0f, H - 56.0f, rgba(255, 255, 255, a), rgba(236, 246, 255, a), rgba(192, 222, 246, a));
     gpu.draw_tracked_text(L"枢 机 · 星 弧 海 澜", f.serif_pure.Get(),
                           D2D1::RectF(0.0f, H - 86.0f, W, H - 52.0f), pearl.Get(), 0.46f, DWRITE_TEXT_ALIGNMENT_CENTER, true);
-    gpu.draw_tracked_text(L"SHUJI KERNEL V1.1.0 · 单击海面激发涟漪 · 双击激发双星潮汐 · 右上角或按 ESC 返座",
+    gpu.draw_tracked_text(L"SHUJI KERNEL V1.2.0 · 单击海面激发涟漪 · 双击激发双星潮汐 · 右上角或按 ESC 返座",
                           f.serif_micro.Get(), D2D1::RectF(0.0f, H - 46.0f, W, H - 24.0f),
                           solid(dc, rgba(210, 234, 252, 0.78f * a)).Get(), 0.20f, DWRITE_TEXT_ALIGNMENT_CENTER, true);
 }
@@ -159,7 +159,7 @@ void StudioChrome::render_xray_astrolabe(GpuRenderer& gpu, const StudioState& st
     dc->FillRectangle(pl, solid(dc, rgba(2, 10, 24, 0.68f * a)).Get());
     draw_horiz_fade_line(dc, pl.left + 30, pl.right - 30, pl.top, rgba(226, 246, 255, 0.56f * a), 1.0f);
     draw_horiz_fade_line(dc, pl.left + 30, pl.right - 30, pl.bottom, rgba(244, 214, 182, 0.62f * a), 1.0f);
-    gpu.draw_tracked_text(L"枢 机 v1.1.0 · 星 弧 海 澜 隐 性 交 互 蓝 图", f.serif_brand.Get(), D2D1::RectF(pl.left, pl.top + 10, pl.right, pl.top + 34), solid(dc, rgba(246, 250, 255, a)).Get(), 0.28f, DWRITE_TEXT_ALIGNMENT_CENTER);
+    gpu.draw_tracked_text(L"枢 机 v1.2.0 · 星 弧 海 澜 隐 性 交 互 蓝 图", f.serif_brand.Get(), D2D1::RectF(pl.left, pl.top + 10, pl.right, pl.top + 34), solid(dc, rgba(246, 250, 255, a)).Get(), 0.28f, DWRITE_TEXT_ALIGNMENT_CENTER);
     gpu.draw_tracked_text(L"显性胶囊 0 · 多文件完整 Diff · 原生 ConPTY 终端切面 · 四缘四角无限热区", f.serif_micro.Get(), D2D1::RectF(pl.left, pl.top + 36, pl.right, pl.bottom - 6), solid(dc, rgba(196, 224, 248, 0.78f * a)).Get(), 0.14f, DWRITE_TEXT_ALIGNMENT_CENTER);
 
     auto draw_zone = [&](D2D1_RECT_F r, const wchar_t* txt, bool warm) {
@@ -288,7 +288,7 @@ void StudioChrome::render_intro_stage(GpuRenderer& gpu, const StudioState& st, f
     const float bot_a = intro_sstep(0.28f, 0.42f, p) * (1.0f - intro_sstep(0.49f, 0.61f, p));
     if (bot_a > 0.005f) {
         std::wstring seal = st.daemon_connected
-            ? L"SHUJID · V1.1.0 · LIVE  ·  三端实测通道已就绪"
+            ? L"SHUJID · V1.2.0 · LIVE  ·  三端实测通道已就绪"
             : L"SHUJI NATIVE OPTICAL WORKSTATION  ·  D3D11 / DIRECT2D";
         gpu.draw_tracked_text(seal, f.mono_xs.Get(), D2D1::RectF(0.0f, H - 52.0f, W, H - 32.0f),
                               solid(dc, rgba(164, 206, 240, 0.56f * bot_a)).Get(), 0.14f, DWRITE_TEXT_ALIGNMENT_CENTER, false);

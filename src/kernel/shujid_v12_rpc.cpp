@@ -251,6 +251,19 @@ Json ShujiKernel::handle_v12_rpc(const std::string& method, const Json& params) 
             db_.append_message(rec.thread_id, "system", "枢机 GuardHook", "仅本次允许", false, "receipt", paras, Json::object());
             // Only dispatch text if the user typed a high-risk prompt in ShuJi's own composer;
             // NEVER echo raw shell scripts from PreToolUse hooks into Antigravity's message queue!
+            if (rec.source == "conpty_exec" && !rec.command_preview.empty() && !dry_run) {
+                Json cp = Json::object();
+                cp["seat_id"] = rec.thread_id;
+                cp["cwd"] = rec.session_id;
+                cp["cmd"] = rec.command_preview;
+                cp["label"] = rec.action_title;
+                cp["bypass_ask"] = true;
+                cp["async"] = true;
+                Json exec_r = handle_conpty_exec(cp);
+                Json snap = build_full_snapshot();
+                snap["conpty_exec_result"] = std::move(exec_r);
+                return snap;
+            }
             if (rec.source == "composer" && !rec.command_preview.empty()) {
                 Json sp = Json::object();
                 sp["thread_id"] = rec.thread_id;
@@ -393,7 +406,7 @@ bool ShujiKernel::sync_single_seat(const std::string& sid_key, const std::string
                 paras.push_back(txt);
                 Json ex = m.at_or_null("extra");
                 if (!ex.is_object()) ex = Json::object();
-                std::string author = (role == "user") ? accounts_.get_settings().director_name
+                std::string author = (role == "user") ? (WorkspaceIsolation::is_privacy_mask_enabled() ? accounts_.get_settings().director_name : "Studio Lead")
                     : (is_worker_relay ? (sname + " · 小时工续接") : (sname.empty() ? sid_key : sname));
                 std::string mdl = m.get_str("model");
                 if (GuardHook::is_claude_token(mdl)) mdl = "Antigravity";

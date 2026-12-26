@@ -60,7 +60,8 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
         add_hit(st, trc, HitKind::LensTab, "", i);
     }
 
-    D2D1_RECT_F body_rc = D2D1::RectF(lx + 10.0f, nav_y + 44.0f, lx + lw - 6.0f, H - 14.0f);
+    const float conpty_bar_h = (st.lens_tab == 4) ? 58.0f : 0.0f;
+    D2D1_RECT_F body_rc = D2D1::RectF(lx + 10.0f, nav_y + 44.0f, lx + lw - 6.0f, H - 14.0f - conpty_bar_h);
     dc->PushAxisAlignedClip(body_rc, D2D1_ANTIALIAS_MODE_ALIASED);
 
     float y = body_rc.top - st.lens_scroll;
@@ -388,6 +389,7 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
     st.lens_max_scroll = std::max(0.0f, (y - y0) - (body_rc.bottom - body_rc.top));
     st.lens_scroll = std::clamp(st.lens_scroll, 0.0f, st.lens_max_scroll);
     dc->PopAxisAlignedClip();
+    if (st.lens_tab == 4) render_conpty_command_bar(gpu, st, pad_l, pad_r, H - 68.0f, H - 10.0f, t);
     dc->PopAxisAlignedClip();
 }
 

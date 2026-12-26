@@ -1,5 +1,5 @@
 #pragma once
-// Hit-Testing & Navigation Enums for shuji-studio.exe v1.1.0 (<=500-line modular split)
+// Hit-Testing & Navigation Enums for shuji-studio.exe v1.2.0 (<=500-line modular split)
 #include <windows.h>
 #include <d2d1_3.h>
 #include <string>
@@ -137,7 +137,19 @@ enum class HitKind {
     ReviewActionDecide,
     ReviewJumpThread,
     ReviewPreviewMedia,
-    ReviewOpenFolder
+    ReviewOpenFolder,
+    // v1.3.2 New Role Seat Modal & Interactive ConPTY Terminal Bar
+    NewSeatOpen,
+    NewSeatClose,
+    NewSeatBackdrop,
+    NewSeatBody,
+    NewSeatPlatform,
+    NewSeatPreset,
+    NewSeatNameInput,
+    NewSeatPromptInput,
+    NewSeatSubmit,
+    ConPtyInputBox,
+    ConPtyExecSubmit
 };
 
 struct TurnAnchor {

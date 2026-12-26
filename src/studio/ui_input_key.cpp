@@ -1,4 +1,4 @@
-// Mouse Release/Wheel, Inline Keyboard, DirectWrite IME Composition & Cursor Dispatcher (shuji-studio.exe v1.1.0)
+// Mouse Release/Wheel, Inline Keyboard, DirectWrite IME Composition & Cursor Dispatcher (shuji-studio.exe v1.2.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -52,6 +52,7 @@ void StudioChrome::on_double_click(StudioState& st, float x, float y, float /*w*
 }
 
 void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta, float w, float /*h*/) {
+    if (st.ov.new_seat_open) return;
     if (st.ov.settings_open) {
         st.ov.settings_scroll_target = std::clamp(st.ov.settings_scroll_target - delta * 86.0f, 0.0f, st.ov.settings_max_scroll);
         return;

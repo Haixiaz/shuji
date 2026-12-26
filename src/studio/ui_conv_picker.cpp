@@ -255,9 +255,10 @@ void StudioChrome::render_conv_picker_modal(GpuRenderer& gpu, StudioState& st, f
         }
         if (enabled) add_hit(st, r, hk);
     };
-    float bx = foot.left + 286.0f;
-    text_btn(D2D1::RectF(bx, fy - 2, bx + 96, fy + 24), L"全选未接入", HitKind::ConvPickerSelectAll, false, unbound > 0);
-    text_btn(D2D1::RectF(bx + 100, fy - 2, bx + 160, fy + 24), L"清空", HitKind::ConvPickerClear, false, selected > 0);
+    float bx = foot.left + 230.0f;
+    text_btn(D2D1::RectF(bx, fy - 2, bx + 114, fy + 24), L"✦ 新建角色席位", HitKind::NewSeatOpen, false, true);
+    text_btn(D2D1::RectF(bx + 118, fy - 2, bx + 206, fy + 24), L"全选未接入", HitKind::ConvPickerSelectAll, false, unbound > 0);
+    text_btn(D2D1::RectF(bx + 208, fy - 2, bx + 258, fy + 24), L"清空", HitKind::ConvPickerClear, false, selected > 0);
     float rx = foot.right;
     std::wstring go = L"✦ 接入所选 · " + std::to_wstring(selected);
     text_btn(D2D1::RectF(rx - 150, fy - 2, rx - 4, fy + 24), go, HitKind::ConvPickerBatchBind, true, selected > 0);
