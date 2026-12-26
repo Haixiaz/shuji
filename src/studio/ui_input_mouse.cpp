@@ -148,7 +148,10 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
             case HitKind::EdgeRight: st.right_open = true; return;
             case HitKind::TopCmdRelay: trigger_handoff(st); return;
             case HitKind::TopCmdXray: st.xray_pinned = !st.xray_pinned; return;
-            case HitKind::LensTab: st.lens_tab = hr.int_arg; st.lens_scroll = 0.0f; return;
+            case HitKind::LensTab:
+                st.lens_tab = hr.int_arg; st.lens_scroll = 0.0f;
+                if (hr.int_arg == 5) refresh_pulse_events(st);
+                return;
             case HitKind::ToggleCodex: toggle_codex(st); return;
             case HitKind::ConPtyProbe: launch_conpty_probe(st); return;
             case HitKind::ConPtyKill:
@@ -441,13 +444,13 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
             case HitKind::QuoteMsg: {
                 auto tit = st.threads.find(hr.str_arg);
                 if (tit != st.threads.end() && hr.int_arg >= 0 && hr.int_arg < static_cast<int>(tit->second.messages.size())) {
-                    const auto& ps = tit->second.messages[static_cast<size_t>(hr.int_arg)].paragraphs;
-                    std::string q = ps.empty() ? tit->second.seat : ps[0];
+                    const auto& msg_ref = tit->second.messages[static_cast<size_t>(hr.int_arg)];
+                    std::string q = msg_ref.paragraphs.empty() ? tit->second.seat : msg_ref.paragraphs[0];
                     if (q.size() > 64) q = q.substr(0, 64) + "...";
                     int p_idx = st.split_open ? st.active_pane : 0;
-                    st.composer_text[p_idx] = L"@[Quote] " + utf8_w(q) + L"  " + st.composer_text[p_idx];
+                    st.ov.v14.quote_chips[p_idx].push_back({ msg_ref.author, q });
                     st.focus = StudioState::FocusTarget::Composer;
-                    show_toast(st, "已引用该轮内容至发令框");
+                    show_toast(st, "已将原文挂载为 @[Quote] 引用芯片");
                 }
                 return;
             }
@@ -462,12 +465,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
                     st.active_pane = p_idx;
                     st.focus = StudioState::FocusTarget::Composer;
                 } else {
-                    st.composer_text[p_idx].clear();
-                    if (hr.str_arg == "relay") trigger_handoff(st);
-                    else if (hr.str_arg == "split") st.split_open = !st.split_open;
-                    else if (hr.str_arg == "settings") open_settings_modal(st, 2);
-                    else if (hr.str_arg == "conpty") { st.lens_tab = 4; st.lens_scroll = 0.0f; st.right_open = true; }
-                    else if (hr.str_arg == "gallery") open_lightbox(st, "", "", "");
+                    execute_v14_slash_command(st, p_idx, hr.str_arg);
                 }
                 return;
             }

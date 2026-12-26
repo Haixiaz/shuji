@@ -2,6 +2,13 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.3.0] - 2026-12-26
+
+### Multi-Agent Collab Rooms, Best-of-3 Composer Engine, Built-In Pulse Sync & Anti-Reinvention Gatekeeper
+- **Dual-Section Isolation & `hub_collab` Collab Rooms (`db_collab_pulse.cpp`, `collab_room_router.cpp`, `ui_left_collab_rooms.cpp`, `ui_collab_room_view.cpp`, `studio_win_notify.cpp`)**: Physically separated Solo Chats from Multi-Agent Collab Rooms (`task_long` / `temp_discuss` / `ARCHIVED`), added 4-turn hard circuit breaker (`COLLAB_AUTO_TURN_LIMIT`) with Windows native `Shell_NotifyIconW` (`NIF_INFO`) bottom-right toast and click-to-jump (`NIN_BALLOONUSERCLICK`), zero-wait Consensus Plan Cards, and lossless Archive.
+- **Best-of-3 Native Composer Engine (`ui_composer_editor.cpp`, `ui_v14_actions.cpp`, `shujid_v14_rpc.cpp`)**: Added auto-growing 1–7 line DirectWrite input, WIC `Ctrl+V` clipboard PNG save, Explorer `WM_DROPFILES`, removable `@[Quote]` & attachment chips, `[Queue]`/`[Steer]` mode toggle, unified `@` (Seats + Workspace Files + Tasks) & `/` command palette, per-target draft persistence, and single-message Save to Vault.
+- **Built-In Pulse Sync & Anti-Reinvention Gatekeeper (`db_pulse_contracts.cpp`, `pulse_sync.cpp`, `gatekeeper_antireinvent.cpp`, `ui_lens_pulse.cpp`)**: Added `shujid.exe --hook-sync` per-session incremental sync with 0-byte idle hot path, Observatory Tab 6 (`Pulse`), `shared_contracts` auto-extraction, and static checks for `DUPLICATE_UTIL_SYMBOL`, `WHOLESALE_REWRITE_SUSPECTED`, and `SILENT_FALLBACK_MASKING`.
+
 ## [1.2.0] - 2026-12-26
 
 ### Real Multi-Agent Collaboration Loop: Single-Workspace Pure Isolation, `hub_plan` Auto-Fanout & Interactive ConPTY

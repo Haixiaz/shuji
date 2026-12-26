@@ -56,6 +56,7 @@ void StudioChrome::render_left_veil(GpuRenderer& gpu, StudioState& st, float /*W
         add_hit(st, fold_all_rc, HitKind::WsCollapseAll, "", all_folded ? 0 : 1);
     }
     y += 34.0f;
+    y = render_left_section_switcher(gpu, st, xoff, dw, y);
     draw_horiz_fade_line(dc, xoff + 20, xoff + dw - 20, y, rgba(186, 224, 252, 0.16f), 0.85f);
 
     const float foot_h = 68.0f;
@@ -63,6 +64,14 @@ void StudioChrome::render_left_veil(GpuRenderer& gpu, StudioState& st, float /*W
     const float kWsHdrH = 38.0f;
     D2D1_RECT_F scroll_rc = D2D1::RectF(xoff, y + 4.0f, xoff + dw - 4.0f, H - foot_h);
     dc->PushAxisAlignedClip(scroll_rc, D2D1_ANTIALIAS_MODE_ALIASED);
+
+    if (st.ov.v14.left_section == 1) {
+        render_left_collab_rooms_body(gpu, st, xoff, dw, scroll_rc);
+        dc->PopAxisAlignedClip();
+        render_left_account_footer(gpu, st, xoff, dw, H - foot_h, foot_h);
+        dc->PopAxisAlignedClip();
+        return;
+    }
 
     const float list_origin_y = scroll_rc.top + 8.0f;
     st.rail_list_origin_y = list_origin_y;

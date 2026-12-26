@@ -7,7 +7,7 @@
 namespace shuji {
 using namespace lb_detail;
 
-Json LiveBridge::dispatch_agy_message(const std::string& cascade_id, const std::string& text) {
+Json LiveBridge::dispatch_agy_message(const std::string& cascade_id, const std::string& text, bool steer_interrupt) {
     Json out = Json::object();
     out["platform"] = "AGY";
     out["session_id"] = cascade_id;
@@ -62,7 +62,7 @@ Json LiveBridge::dispatch_agy_message(const std::string& cascade_id, const std::
     items.push_back(std::move(it));
     req["items"] = std::move(items);
     req["clientMessageId"] = generate_uuid_v4();
-    req["deliveryStrategy"] = "MESSAGE_DELIVERY_STRATEGY_WHEN_IDLE";
+    req["deliveryStrategy"] = steer_interrupt ? "MESSAGE_DELIVERY_STRATEGY_IMMEDIATE" : "MESSAGE_DELIVERY_STRATEGY_WHEN_IDLE";
     req["continueExecution"] = true;
     if (cascade_cfg.is_object()) req["cascadeConfig"] = cascade_cfg;
 
@@ -71,6 +71,7 @@ Json LiveBridge::dispatch_agy_message(const std::string& cascade_id, const std::
         req, hdrs, 10000);
     out["ok"] = sr.ok;
     out["http_status"] = sr.status;
+    out["delivery_strategy"] = req.get_str("deliveryStrategy");
     out["kv_config_cloned"] = cascade_cfg.is_object();
     if (!sr.ok) out["error"] = utf8_truncate(sr.body, 300);
     return out;

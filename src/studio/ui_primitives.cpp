@@ -1,4 +1,4 @@
-// Optical Primitives, 64-Slot WIC Cache & Frame-Rate-Independent Spring Animator (shuji-studio.exe v1.0.0)
+// Optical Primitives, 64-Slot WIC Cache & Frame-Rate-Independent Spring Animator (shuji-studio.exe v1.3.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "ui_markdown.hpp"
@@ -141,6 +141,7 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     st.rail_scroll_target = std::clamp(st.rail_scroll_target, 0.0f, st.rail_max_scroll);
     st.lens_scroll_target = std::clamp(st.lens_scroll_target, 0.0f, st.lens_max_scroll);
     st.conv_picker_scroll_target = std::clamp(st.conv_picker_scroll_target, 0.0f, st.conv_picker_max_scroll);
+    st.ov.v14.room_scroll_target = std::clamp(st.ov.v14.room_scroll_target, 0.0f, st.ov.v14.room_max_scroll);
 
     if (st.dragging_scrollbar_pane == 0) st.msg_scroll_target = st.msg_scroll;
     else spring_to(st.msg_scroll, st.msg_scroll_target, 18.0f, 0.25f);
@@ -149,6 +150,7 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     spring_to(st.rail_scroll, st.rail_scroll_target, 20.0f, 0.25f);
     spring_to(st.lens_scroll, st.lens_scroll_target, 20.0f, 0.25f);
     spring_to(st.conv_picker_scroll, st.conv_picker_scroll_target, 20.0f, 0.25f);
+    spring_to(st.ov.v14.room_scroll, st.ov.v14.room_scroll_target, 18.0f, 0.25f);
 
     spring_to(st.drag_lift_anim, st.dragging_thread_id.empty() ? 0.0f : 1.0f, 22.0f);
     if (!st.dragging_thread_id.empty()) {

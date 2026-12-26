@@ -1,5 +1,5 @@
 #pragma once
-// Cross-Modal Independent Gatekeeper for ShuJi v1.0.0:
+// Cross-Modal Independent Gatekeeper for ShuJi v1.3.0:
 //   1. Code Gatekeeper: non-mutating GIT_INDEX_FILE write-tree pre/post TreeHash lock + regex-aware ES5 lexer + <=500 line ratchet + gate-fast.js
 //   2. 2D Art Gatekeeper: Native WIC >=512x512 + #2A2C30 border + margin glyph/watermark detector + OCR receipt binding
 //   3. 3D Art Gatekeeper: SpendLock verification + GLB KHR_texture_basisu parser + headless Blender --factory-startup geometry audit
@@ -13,7 +13,7 @@ namespace shuji {
 
 class Gatekeeper {
 public:
-    // Non-mutating working-tree + index Git TreeHash (uses temporary GIT_INDEX_FILE under %LOCALAPPDATA%\ShuJi\.cache\tmp)
+    // Non-mutating working-tree + index Git TreeHash (uses temporary GIT_INDEX_FILE under %TEMP%)
     static std::string compute_git_tree_hash(const std::string& repo_dir, bool include_working_tree = true);
 
     static bool is_git_worktree(const std::string& dir_path);
@@ -23,13 +23,22 @@ public:
 
     static Json check_file_line_limit(const std::filesystem::path& file_path, int max_lines = 500);
 
+    // Anti-Reinvention, Anti-Wholesale-Rewrite & Anti-Silent-Fallback static guard
+    static Json verify_anti_reinvention(
+        const std::string& repo_dir,
+        const std::vector<std::string>& explicit_files = {},
+        const Json& shared_contracts = Json::array(),
+        const std::string& consensus_room_id = "");
+
     // Full pre/post TreeHash locked code verification
     static Json verify_code_worktree(
         const std::string& repo_dir,
         const std::string& expected_tree_hash,
         const std::vector<std::string>& es5_files,
         const std::string& test_cmd,
-        bool run_repo_gate = true);
+        bool run_repo_gate = true,
+        const Json& shared_contracts = Json::array(),
+        const std::string& consensus_room_id = "");
 
     // Real git revert (zero simulated:true fake success)
     static Json safe_git_revert(const std::string& repo_dir, const std::string& commit_hash);

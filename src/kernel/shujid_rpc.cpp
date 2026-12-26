@@ -55,34 +55,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         return r;
     }
     if (method == "create_role_seat") return handle_create_role_seat(params);
-    if (method == "run_conpty_cmd") {
-        std::string cmd = params.get_str("cmd");
-        auto gv = GuardHook::check_command(cmd);
-        if (!gv.allowed) {
-            guard_blocked_count_.fetch_add(1);
-            Json e = gv.to_json(); e["ok"] = false; return e;
-        }
-        std::string seat = params.get_str("seat_id", "maint");
-        std::string label = params.get_str("label", "ConPTY CLI");
-        std::string cwd = params.get_str("cwd");
-        if (params.get_bool("async", false)) {
-            std::string sid = ConPtyHub::instance().spawn_conpty_async(seat, label, utf8_to_wide(cmd), utf8_to_wide(cwd));
-            bump_revision();
-            Json out = Json::object(); out["ok"] = true; out["stream_id"] = sid; out["async"] = true;
-            return out;
-        }
-        std::string sid;
-        auto pr = ConPtyHub::instance().run_conpty_sync(
-            seat, label, utf8_to_wide(cmd), utf8_to_wide(cwd),
-            static_cast<DWORD>(params.get_int("timeout_ms", 20000)), true, "", &sid);
-        bump_revision();
-        Json out = Json::object();
-        out["ok"] = (pr.exit_code == 0 && !pr.timed_out);
-        out["stream_id"] = sid;
-        out["exit_code"] = pr.exit_code;
-        out["stdout"] = pr.stdout_str;
-        return out;
-    }
+    if (method == "run_conpty_cmd") return handle_run_conpty_cmd(params);
     if (method == "rename_workspace") { bump_revision(); return db_.rename_workspace(params.get_str("ws_id"), params.get_str("name")); }
     if (method == "add_workspace") { bump_revision(); return db_.add_custom_workspace(params.get_str("name"), params.get_str("tag", "Custom Domain")); }
     if (method == "delete_workspace") { bump_revision(); return db_.delete_workspace(params.get_str("ws_id")); }
@@ -285,13 +258,13 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
     if (method == "mcp_tool") {
         return handle_mcp_tool(params.get_str("tool"), params.at_or_null("args"), params.get_bool("is_worker", false));
     }
+    Json v14 = handle_v14_rpc(method, params, e2ee_dev_id);
+    if (!v14.is_null()) return v14;
     if (method == "list_accounts" || method == "refresh_accounts" || method == "snapshot_account" ||
         method == "switch_account" || method == "remove_account" || method == "get_kernel_settings" ||
         method == "update_kernel_settings" || method == "list_approvals" || method == "enqueue_approval" ||
         method == "resolve_approval" || method == "clear_demo_approvals" || method == "guard_check_ask" ||
-        method == "triage_task") {
-        return handle_v12_rpc(method, params);
-    }
+        method == "triage_task") return handle_v12_rpc(method, params);
     return handle_mobile_and_ext_rpc(method, params, e2ee_dev_id);
 }
 
@@ -316,9 +289,8 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
         return e;
     }
 
-    if (tool == "hub_pull") {
-        return db_.pull_for_seat(args.get_str("seat_id", "all"));
-    }
+    if (tool == "hub_pull") return db_.pull_for_seat(args.get_str("seat_id", "all"));
+    if (tool == "hub_collab") return handle_hub_collab(args);
     if (tool == "hub_ask") {
         std::string tid = args.get_str("thread_id", "pm");
         std::string author = args.get_str("author", "执行席");
@@ -390,6 +362,11 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
             }
         }
         db_.append_message(tid, "agent", seat, "hub_submit · 待门禁", false, "text", paras, extra);
+        db_.record_team_event("", seat, "", "提交待验", args.get_str("task_code"), "", summary, "待主控门禁验收", Json::array(), "");
+        if (!art_path.empty() && std::filesystem::exists(utf8_to_wide(art_path))) {
+            auto p = std::filesystem::path(utf8_to_wide(art_path));
+            auto_extract_workspace_contracts(wide_to_utf8((std::filesystem::is_directory(p) ? p : p.parent_path()).wstring()), seat);
+        }
         return res;
     }
     if (tool == "hub_plan") {
@@ -449,10 +426,15 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
             }
             std::vector<std::string> es5_files;
             for (const auto& f : args.at_or_null("es5_files").as_array()) es5_files.push_back(f.as_string());
+            Json contracts = db_.list_shared_contracts(repo_dir, 60);
             Json gv = Gatekeeper::verify_code_worktree(
-                repo_dir, exp_hash, es5_files, args.get_str("test_cmd"), args.get_bool("run_repo_gate", true));
+                repo_dir, exp_hash, es5_files, args.get_str("test_cmd"), args.get_bool("run_repo_gate", true),
+                contracts, args.get_str("consensus_room_id"));
             db_.record_gate_ticket(gv.get_str("actual_tree_hash"), repo_dir, gv.get_bool("ok"), gv);
             if (gv.get_bool("ok") && db_.has_green_gate_ticket(gv.get_str("actual_tree_hash"))) {
+                auto_extract_workspace_contracts(repo_dir, "pm");
+                db_.record_team_event("", "pm", "", "门禁通过", args.get_str("task_code"), "",
+                    args.get_str("title", "代码门禁通过合入"), "已签名绿灯票据", Json::array(), repo_dir);
                 std::string rev_commit = args.get_str("commit_hash", gv.get_str("actual_tree_hash"));
                 gv["decision"] = db_.record_decision(
                     static_cast<int>(args.get_int("tier", 2)),

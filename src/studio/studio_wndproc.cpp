@@ -1,4 +1,4 @@
-// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.2.0)
+// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.3.0)
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {
@@ -19,7 +19,7 @@ void add_tray_icon(StudioApp* app) {
     nid.uCallbackMessage = WM_SHUJI_TRAY;
     nid.hIcon = app->tray_hicon;
     const bool en_tip = (app->state.ov.ui_language == "en-US");
-    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.2.0" : L"枢机 · 星弧海澜 v1.2.0", _TRUNCATE);
+    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.3.0" : L"枢机 · 星弧海澜 v1.3.0", _TRUNCATE);
     if (Shell_NotifyIconW(NIM_ADD, &nid)) {
         nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid);
@@ -209,6 +209,12 @@ LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
         return 0;
     }
 
+    case WM_DROPFILES: {
+        app->chrome.handle_dropped_files(app->state, reinterpret_cast<HDROP>(wParam));
+        mark_activity(app);
+        return 0;
+    }
+
     case WM_DPICHANGED: {
         app->dpi = static_cast<float>(HIWORD(wParam));
         const RECT* suggested = reinterpret_cast<const RECT*>(lParam);
@@ -227,7 +233,9 @@ LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 
     case WM_SHUJI_TRAY: {
         UINT ev = LOWORD(lParam);
-        if (ev == WM_LBUTTONUP || ev == WM_LBUTTONDBLCLK || ev == NIN_SELECT || ev == NIN_KEYSELECT) {
+        if (ev == NIN_BALLOONUSERCLICK) {
+            handle_blocker_balloon_click(app);
+        } else if (ev == WM_LBUTTONUP || ev == WM_LBUTTONDBLCLK || ev == NIN_SELECT || ev == NIN_KEYSELECT) {
             restore_from_tray(app, false);
         } else if (ev == WM_RBUTTONUP || ev == WM_CONTEXTMENU) {
             show_tray_menu(app);
@@ -272,6 +280,7 @@ LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
                 if (pipe_rpc_call("get_snapshot", Json::object(), snap, 2000)) {
                     apply_daemon_snapshot(app->state, snap);
                     sync_active_media_scrubber(app);
+                    check_and_fire_blocker_toasts(app);
                     app->chrome.show_toast(app->state, "已同步 shujid 三端实机遥测快照");
                 }
                 restore_from_tray(app, false);

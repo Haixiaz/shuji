@@ -66,7 +66,7 @@ std::string Gatekeeper::compute_git_tree_hash(const std::string& repo_dir, bool 
         return (r.exit_code == 0) ? trim_line_end(r.stdout_str) : std::string();
     }
 
-    // Copy real git index to %LOCALAPPDATA%\ShuJi\.cache\tmp so git add -A + write-tree NEVER mutates user's index!
+    // Copy real git index to %TEMP% so git add -A + write-tree NEVER mutates user's index!
     auto idx_path_r = run_headless_process(git + L" --no-optional-locks rev-parse --git-path index", wdir, 5000, false);
     std::filesystem::path src_idx(utf8_to_wide(trim_line_end(idx_path_r.stdout_str)));
     if (!src_idx.is_absolute()) src_idx = std::filesystem::path(wdir) / src_idx;
@@ -274,7 +274,9 @@ Json Gatekeeper::verify_code_worktree(
     const std::string& expected_tree_hash,
     const std::vector<std::string>& es5_files,
     const std::string& test_cmd,
-    bool run_repo_gate)
+    bool run_repo_gate,
+    const Json& shared_contracts,
+    const std::string& consensus_room_id)
 {
     Json out = Json::object();
     if (!is_git_worktree(repo_dir)) {
@@ -316,10 +318,7 @@ Json Gatekeeper::verify_code_worktree(
     bool repo_gate_ok = true;
     auto gate_fast = std::filesystem::path(utf8_to_wide(repo_dir)) / L"tools" / L"gate-fast.js";
     if (run_repo_gate && std::filesystem::exists(gate_fast)) {
-        std::string node_env = get_env_utf8(L"NODE_EXE");
-        std::wstring node_exe = (!node_env.empty() && std::filesystem::exists(utf8_to_wide(node_env)))
-            ? (L"\"" + utf8_to_wide(node_env) + L"\"")
-            : (std::filesystem::exists(L"C:\\Program Files\\nodejs\\node.exe") ? L"\"C:\\Program Files\\nodejs\\node.exe\"" : L"node.exe");
+        std::wstring node_exe = L"node.exe";
         auto gr = ConPtyHub::instance().run_conpty_sync(
             "gatekeeper", "gate-fast.js",
             node_exe + L" \"" + gate_fast.wstring() + L"\"",
@@ -363,9 +362,16 @@ Json Gatekeeper::verify_code_worktree(
         return out;
     }
 
-    out["ok"] = (es5_ok && repo_gate_ok && test_ok);
+    Json ar = verify_anti_reinvention(repo_dir, es5_files, shared_contracts, consensus_room_id);
+    bool ar_ok = ar.get_bool("ok", true);
+    out["anti_reinvention"] = std::move(ar);
+    out["anti_reinvention_ok"] = ar_ok;
+
+    out["ok"] = (es5_ok && repo_gate_ok && test_ok && ar_ok);
     if (!out.get_bool("ok") && out.get_str("reason").empty()) {
-        out["reason"] = !es5_ok ? "ES5_OR_LINE_LIMIT_VIOLATION" : (!repo_gate_ok ? "GATE_FAST_FAILED" : "TEST_CMD_FAILED");
+        out["reason"] = !es5_ok ? "ES5_OR_LINE_LIMIT_VIOLATION"
+            : (!ar_ok ? "ANTI_REINVENTION_VIOLATION"
+            : (!repo_gate_ok ? "GATE_FAST_FAILED" : "TEST_CMD_FAILED"));
     }
     return out;
 }

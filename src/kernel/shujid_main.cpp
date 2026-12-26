@@ -1,4 +1,4 @@
-// shujid.exe v1.2.0 — Pure Windows Native Headless Microkernel Entrypoint
+// shujid.exe v1.3.0 — Pure Windows Native Headless Microkernel Entrypoint
 #include "shujid_kernel.hpp"
 #include <shellapi.h>
 #include <iostream>
@@ -53,6 +53,10 @@ int main(int /*argc*/, char** /*argv*/) {
         return 0;
     }
 
+    if (mode == "--hook-sync") {
+        return run_cli_hook_sync(args, read_all_stdin_pipe(65536));
+    }
+
     if (mode == "--status") {
         Json resp;
         if (pipe_rpc_call("get_snapshot", Json::object(), resp, 4000)) {
@@ -91,7 +95,7 @@ int main(int /*argc*/, char** /*argv*/) {
                 std::cout << out.dump();
                 return 0;
             }
-            // ShuJi v1.2.0: Evaluate high-risk confirmable actions & sync inline approval card to shuji-studio
+            // ShuJi v1.3.0: Evaluate high-risk confirmable actions & sync inline approval card to shuji-studio
             Json ask_req = Json::object();
             ask_req["hook_input"] = hook_in;
             Json ask_resp;

@@ -1,6 +1,6 @@
 #pragma once
-// Pure Native C++ stdio JSON-RPC 2.0 MCP Server exposing strictly 5 ShuJi v1.2.0 Unified Tools:
-//   Execution seats (all): hub_pull, hub_ask, hub_submit
+// Pure Native C++ stdio JSON-RPC 2.0 MCP Server exposing strictly 6 ShuJi v1.3.0 Unified Tools:
+//   Execution seats (all): hub_pull, hub_ask, hub_submit, hub_collab
 //   PM / Director seat (Caller Identity + HMAC hard lock): hub_plan, hub_adopt
 #include <iostream>
 #include <string>
@@ -39,6 +39,11 @@ public:
             "hub_submit",
             "提交产物文件 SHA-256、自检回执、可选 SpendLock 原子防重扣点登记以及结构化 HandoffCard 交接摘要。",
             R"JSON({"type":"object","properties":{"seat_id":{"type":"string"},"thread_id":{"type":"string"},"task_code":{"type":"string"},"artifact_path":{"type":"string"},"summary":{"type":"string"},"spend_lock":{"type":"object","properties":{"domain_asset":{"type":"string"},"shot_or_step":{"type":"string"},"take_version":{"type":"string"},"cost_points":{"type":"number"}}},"flow_prompt":{"type":"string"}},"required":["seat_id","summary"]})JSON"));
+
+        tools.push_back(make_tool(
+            "hub_collab",
+            "多 Agent 内部协同讨论室（全席位可用）：支持 open_room 拉跨端组员带完整上下文进房协商、post_turn 自动轮次接力（4 轮上限防烧额度硬熔断并弹 Windows 右下角系统通知）、conclude_plan 敲定最终方案与分工卡（免拍板立即落地，全记录留存待总监手动归档）与 report_blocker 重大阻碍高优上报。",
+            R"JSON({"type":"object","properties":{"action":{"type":"string","enum":["open_room","post_turn","conclude_plan","report_blocker"]},"room_id":{"type":"string"},"room_kind":{"type":"string","enum":["temp_discuss","task_long"]},"title":{"type":"string"},"ws_id":{"type":"string"},"linked_task_code":{"type":"string"},"initiator_seat":{"type":"string"},"author_seat":{"type":"string"},"participants":{"type":"array","items":{"type":"string"}},"next_speaker":{"type":"string"},"message":{"type":"string"},"plan_summary":{"type":"string"},"division":{"type":"array","items":{"type":"object","properties":{"seat":{"type":"string"},"task":{"type":"string"}}}},"blocker_summary":{"type":"string"},"shared_contracts":{"type":"array","items":{"type":"object"}},"dry_run":{"type":"boolean"}},"required":["action"]})JSON"));
 
         if (!is_worker) {
             tools.push_back(make_tool(

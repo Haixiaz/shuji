@@ -1,5 +1,5 @@
 #pragma once
-// Native OS winsqlite3 (SQLite WAL) Microkernel Store for ShuJi v1.1.0
+// Native OS winsqlite3 (SQLite WAL) Microkernel Store for ShuJi v1.3.0
 #include <winsqlite/winsqlite3.h>
 #include <filesystem>
 #include <mutex>
@@ -104,6 +104,38 @@ public:
                              const std::string& summary, const Json& payload);
     Json poll_mobile_pushes(int64_t since_id, const std::string& dev_id = "");
     Json ack_mobile_push(int64_t event_id, const std::string& dev_id);
+
+    // ShuJi v1.3.0: Dual-Section Collab Rooms (physically isolated from solo threads)
+    Json create_collab_room(const std::string& room_kind, const std::string& ws_id,
+                            const std::string& title, const std::string& linked_task_code,
+                            const std::string& initiator_seat, const Json& members_arr,
+                            int max_auto_turns = 4, const std::string& explicit_room_id = "");
+    Json list_collab_rooms(const std::string& kind_filter = "", const std::string& status_filter = "", int limit = 80);
+    Json get_collab_room_detail(const std::string& room_id, int msg_limit = 120);
+    Json append_collab_room_message(const std::string& room_id, const std::string& role,
+                                    const std::string& author_seat, const std::string& platform,
+                                    const std::string& body_md, const Json& extra = Json::object());
+    Json update_collab_room_turn(const std::string& room_id, int auto_turn_count, const std::string& status = "");
+    Json conclude_collab_room(const std::string& room_id, const std::string& plan_md, const Json& division_arr);
+    Json mark_collab_room_blocked(const std::string& room_id, const std::string& blocker_summary);
+    Json archive_collab_room(const std::string& room_id);
+    Json reset_collab_room_turns_by_director(const std::string& room_id);
+
+    // ShuJi v1.3.0: Built-In Pulse Sync (team_events, per-session cursors) & shared_contracts
+    Json record_team_event(const std::string& event_uid, const std::string& actor_seat,
+                           const std::string& actor_session_id, const std::string& stage,
+                           const std::string& task_code, const std::string& room_id,
+                           const std::string& summary, const std::string& next_step,
+                           const Json& target_mentions = Json::array(), const std::string& ws_id = "");
+    int64_t get_latest_team_event_seq();
+    Json pull_team_events_for_session(const std::string& session_id, const std::string& platform,
+                                      const std::string& seat_id = "", int limit = 24);
+    Json list_team_events(int64_t before_seq = 0, int limit = 40,
+                          const std::string& seat_filter = "", const std::string& task_filter = "");
+    Json upsert_shared_contract(const std::string& ws_id, const std::string& module_path,
+                                const Json& exported_symbols, const std::string& invariants_md,
+                                const std::string& owner_seat);
+    Json list_shared_contracts(const std::string& ws_filter = "", int limit = 40);
 
     // Ensure human-editable Markdown roles/*.md stay synchronized and zero-Claude
     void sync_role_markdown_files(const std::filesystem::path& state_dir);

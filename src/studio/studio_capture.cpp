@@ -1,4 +1,4 @@
-// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.2.0
+// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.3.0
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {
@@ -65,6 +65,13 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
         app.state.ov.settings_anim = 0.0f;
         app.state.ov.new_seat_open = false;
         app.state.ov.new_seat_busy = false;
+        app.state.ov.v14.left_section = 0;
+        app.state.ov.v14.active_room_id.clear();
+        app.state.ov.v14.new_room_open = false;
+        app.state.ov.v14.quote_chips[0].clear();
+        app.state.composer_attachments.clear();
+        app.state.composer_text[0].clear();
+        app.state.intent_menu_open = false;
         app.state.focus = StudioState::FocusTarget::Composer;
         app.state.ov.pending_approvals.clear();
         app.state.ov.collapsed_ws_ids.clear();
@@ -290,7 +297,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.lens_tab = 4;
     all_ok &= render_and_save(L"22_right_conpty.png", 20.6f);
 
-    // 23. v1.2.0 Inline High-Risk Command Approval Card + 7D Fast Pacing Pill (Image 1)
+    // 23. v1.3.0 Inline High-Risk Command Approval Card + 7D Fast Pacing Pill (Image 1)
     reset_view();
     app.state.active_thread_id = "maint";
     app.state.ov.agy_pacing_fast = true;
@@ -306,7 +313,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     }};
     all_ok &= render_and_save(L"23_risk_approval_card.png", 21.2f);
 
-    // 24. v1.2.0 Collapsible Star Vein Workspace Groups + Adaptive Badges + Account Capsule (Images 2 & 3)
+    // 24. v1.3.0 Collapsible Star Vein Workspace Groups + Adaptive Badges + Account Capsule (Images 2 & 3)
     reset_view();
     app.state.active_thread_id = "pm";
     app.state.left_open = true;
@@ -314,7 +321,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.ov.collapsed_ws_ids.insert("ws_art");
     all_ok &= render_and_save(L"24_left_rail_collapsed_and_capsule.png", 21.8f);
 
-    // 25. v1.2.0 Floating Local 3-Vendor Account Switcher Popover (Images 4 & 6)
+    // 25. v1.3.0 Floating Local 3-Vendor Account Switcher Popover (Images 4 & 6)
     reset_view();
     app.state.active_thread_id = "pm";
     app.state.left_open = true;
@@ -381,6 +388,58 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.ov.conpty_cmd_text = L"npm run build";
     app.state.ov.cur_conpty_cmd.move_to_end(app.state.ov.conpty_cmd_text);
     all_ok &= render_and_save(L"36_conpty_command_bar.png", 27.4f);
+
+    // 37..40: v1.3.0 Dual-Section Collab Rooms, Consensus+Blocker Room Stage, Best-of-3 Composer & Pulse Sync Timeline
+    reset_view();
+    app.state.left_open = true;
+    app.state.left_anim = 1.0f;
+    app.state.ov.v14.left_section = 1;
+    app.state.ov.v14.collab_rooms = {
+        { "CR-task01", "task_long", "ws_core", "Lock-Free Ring Buffer & Contract Sync", "T-1002", "pm", "ACTIVE", 2, 4, "", {}, "", 0, 6, "Core seat aligning 64B cache-line atomics", 0, { { "pm", "AGY", "", "Lead" }, { "core", "Codex", "", "Core" } } },
+        { "CR-disc02", "temp_discuss", "ws_core", "Shared Util Extraction & Anti-Rewrite Alignment", "T-1003", "core", "CONCLUDED_UNREAD", 2, 4, "Extract clamp/hash into util/common.mjs with zero duplicate definitions", { { "core", "Export shared util contracts" }, { "frontend", "Adopt shared util imports" } }, "", 0, 5, "Consensus plan locked; immediate zero-wait execution", 0, { { "pm", "AGY", "", "Lead" }, { "core", "Codex", "", "Core" }, { "frontend", "DSH", "", "Frontend" } } },
+        { "CR-blk03",  "temp_discuss", "ws_core", "Upstream Schema Change Conflict", "T-1006", "frontend", "BLOCKED_ALERT", 4, 4, "", {}, "4 auto-turns reached without alignment; awaiting Lead ruling", 0, 7, "⚠ 4-turn circuit breaker tripped", 0, { { "frontend", "DSH", "", "Frontend" }, { "core", "Codex", "", "Core" } } },
+        { "CR-arch04", "temp_discuss", "ws_core", "Isolated Workspace Filter Verification", "T-1007", "maint", "ARCHIVED", 1, 4, "Zero host leakage verified", { { "maint", "Cleanroom audit complete" } }, "", 1, 4, "Archived with 100% lossless history", 0, { { "maint", "AGY", "", "Platform" } } }
+    };
+    all_ok &= render_and_save(L"37_left_dual_section_rooms.png", 27.8f);
+
+    app.state.left_open = false;
+    app.state.left_anim = 0.0f;
+    app.state.ov.v14.active_room_id = "CR-disc02";
+    app.state.ov.v14.active_room_detail = app.state.ov.v14.collab_rooms[1];
+    app.state.ov.v14.active_room_msgs = {
+        { 1, "agent", "core", "Codex", "Proposing shared `clampValue` and `sha256Hex` in `util/common.mjs` to eliminate duplicate helpers.", "open_topic", "17:12", "", {} },
+        { 2, "agent", "frontend", "DSH", "Agreed. Removing local duplicate helpers and switching directly to `util/common.mjs`.", "turn", "17:13", "", {} },
+        { 3, "system", "core", "Consensus", "《讨论共识：最终实施方案与分工卡》", "consensus_card", "17:14", "Unify clampValue/sha256Hex in util/common.mjs & register in shared_contracts; execute immediately.", { { "core (Codex)", "Export util/common.mjs & update shared_contracts" }, { "frontend (DeepSeek)", "Remove duplicates & pass Gatekeeper" } } },
+        { 4, "director", "Studio Lead", "Director", "Clean plan. Keep each module <= 500 lines and run Gatekeeper before commit.", "director_turn", "17:15", "", {} }
+    };
+    all_ok &= render_and_save(L"38_collab_room_consensus_blocker.png", 28.2f);
+
+    reset_view();
+    app.state.active_thread_id = "maint";
+    app.state.ov.v14.quote_chips[0] = { { "Lead Architect", "Reuse util/common.mjs — zero duplicate helpers or wholesale rewrites" } };
+    app.state.ov.v14.send_mode = "steer";
+    app.state.composer_text[0] = L"Verify util/common.mjs exported symbols\nLine 2: Confirm shared_contracts synced\nLine 3: Run anti-reinvention gate @";
+    app.state.ov.v14.ws_recent_files = { "src/util/common.mjs", "src/kernel/pulse_sync.cpp", "src/kernel/gatekeeper_antireinvent.cpp" };
+    app.state.intent_menu_open = true;
+    app.state.intent_mode = 1;
+    app.state.intent_pane = 0;
+    all_ok &= render_and_save(L"39_composer_multiline_quote_slash.png", 28.6f);
+
+    reset_view();
+    app.state.active_thread_id = "maint";
+    app.state.ov.v14.left_section = 1;
+    app.state.ov.v14.active_room_id = "CR-disc02";
+    app.state.right_open = true;
+    app.state.right_anim = 1.0f;
+    app.state.lens_tab = 5;
+    app.state.ov.v14.pulse_latest_seq = 128;
+    app.state.ov.v14.shared_contracts_count = 6;
+    app.state.ov.v14.pulse_events = {
+        { 128, "core",     "方案共识", "T-1003", "CR-disc02", "Shared util extraction aligned into util/common.mjs", "Immediate zero-wait execution", 0 },
+        { 127, "frontend", "阻碍告警", "T-1006", "CR-blk03",  "Upstream schema conflict · 4-turn circuit breaker", "Awaiting Lead ruling", 0 },
+        { 126, "pm",       "门禁通过", "T-1002", "",          "Code gate + Anti-Reinvention gate 100% PASS", "Green ticket signed", 0 }
+    };
+    all_ok &= render_and_save(L"40_lens_pulse_timeline.png", 29.0f);
 
     return all_ok ? 0 : 2;
 }

@@ -1,4 +1,4 @@
-// Liquid-Glass Composer Floor, Dynamic All-Seat '@' / '/' Popover & Celestial Crown (shuji-studio.exe v1.1.0)
+// Liquid-Glass Composer Floor, Dynamic All-Seat '@' / '/' Popover & Celestial Crown (shuji-studio.exe v1.3.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "ui_vector_icons.hpp"
@@ -21,7 +21,8 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
     const float col_w = std::min(740.0f, std::max(280.0f, pw - side_margin));
     const float col_x0 = pane_rc.left + (pw - col_w) * 0.5f;
     const float col_x1 = col_x0 + col_w;
-    const float floor_h = 128.0f;
+    const float box_h = measure_composer_box_height(gpu, st, pane_idx, col_w - 28.0f);
+    const float floor_h = box_h + 48.0f;
     D2D1_RECT_F fl = D2D1::RectF(pane_rc.left, pane_rc.bottom - floor_h, pane_rc.right, pane_rc.bottom);
 
     auto fbg = make_vgrad(dc, fl.top, fl.bottom, rgba(1, 5, 14, 0.0f), rgba(1, 6, 16, 0.78f), rgba(1, 5, 13, 0.96f));
@@ -29,39 +30,15 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
 
     bool is_active_pane = (!st.split_open) || (st.active_pane == pane_idx);
     bool focused = (st.focus == StudioState::FocusTarget::Composer && is_active_pane);
-    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open);
+    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open && !st.ov.v14.new_room_open);
     const auto* th = st.pane_thread(pane_idx);
 
-    D2D1_RECT_F box = D2D1::RectF(col_x0, fl.top + 8.0f, col_x1, fl.top + 88.0f);
+    D2D1_RECT_F box = D2D1::RectF(col_x0, fl.top + 8.0f, col_x1, fl.top + 8.0f + box_h);
     gpu.draw_optical_glass_card(box, 16.0f, 0.80f, 0.72f, focused ? 0.42f : 0.22f, false, true);
 
     float iy = box.top + 10.0f;
     auto& annots = st.pending_annotations[pane_idx];
-    if (!annots.empty() || !st.composer_attachments.empty()) {
-        float ax = box.left + 14.0f;
-        for (size_t i = 0; i < annots.size(); ++i) {
-            std::string fbn = annots[i].file.empty() ? "" : wide_to_utf8(std::filesystem::path(utf8_to_wide(annots[i].file)).filename().wstring());
-            std::wstring prefix = fbn.empty() ? L"↳ L" : (L"↳ " + utf8_w(fbn) + L":L");
-            std::wstring s = prefix + std::to_wstring(annots[i].ln) + L"：" + utf8_w(annots[i].text) + L" ×";
-            float sw = std::min(col_w * 0.46f, gpu.measure_tracked_width(s, f.mono_xs.Get()) + 10.0f);
-            D2D1_RECT_F arc = D2D1::RectF(ax, iy - 2, ax + sw, iy + 14);
-            gpu.draw_tracked_text(s, f.mono_xs.Get(), arc, solid(dc, rgba(244, 214, 182, 0.90f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
-            if (interactive) add_hit(st, arc, HitKind::RemoveAnnot, std::to_string(pane_idx), static_cast<int>(i));
-            ax += sw + 10.0f;
-            if (ax > box.right - 80.0f) break;
-        }
-        for (size_t i = 0; i < st.composer_attachments.size() && ax < box.right - 90.0f; ++i) {
-            std::string fn = wide_to_utf8(std::filesystem::path(utf8_to_wide(st.composer_attachments[i])).filename().wstring());
-            std::wstring lbl = L"📎 " + utf8_w(fn);
-            float sw = std::min(140.0f, gpu.measure_tracked_width(lbl, f.mono_xs.Get()) + 12.0f);
-            D2D1_RECT_F crc = D2D1::RectF(ax, iy - 2, ax + sw, iy + 14);
-            dc->FillRoundedRectangle(D2D1::RoundedRect(crc, 5.0f, 5.0f), solid(dc, rgba(115, 204, 255, 0.14f)).Get());
-            gpu.draw_tracked_text(lbl, f.mono_xs.Get(), D2D1::RectF(crc.left + 5, crc.top + 1, crc.right - 4, crc.bottom),
-                                  solid(dc, rgba(196, 230, 255, 0.92f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
-            ax += sw + 8.0f;
-        }
-        iy += 16.0f;
-    }
+    render_v14_composer_chips_and_controls(gpu, st, box, pane_idx, interactive, iy);
 
     auto& cur = st.ov.cur_composer[pane_idx];
     cur.clamp(st.composer_text[pane_idx]);
@@ -71,18 +48,23 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
     st.composer_rect[pane_idx] = in_rc;
 
     if (display.empty()) {
-        std::wstring ph_txt = st.split_open && th
-            ? (L"向「" + utf8_w(th->seat) + L"」独立发令（" + utf8_w(ui_platform_full_name(th->platform)) + L" · " + utf8_w(st.exec_mode) + L" 模式）…")
-            : L"直接在此下发实机指令；输入 @ 唤起全量席位扇出，输入 / 调出主令…";
+        std::wstring ph_txt = (pane_idx == 0 && st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty())
+            ? L"以总监身份插话裁决（发送后自动广播房内席位并重置自动轮次 0/4）…"
+            : (st.split_open && th
+                ? (L"向「" + utf8_w(th->seat) + L"」独立发令（" + utf8_w(ui_platform_full_name(th->platform)) + L" · " + utf8_w(st.exec_mode) + L" 模式）…")
+                : L"输入指令（Shift+Enter 换行自动增高，Ctrl+V 贴图，@ 席位/文件/工单，/ 主令）…");
         gpu.draw_tracked_text(ph_txt, f.body_prose.Get(), in_rc, solid(dc, rgba(146, 180, 212, focused ? 0.56f : 0.38f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
     } else {
+        dc->PushAxisAlignedClip(in_rc, D2D1_ANTIALIAS_MODE_ALIASED);
         if (focused && cur.has_selection()) {
             float sx0 = in_rc.left + gpu.measure_tracked_width(st.composer_text[pane_idx].substr(0, cur.sel_start()), f.body_prose.Get());
             float sx1 = in_rc.left + gpu.measure_tracked_width(st.composer_text[pane_idx].substr(0, cur.sel_end()), f.body_prose.Get());
             dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(std::min(sx0, in_rc.right), in_rc.top + 2.0f, std::min(sx1, in_rc.right), in_rc.top + 22.0f), 3.0f, 3.0f),
                                      solid(dc, rgba(118, 198, 255, 0.24f)).Get());
         }
-        gpu.draw_tracked_text(display, f.body_prose.Get(), in_rc, solid(dc, rgba(243, 249, 255, 0.96f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
+        D2D1_RECT_F text_rc = D2D1::RectF(in_rc.left, in_rc.top - st.ov.v14.composer_scroll_y[pane_idx], in_rc.right, in_rc.bottom + 2000.0f);
+        gpu.draw_tracked_text(display, f.body_prose.Get(), text_rc, solid(dc, rgba(243, 249, 255, 0.96f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, false);
+        dc->PopAxisAlignedClip();
     }
     if (focused && std::fmod(t, 1.05f) < 0.58f) {
         size_t cpos = std::min(display.size(), cur.caret + st.ime_comp.size());
@@ -205,58 +187,9 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
         }
     }
 
-    // Dynamic All-Bound-Seats '@' Fan-Out Menu + '/' Command Popover!
+    // v1.4.0 Unified '@' Autocomplete (Seats + Workspace Files + Tasks) & '/' Command Palette
     if (st.intent_menu_open && st.intent_pane == pane_idx && interactive) {
-        struct DynItem { std::wstring label; std::wstring sub; std::string arg; icons::VendorKind vk; bool has_icon; };
-        std::vector<DynItem> items;
-        if (st.intent_mode == 1) {
-            for (const auto& tid : st.thread_order) {
-                auto it = st.threads.find(tid);
-                if (it == st.threads.end()) continue;
-                const auto& st_th = it->second;
-                std::string sname = st_th.seat.empty() ? st_th.id : st_th.seat;
-                std::string stag = format_vendor_seat_badge(st, st_th.platform, st_th.quota, st_th.quota_7d, false);
-                items.push_back({
-                    L"@" + utf8_w(sname),
-                    utf8_w(stag),
-                    "@" + st_th.id + " ",
-                    icons::resolve_vendor(st_th.platform, st_th.short_eng),
-                    true
-                });
-                if (items.size() >= 10) break;
-            }
-        } else {
-            items = {
-                { L"/触发当前席流内接棒", L"为聚焦席拉起独立 Worktree 接力", "relay",    icons::VendorKind::Agy, false },
-                { L"/双席并排分屏",       L"同时展开两路独立对话",           "split",    icons::VendorKind::Agy, false },
-                { L"/打开司天仪枢台设置", L"账号、配额、防呆与全局设置",     "settings", icons::VendorKind::Agy, false },
-                { L"/打开原生终端切面",   L"检视后台 ConPTY 实时输出流",     "conpty",   icons::VendorKind::Agy, false },
-                { L"/打开素材直看画廊",   L"查看多工作区最新图片与 MP4",     "gallery",  icons::VendorKind::Agy, false }
-            };
-        }
-        if (!items.empty()) {
-            const float item_h = 36.0f;
-            float mh = static_cast<float>(items.size()) * item_h + 10.0f;
-            D2D1_RECT_F mrc = D2D1::RectF(col_x0, box.top - mh - 6.0f, col_x0 + 368.0f, box.top - 6.0f);
-            gpu.draw_frosted_block(mrc, 0.93f, 0.89f);
-            for (size_t i = 0; i < items.size(); ++i) {
-                float ry = mrc.top + 5.0f + static_cast<float>(i) * item_h;
-                D2D1_RECT_F irc = D2D1::RectF(mrc.left + 1, ry, mrc.right - 1, ry + item_h);
-                if (pt_in_rect(st.cursor_x, st.cursor_y, irc)) {
-                    dc->FillRectangle(irc, solid(dc, rgba(115, 204, 255, 0.14f)).Get());
-                }
-                float lx = irc.left + 14.0f;
-                if (items[i].has_icon) {
-                    icons::draw_vendor_astrolabe(dc, items[i].vk, lx + 6.0f, ry + item_h * 0.5f, 13.5f, false, false, 0.95f);
-                    lx += 20.0f;
-                }
-                gpu.draw_tracked_text(items[i].label, f.serif_small.Get(), D2D1::RectF(lx, ry + 8.0f, irc.left + 214.0f, irc.bottom),
-                                      solid(dc, rgba(232, 244, 255)).Get(), 0.04f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
-                gpu.draw_tracked_text(items[i].sub, f.mono_xs.Get(), D2D1::RectF(irc.left + 196.0f, ry + 11.0f, irc.right - 14.0f, irc.bottom),
-                                      solid(dc, rgba(150, 188, 222, 0.72f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_TRAILING, false, true);
-                add_hit(st, irc, HitKind::IntentItem, items[i].arg, st.intent_mode);
-            }
-        }
+        render_v14_intent_popover(gpu, st, box, pane_idx);
     }
 }
 
@@ -372,13 +305,12 @@ void StudioChrome::render_crown_and_corners(GpuRenderer& gpu, StudioState& st, f
 
     if (st.left_anim < 0.4f && !st.split_open) {
         float ba = (1.0f - st.left_anim) * work_a;
-        D2D1_RECT_F bl = D2D1::RectF(0.0f, H - 46.0f, 196.0f, H);
+        D2D1_RECT_F bl = D2D1::RectF(0.0f, H - 46.0f, 134.0f, H);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, bl);
         draw_mini_star(dc, 20.0f, H - 23.0f, 4.5f, hov, (hov ? 0.96f : 0.62f) * ba);
         std::wstring bl_lbl = utf8_w(st.ov.director_name) + L" · 星籍 ⌃";
-        gpu.draw_tracked_text(bl_lbl, f.serif_micro.Get(), D2D1::RectF(31.0f, H - 30.0f, 192.0f, H - 10.0f),
-                              solid(dc, hov ? rgba(255, 246, 235, ba) : rgba(176, 212, 244, 0.68f * ba)).Get(), 0.10f,
-                              DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
+        gpu.draw_tracked_text(bl_lbl, f.serif_micro.Get(), D2D1::RectF(31.0f, H - 30.0f, 128.0f, H - 10.0f),
+                              solid(dc, hov ? rgba(255, 246, 235, ba) : rgba(176, 212, 244, 0.68f * ba)).Get(), 0.12f);
         add_hit(st, bl, HitKind::AccountCapsuleToggle);
     }
     if (st.right_anim < 0.4f && !st.split_open && st.view_mode == kViewStage) {

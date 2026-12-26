@@ -25,9 +25,7 @@ void StudioChrome::show_toast(StudioState& st, const std::string& msg) {
 void StudioChrome::refresh_snapshot_now(StudioState& st) {
     if (!pipe_call_) return;
     Json snap;
-    if (pipe_call_("get_snapshot", Json::object(), snap)) {
-        apply_daemon_snapshot(st, snap);
-    }
+    if (pipe_call_("get_snapshot", Json::object(), snap)) apply_daemon_snapshot(st, snap);
 }
 
 void StudioChrome::select_thread(StudioState& st, const std::string& tid) {
@@ -35,18 +33,13 @@ void StudioChrome::select_thread(StudioState& st, const std::string& tid) {
     if (it == st.threads.end()) return;
     it->second.has_unread = false;
     it->second.last_seen_msg_count = it->second.messages.size();
-    if (st.split_open && st.active_pane == 1) {
-        st.split_thread_id = tid;
-        st.split_scroll = 99999.0f;
-        st.split_scroll_target = 99999.0f;
-    } else {
-        st.active_thread_id = tid;
-        st.msg_scroll = 99999.0f;
-        st.msg_scroll_target = 99999.0f;
-    }
-    st.active_annot_line = -1;
-    st.active_annot_file.clear();
-    st.split_picker_open = false;
+    st.ov.v14.left_section = 0;
+    st.ov.v14.active_room_id.clear();
+    int tp = (st.split_open && st.active_pane == 1) ? 1 : 0;
+    sync_composer_draft_target(st, tp, "thread:" + tid);
+    if (tp == 1) { st.split_thread_id = tid; st.split_scroll = 99999.0f; st.split_scroll_target = 99999.0f; }
+    else { st.active_thread_id = tid; st.msg_scroll = 99999.0f; st.msg_scroll_target = 99999.0f; }
+    st.active_annot_line = -1; st.active_annot_file.clear(); st.split_picker_open = false;
     if (!st.rail_pinned) st.left_open = false;
 }
 
@@ -295,15 +288,17 @@ void StudioChrome::remove_custom_thread(StudioState& st, const std::string& tid)
 // Pass real st.exec_mode ("Auto"/"Review"/"Plan") & file-scoped annotations in RPC!
 void StudioChrome::send_composer_message(StudioState& st, int pane_idx) {
     pane_idx = (pane_idx == 1 && st.split_open) ? 1 : 0;
+    if (try_send_collab_room_message(st, pane_idx)) return;
     std::string raw = wide_to_utf8(st.composer_text[pane_idx]);
     while (!raw.empty() && (raw.front() == ' ' || raw.front() == '\n')) raw.erase(raw.begin());
     while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\n')) raw.pop_back();
-    if (raw.empty() && st.pending_annotations[pane_idx].empty() && st.composer_attachments.empty()) return;
+    if (raw.empty() && st.pending_annotations[pane_idx].empty() && st.composer_attachments.empty() && st.ov.v14.quote_chips[pane_idx].empty()) return;
+    Json q_arr = Json::array();
+    for (const auto& qc : st.ov.v14.quote_chips[pane_idx]) { Json o = Json::object(); o["author"] = qc.author; o["text"] = qc.text; q_arr.push_back(std::move(o)); }
+    st.ov.v14.quote_chips[pane_idx].clear();
+    Json att_arr = Json::array();
     if (!st.composer_attachments.empty()) {
-        for (const auto& ap : st.composer_attachments) {
-            if (!raw.empty()) raw += "\n";
-            raw += "[附件] " + ap;
-        }
+        for (const auto& ap : st.composer_attachments) { att_arr.push_back(ap); if (!raw.empty()) raw += "\n"; raw += "[附件] " + ap; }
         st.composer_attachments.clear();
     }
 
@@ -324,7 +319,7 @@ void StudioChrome::send_composer_message(StudioState& st, int pane_idx) {
 
     MessageItem um;
     um.role = "user";
-    um.author = st.ov.director_name.empty() ? "Studio Lead" : st.ov.director_name;
+    um.author = st.ov.privacy_mask ? "Studio Lead" : "Studio Lead";
     um.time = now_hhmm();
     Json ann_j = Json::array();
     if (!st.pending_annotations[pane_idx].empty()) {
@@ -346,6 +341,7 @@ void StudioChrome::send_composer_message(StudioState& st, int pane_idx) {
 
     st.pending_annotations[pane_idx].clear();
     st.composer_text[pane_idx].clear();
+    persist_active_composer_draft(st, pane_idx);
     st.target_stream = 0.84f;
     if (pane_idx == 1) { st.split_scroll = 99999.0f; st.split_scroll_target = 99999.0f; }
     else { st.msg_scroll = 99999.0f; st.msg_scroll_target = 99999.0f; }
@@ -355,11 +351,14 @@ void StudioChrome::send_composer_message(StudioState& st, int pane_idx) {
         p["thread_id"] = th->id;
         p["text"] = raw;
         p["exec_mode"] = st.exec_mode;
+        p["send_mode"] = st.ov.v14.send_mode;
         p["annotations"] = std::move(ann_j);
+        if (!q_arr.as_array().empty()) p["quotes"] = std::move(q_arr);
+        if (!att_arr.as_array().empty()) p["attachments"] = std::move(att_arr);
         Json resp;
         if (pipe_call_("send_message", p, resp)) {
             apply_daemon_snapshot(st, resp);
-            show_toast(st, "已按 [" + st.exec_mode + "] 模式派发至 [" + th->platform + "] " + th->seat);
+            show_toast(st, "已按 [" + st.exec_mode + "/" + st.ov.v14.send_mode + "] 派发至 [" + th->platform + "] " + th->seat);
         } else {
             show_toast(st, "派发失败：未连接到 shujid 守护进程");
         }

@@ -43,12 +43,12 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
                           solid(dc, lp_hov ? rgba(255, 255, 255) : rgba(214, 236, 255, 0.78f)).Get(), 0.26f);
     add_hit(st, lp_rc, HitKind::LensPure);
 
-    // 5 Bare Serif Tabs (星轨 / 席位 / 星历 / 插件 / 终端)
-    const wchar_t* tabs[5] = { L"星轨", L"席位", L"星历", L"插件", L"终端" };
-    float tw = cw / 5.0f;
+    // 6 Bare Serif Tabs (星轨 / 席位 / 星历 / 插件 / 终端 / 脉搏)
+    const wchar_t* tabs[6] = { L"星轨", L"席位", L"星历", L"插件", L"终端", L"脉搏" };
+    float tw = cw / 6.0f;
     float nav_y = 54.0f;
     dc->DrawLine({ pad_l, nav_y + 34.0f }, { pad_r, nav_y + 34.0f }, solid(dc, rgba(168, 210, 244, 0.10f)).Get(), 1.0f);
-    for (int i = 0; i < 5; ++i) {
+    for (int i = 0; i < 6; ++i) {
         D2D1_RECT_F trc = D2D1::RectF(pad_l + tw * i, nav_y, pad_l + tw * (i + 1), nav_y + 34.0f);
         bool act = (st.lens_tab == i);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, trc);
@@ -93,7 +93,7 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
         struct GuardItem { const wchar_t* label; std::wstring val; bool warm; };
         GuardItem guards[4] = {
             { L"三端纯净引擎硬隔离墙",   L"三端锁定 · ARMED",    true  },
-            { L"无干扰后台浏览器硬锁", d406_val,               false },
+            { L"禁外部浏览器 · [EXT_BROWSER_LOCK]", d406_val,               false },
             { L"SpendLock 防重扣点锁",   sl_val,                 true  },
             { L"绑定席位 KV 前缀缓存",   kv_val,                 false }
         };
@@ -314,6 +314,8 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
             dc->DrawLine({ pad_l, y + 72.0f }, { pad_r, y + 72.0f }, solid(dc, rgba(168, 210, 244, 0.08f)).Get(), 1.0f);
             y += 75.0f;
         }
+    } else if (st.lens_tab == 5) {
+        render_lens_pulse_timeline(gpu, st, pad_l, pad_r, y, t);
     } else {
         // TAB 4: 原生 CreatePseudoConsole (ConPTY) 实时终端流检视切面!
         gpu.draw_tracked_text(L"原生 ConPTY 实时终端流", f.serif_sec.Get(), D2D1::RectF(pad_l, y, pad_r - 92, y + 22), solid(dc, rgba(224, 240, 255, 0.90f)).Get(), 0.14f);
@@ -389,7 +391,9 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
     st.lens_max_scroll = std::max(0.0f, (y - y0) - (body_rc.bottom - body_rc.top));
     st.lens_scroll = std::clamp(st.lens_scroll, 0.0f, st.lens_max_scroll);
     dc->PopAxisAlignedClip();
-    if (st.lens_tab == 4) render_conpty_command_bar(gpu, st, pad_l, pad_r, H - 68.0f, H - 10.0f, t);
+    if (st.lens_tab == 4) {
+        render_conpty_command_bar(gpu, st, pad_l, pad_r, H - 68.0f, H - 10.0f, t);
+    }
     dc->PopAxisAlignedClip();
 }
 

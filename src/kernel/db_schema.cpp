@@ -156,6 +156,82 @@ CREATE TABLE IF NOT EXISTS spend_locks (
     created_ms INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS collab_rooms (
+    room_id TEXT PRIMARY KEY,
+    room_kind TEXT NOT NULL DEFAULT 'temp_discuss',
+    ws_id TEXT NOT NULL DEFAULT 'ws_core',
+    title TEXT NOT NULL,
+    linked_task_code TEXT NOT NULL DEFAULT '',
+    initiator_seat TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    auto_turn_count INTEGER NOT NULL DEFAULT 0,
+    max_auto_turns INTEGER NOT NULL DEFAULT 4,
+    conclusion_plan_md TEXT NOT NULL DEFAULT '',
+    division_json TEXT NOT NULL DEFAULT '[]',
+    blocker_summary TEXT NOT NULL DEFAULT '',
+    director_read INTEGER NOT NULL DEFAULT 0,
+    created_ms INTEGER NOT NULL,
+    updated_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS collab_room_members (
+    room_id TEXT NOT NULL,
+    seat_id TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'AGY',
+    session_id TEXT NOT NULL DEFAULT '',
+    role_label TEXT NOT NULL DEFAULT '',
+    joined_ms INTEGER NOT NULL,
+    last_seen_msg_id INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (room_id, seat_id)
+);
+
+CREATE TABLE IF NOT EXISTS collab_room_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    room_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    author_seat TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT '',
+    body_md TEXT NOT NULL,
+    extra_json TEXT NOT NULL DEFAULT '{}',
+    ts_label TEXT NOT NULL DEFAULT '',
+    created_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_collab_room_msgs ON collab_room_messages(room_id, id);
+
+CREATE TABLE IF NOT EXISTS team_events (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_uid TEXT UNIQUE NOT NULL,
+    actor_seat TEXT NOT NULL,
+    actor_session_id TEXT NOT NULL DEFAULT '',
+    stage TEXT NOT NULL DEFAULT '',
+    task_code TEXT NOT NULL DEFAULT '',
+    room_id TEXT NOT NULL DEFAULT '',
+    summary TEXT NOT NULL,
+    next_step TEXT NOT NULL DEFAULT '',
+    target_mentions_json TEXT NOT NULL DEFAULT '[]',
+    ws_id TEXT NOT NULL DEFAULT '',
+    created_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS session_sync_cursors (
+    session_id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL DEFAULT 'AGY',
+    seat_id TEXT NOT NULL DEFAULT '',
+    last_seq INTEGER NOT NULL DEFAULT 0,
+    updated_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shared_contracts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ws_id TEXT NOT NULL DEFAULT '',
+    module_path TEXT NOT NULL,
+    exported_symbols_json TEXT NOT NULL DEFAULT '[]',
+    invariants_md TEXT NOT NULL DEFAULT '',
+    owner_seat TEXT NOT NULL DEFAULT '',
+    updated_ms INTEGER NOT NULL,
+    UNIQUE(ws_id, module_path)
+);
+
 CREATE TABLE IF NOT EXISTS gate_tickets (
     tree_hash TEXT PRIMARY KEY,
     repo_path TEXT NOT NULL,
@@ -215,7 +291,7 @@ void ShujiDb::run_migrations() {
 
     // Backfill primary_session_id from session_id if not yet populated
     exec_sql("UPDATE seats SET primary_session_id=session_id WHERE primary_session_id='' AND session_id!='';");
-    exec_sql("UPDATE threads SET title='枢机 v1.2.0 原生微内核与跨端底座维护' WHERE id='maint' AND (title LIKE '%枢机 v1.0%' OR title LIKE '%枢机原生微内核%');");
+    exec_sql("UPDATE threads SET title='枢机 v1.3.0 原生微内核与跨端底座维护' WHERE id='maint' AND (title LIKE '%枢机 v1.0%' OR title LIKE '%枢机原生微内核%');");
     exec_sql("DELETE FROM threads WHERE id LIKE 'seat_custom_%' AND id IN (SELECT id FROM seats WHERE session_id='' AND primary_session_id='');");
     exec_sql("DELETE FROM seats WHERE id LIKE 'seat_custom_%' AND session_id='' AND primary_session_id='';");
 }
@@ -296,7 +372,7 @@ void ShujiDb::seed_initial_state_if_empty() {
     ins_thread("art2d",    "ws_art",  "art2d",    "正交视觉概念设定与 WIC 像素体检", "Folder Workspace");
     ins_thread("art3d",    "ws_art",  "art3d",    "高模水密拓扑精修与 KTX2 纹理烘焙", "Folder Workspace");
     ins_thread("media",    "ws_reel", "media",    "24fps 分镜时间轴合成与 -14 LUFS 校音", "Independent Pipeline");
-    ins_thread("maint",    "ws_core", "maint",    "枢机 v1.2.0 原生微内核与跨端底座维护", "Git Worktree");
+    ins_thread("maint",    "ws_core", "maint",    "枢机 v1.3.0 原生微内核与跨端底座维护", "Git Worktree");
 
     exec_sql("COMMIT;");
 }

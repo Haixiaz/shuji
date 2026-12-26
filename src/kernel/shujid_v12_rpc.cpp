@@ -79,9 +79,9 @@ void ShujiKernel::dispatch_to_seat_async(
     const std::string& target_id, const std::string& plat,
     const std::string& sid, const std::string& repo,
     const std::string& sname, const std::string& prompt,
-    bool is_codex_off, int retry_attempt)
+    bool is_codex_off, int retry_attempt, bool steer_interrupt)
 {
-    std::thread([this, target_id, plat, sid, repo, sname, prompt, is_codex_off, retry_attempt]() {
+    std::thread([this, target_id, plat, sid, repo, sname, prompt, is_codex_off, retry_attempt, steer_interrupt]() {
         Json dr = Json::object();
         if (is_codex_off) {
             dr["ok"] = false;
@@ -90,7 +90,7 @@ void ShujiKernel::dispatch_to_seat_async(
             dr["ok"] = false;
             dr["error"] = "该席位尚未绑定真实本地会话 ID（可在左栏星脉接入真实对话）";
         } else if (plat == "AGY") {
-            dr = LiveBridge::dispatch_agy_message(sid, prompt);
+            dr = LiveBridge::dispatch_agy_message(sid, prompt, steer_interrupt);
         } else if (plat == "Codex") {
             dr = LiveBridge::dispatch_codex_message(sid, repo, prompt, false);
         } else if (plat == "DSH") {

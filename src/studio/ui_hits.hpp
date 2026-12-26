@@ -1,5 +1,5 @@
 #pragma once
-// Hit-Testing & Navigation Enums for shuji-studio.exe v1.2.0 (<=500-line modular split)
+// Hit-Testing & Navigation Enums for shuji-studio.exe v1.3.0 (<=500-line modular split)
 #include <windows.h>
 #include <d2d1_3.h>
 #include <string>
@@ -149,7 +149,27 @@ enum class HitKind {
     NewSeatPromptInput,
     NewSeatSubmit,
     ConPtyInputBox,
-    ConPtyExecSubmit
+    ConPtyExecSubmit,
+    // v1.4.0 Dual-Section Collab Rooms, Blocker Alerts, Best-of-3 Composer & Pulse Timeline
+    LeftSectionSwitch,
+    RoomGroupToggle,
+    CollabRoomRow,
+    CollabRoomArchive,
+    BlockerJumpRoom,
+    NewRoomOpen,
+    NewRoomClose,
+    NewRoomBody,
+    NewRoomKindToggle,
+    NewRoomTitleInput,
+    NewRoomTopicInput,
+    NewRoomMemberToggle,
+    NewRoomSubmit,
+    RemoveQuoteChip,
+    RemoveAttachmentChip,
+    ComposerSendModeToggle,
+    PulseRefresh,
+    PulseFilterSeat,
+    SaveVaultAnchor
 };
 
 struct TurnAnchor {

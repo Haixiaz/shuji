@@ -1,5 +1,5 @@
 #pragma once
-// ShuJi Microkernel Core Class Declaration (ShuJi v1.2.0 modular split <= 500 lines)
+// ShuJi Microkernel Core Class Declaration (ShuJi v1.3.0 modular split <= 500 lines)
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -49,12 +49,17 @@ public:
 
     Json handle_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id = "");
     Json handle_v12_rpc(const std::string& method, const Json& params);
+    Json handle_v14_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id = "");
+    Json handle_v14_util_rpc(const std::string& method, const Json& params);
     Json handle_mobile_and_ext_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id);
     Json handle_mobile_media_rpc(const std::string& method, const Json& params);
     Json handle_mcp_tool(const std::string& tool, const Json& args, bool is_worker);
+    Json handle_hub_collab(const Json& args);
+    Json handle_hook_sync_pull(const Json& params);
     Json handle_plan_upsert_and_fanout(const Json& args);
     Json handle_create_role_seat(const Json& params);
     Json handle_conpty_exec(const Json& params);
+    Json handle_run_conpty_cmd(const Json& params);
     void set_shutdown_cb(std::function<void()> cb) { on_shutdown_ = std::move(cb); }
 
 private:
@@ -63,12 +68,15 @@ private:
     void flush_queued_messages_for_idle_seats();
     static void stop_tide_companion_window();
     static void trim_snapshot_budget(Json& snap, bool include_full);
+    void push_blocker_alert(const std::string& room_id, const std::string& title, const std::string& summary);
+    void ingest_external_pulse_sources(bool force = false);
+    void auto_extract_workspace_contracts(const std::string& repo_dir, const std::string& owner_seat);
 
     Json handle_send_message(const Json& params);
     void dispatch_to_seat_async(const std::string& target_id, const std::string& plat,
                                 const std::string& sid, const std::string& repo,
                                 const std::string& sname, const std::string& prompt,
-                                bool is_codex_off, int retry_attempt = 0);
+                                bool is_codex_off, int retry_attempt = 0, bool steer_interrupt = false);
     void enqueue_flash_retry(const FlashRetryJob& job);
     void tick_flash_retries();
 
@@ -110,8 +118,14 @@ private:
     Json cached_exec_steps_;
     Json cached_visual_deliverables_;
     Json cached_file_locks_;
+    Json cached_blocker_alerts_;
     std::set<std::string> pushed_vd_ids_;
     std::map<std::string, int64_t> last_auto_handoff_ms_;
+
+    std::mutex pulse_mu_;
+    std::atomic<int64_t> last_pulse_ingest_ms_{ 0 };
+    std::string last_board_pulse_sig_;
+    std::string last_codex_kb_sig_;
 
     std::mutex retry_mu_;
     std::deque<FlashRetryJob> retry_queue_;
@@ -123,5 +137,7 @@ private:
     void mark_seat_running_pulse(const std::string& seat_id, const std::string& plat,
                                  const std::string& sid, const std::string& focus_text);
 };
+
+int run_cli_hook_sync(const std::vector<std::string>& args, const std::string& stdin_raw);
 
 } // namespace shuji

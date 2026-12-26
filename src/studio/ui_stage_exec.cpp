@@ -1,4 +1,4 @@
-// Master Optical Frame Orchestration, Top Spectral Filament & Live Execution Steps Card (shuji-studio.exe v1.2.0)
+// Master Optical Frame Orchestration, Top Spectral Filament & Live Execution Steps Card (shuji-studio.exe v1.3.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -98,6 +98,7 @@ void StudioChrome::render(GpuRenderer& gpu, MediaScrubber& media, StudioState& s
     if (st.ov.account_popover_anim > 0.01f && !st.intro_active) render_account_switcher_popover(gpu, st, W, H);
     if (st.conv_picker_open && !st.intro_active) render_conv_picker_modal(gpu, st, W, H);
     if (st.ov.new_seat_open && !st.intro_active) render_new_seat_modal(gpu, st, W, H, elapsed_s);
+    if (st.ov.v14.new_room_open && !st.intro_active) render_new_room_modal(gpu, st, W, H, elapsed_s);
     if (st.lightbox_open && !st.intro_active) render_lightbox_modal(gpu, media, st, W, H, elapsed_s);
     if (st.ov.settings_anim > 0.01f && !st.intro_active) render_settings_modal(gpu, st, W, H, elapsed_s);
 
@@ -141,13 +142,27 @@ void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioSt
     }
 
     float left_pad = st.rail_pinned ? (312.0f * st.left_anim) : 0.0f;
-    D2D1_RECT_F stage_rc = D2D1::RectF(left_pad, 52.0f, W, H);
+    bool has_blocker_banner = false;
+    if (!st.pure_canvas && !st.xray_on() && !st.intro_active) {
+        for (const auto& r : st.ov.v14.collab_rooms) {
+            if (r.status == "BLOCKED_ALERT") {
+                if (!(st.ov.v14.left_section == 1 && st.ov.v14.active_room_id == r.room_id && st.view_mode == kViewStage)) {
+                    has_blocker_banner = true;
+                }
+                break;
+            }
+        }
+    }
+    D2D1_RECT_F stage_rc = D2D1::RectF(left_pad, has_blocker_banner ? 94.0f : 52.0f, W, H);
 
     D2D1_LAYER_PARAMETERS1 lp = D2D1::LayerParameters1(stage_rc, nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
                                                         D2D1::Matrix3x2F::Identity(), stage_opacity);
     dc->PushLayer(lp, nullptr);
 
-    if (st.threads.empty()) {
+    if (st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty()) {
+        st.active_pane = 0;
+        render_collab_room_stage(gpu, st, stage_rc, t);
+    } else if (st.threads.empty()) {
         render_empty_workspace_stage(gpu, st, stage_rc);
     } else if (st.split_open) {
         float mid = (stage_rc.left + stage_rc.right) * 0.5f;
@@ -184,6 +199,7 @@ void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioSt
     }
 
     dc->PopLayer();
+    render_global_blocker_strip(gpu, st, W, left_pad);
 }
 
 const ExecutionProgressState* StudioChrome::resolve_pane_exec_progress(const StudioState& st, const std::string& tid, int /*pane_idx*/) const {

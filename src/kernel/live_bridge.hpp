@@ -1,5 +1,5 @@
 #pragma once
-// Pure Windows Native Live Engine Bridge for ShuJi v1.1.0
+// Pure Windows Native Live Engine Bridge for ShuJi v1.3.0
 // Zero WebView/Node/JS: WinHTTP + winsqlite3 (RO) + Winsock2 + CreateProcessW / ConPTY
 #include <cstdint>
 #include <string>
@@ -88,7 +88,7 @@ public:
     }
 
     // 2. Real Live Message Dispatch & Bidirectional Approval Interaction (zero fake replies, preserves KV cache)
-    static Json dispatch_agy_message(const std::string& cascade_id, const std::string& text);
+    static Json dispatch_agy_message(const std::string& cascade_id, const std::string& text, bool steer_interrupt = false);
     static int probe_agy_waiting_step(const std::string& cascade_id, std::string* out_traj_id = nullptr, int* out_step_idx = nullptr);
     static Json resolve_agy_waiting_approval(const std::string& cascade_id, bool allow);
     static Json spawn_agy_worker(const std::string& title, const std::string& seat_id,

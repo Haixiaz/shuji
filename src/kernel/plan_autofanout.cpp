@@ -1,4 +1,4 @@
-// ShuJi v1.2.0 Modular Extension: hub_plan Auto-Dispatch Fan-Out & Idempotent Dispatch Locks
+// ShuJi v1.3.0 Modular Extension: hub_plan Auto-Dispatch Fan-Out & Idempotent Dispatch Locks
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "shujid_kernel.hpp"
@@ -148,6 +148,8 @@ Json ShujiKernel::handle_plan_upsert_and_fanout(const Json& args) {
         }
         Json ur = db_.upsert_task(t);
         t["code"] = ur.get_str("code", t.get_str("code"));
+        db_.record_team_event("", t.get_str("seat_id", "pm"), "", "任务编排", t.get_str("code"), "",
+            t.get_str("label", t.get_str("code")), "等待或已派发执行", Json::array(), t.get_str("worktree_path"));
         upsert_res.push_back(std::move(ur));
     }
 

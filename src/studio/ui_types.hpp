@@ -1,5 +1,5 @@
 #pragma once
-// Shared UI & Interactive State Types for shuji-studio.exe v1.2.0 (Pure Windows Native C++20)
+// Shared UI & Interactive State Types for shuji-studio.exe v1.3.0 (Pure Windows Native C++20)
 #include "ui_hits.hpp"
 #include "ui_overlay_types.hpp"
 #include "../common/json.hpp"
@@ -363,7 +363,8 @@ struct StudioState {
         None, Composer, WsRename, LineAnnot,
         ApprovalInput, SettingsSearch, SettingsProfileField,
         SettingsAddAccName, SettingsAddAccEmail, SettingsAddAccTier,
-        ReviewNote, ConPtyInput, NewSeatName, NewSeatPrompt
+        ReviewNote, ConPtyInput, NewSeatName, NewSeatPrompt,
+        NewRoomTitle, NewRoomTopic
     };
     FocusTarget focus = FocusTarget::Composer;
     std::wstring composer_text[2];
@@ -484,6 +485,7 @@ struct StudioState {
 void init_default_studio_state(StudioState& st);
 void apply_daemon_snapshot(StudioState& st, const Json& snap);
 void apply_v12_snapshot_fields(StudioState& st, const Json& snap);
+void apply_v14_snapshot_fields(StudioState& st, const Json& snap);
 void layout_dag_astrolabe(std::vector<DagNode>& nodes, std::vector<DagEdge>& edges,
                           std::vector<DagNode>& all_tasks, const Json& dag_arr);
 std::string format_vendor_seat_badge(const StudioState& st, const std::string& platform,

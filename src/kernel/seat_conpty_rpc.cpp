@@ -1,4 +1,4 @@
-// ShuJi v1.2.0 Modular Extension: Dynamic Role Seat Creation & Guarded Interactive ConPTY Exec
+// ShuJi v1.3.0 Modular Extension: Dynamic Role Seat Creation & Guarded Interactive ConPTY Exec
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "shujid_kernel.hpp"
@@ -233,6 +233,182 @@ Json ShujiKernel::handle_conpty_exec(const Json& params) {
     out["stdout"] = WorkspaceIsolation::is_privacy_mask_enabled() ? WorkspaceIsolation::mask_text(pr.stdout_str) : pr.stdout_str;
     out["cwd"] = WorkspaceIsolation::is_privacy_mask_enabled() ? WorkspaceIsolation::mask_text(cwd) : cwd;
     return out;
+}
+
+Json ShujiKernel::handle_run_conpty_cmd(const Json& params) {
+    std::string cmd = params.get_str("cmd");
+    auto gv = GuardHook::check_command(cmd);
+    if (!gv.allowed) {
+        guard_blocked_count_.fetch_add(1);
+        Json e = gv.to_json(); e["ok"] = false; return e;
+    }
+    std::string seat = params.get_str("seat_id", "maint");
+    std::string label = params.get_str("label", "ConPTY CLI");
+    std::string cwd = params.get_str("cwd");
+    if (params.get_bool("async", false)) {
+        std::string sid = ConPtyHub::instance().spawn_conpty_async(seat, label, utf8_to_wide(cmd), utf8_to_wide(cwd));
+        bump_revision();
+        Json out = Json::object(); out["ok"] = true; out["stream_id"] = sid; out["async"] = true;
+        return out;
+    }
+    std::string sid;
+    auto pr = ConPtyHub::instance().run_conpty_sync(
+        seat, label, utf8_to_wide(cmd), utf8_to_wide(cwd),
+        static_cast<DWORD>(params.get_int("timeout_ms", 20000)), true, "", &sid);
+    bump_revision();
+    Json out = Json::object();
+    out["ok"] = (pr.exit_code == 0 && !pr.timed_out);
+    out["stream_id"] = sid;
+    out["exit_code"] = pr.exit_code;
+    out["stdout"] = pr.stdout_str;
+    return out;
+}
+
+Json ShujiKernel::handle_send_message(const Json& params) {
+    std::string tid = params.get_str("thread_id", "core");
+    std::string text = params.get_str("text");
+    std::string exec_mode = params.get_str("exec_mode", "Auto");
+    std::string send_mode = params.get_str("send_mode");
+    bool dry_run = params.get_bool("dry_run", false);
+    Json annots = params.at_or_null("annotations");
+    Json quotes = params.at_or_null("quotes");
+    Json attachments = params.at_or_null("attachments");
+
+    std::string full_prompt;
+    Json paras = Json::array();
+    if (quotes.is_array() && !quotes.as_array().empty()) {
+        std::string qblock;
+        for (const auto& q : quotes.as_array()) {
+            std::string qt = q.is_string() ? q.as_string() : q.get_str("text");
+            if (qt.empty()) continue;
+            if (!qblock.empty()) qblock += "\n";
+            qblock += "@[Quote: " + qt + "]";
+        }
+        if (!qblock.empty()) { paras.push_back(qblock); full_prompt += qblock + "\n"; }
+    }
+    if (annots.is_array() && !annots.as_array().empty()) {
+        std::string joined;
+        for (const auto& a : annots.as_array()) {
+            if (!joined.empty()) joined += "\n";
+            std::string af = a.get_str("file");
+            if (!af.empty()) joined += "[" + af + "] ";
+            joined += "L" + std::to_string(a.get_int("ln")) + " 批注：" + a.get_str("text");
+        }
+        paras.push_back(joined);
+        full_prompt += joined + "\n";
+    }
+    if (!text.empty()) { paras.push_back(text); full_prompt += text; }
+    if (attachments.is_array() && !attachments.as_array().empty()) {
+        std::string ab;
+        for (const auto& att : attachments.as_array()) {
+            std::string ap = att.is_string() ? att.as_string() : att.get_str("path");
+            if (!ap.empty()) { if (!ab.empty()) ab += "\n"; ab += "[附件: " + ap + "]"; }
+        }
+        if (!ab.empty()) { paras.push_back(ab); full_prompt += "\n" + ab; }
+    }
+    if (full_prompt.empty()) return build_full_snapshot();
+
+    auto gv = GuardHook::check_command(full_prompt);
+    if (!gv.allowed) {
+        guard_blocked_count_.fetch_add(1);
+        Json bp = Json::array();
+        bp.push_back("[GuardHook " + gv.rule_id + "] 已拦截高危指令：" + gv.reason);
+        db_.append_message(tid, "system", "内核守卫", gv.rule_id, false, "text", bp, Json::object());
+        Json snap = build_full_snapshot();
+        snap["guard_blocked"] = true; snap["rule_id"] = gv.rule_id; snap["error_code"] = gv.rule_id;
+        snap["error"] = "[GuardHook " + gv.rule_id + "] " + gv.reason;
+        return snap;
+    }
+    if (!params.get_bool("bypass_ask", false)) {
+        auto ask_m = GuardAskEvaluator::evaluate_command(full_prompt, "", accounts_.get_settings().guard_ask);
+        if (ask_m.matched && !accounts_.is_preapproved_command(full_prompt)) {
+            Json sinfo = db_.get_seat_info(tid);
+            accounts_.enqueue_approval(tid, sinfo.get_str("name", tid), sinfo.get_str("platform", "AGY"), ask_m, "", "composer");
+            Json snap = build_full_snapshot(); snap["approval_required"] = true; return snap;
+        }
+    }
+
+    Json user_extra = Json::object();
+    user_extra["exec_mode"] = exec_mode;
+    if (!send_mode.empty()) user_extra["send_mode"] = send_mode;
+    if (quotes.is_array() && !quotes.as_array().empty()) user_extra["quotes"] = quotes;
+    if (attachments.is_array() && !attachments.as_array().empty()) user_extra["attachments"] = attachments;
+    std::string u_author = WorkspaceIsolation::is_privacy_mask_enabled() ? "Studio Lead" : "Studio Lead";
+    db_.append_message(tid, "user", u_author, exec_mode == "Auto" ? "" : ("模式 · " + exec_mode), false, "text", paras, user_extra);
+
+    std::string dispatch_prompt = full_prompt;
+    if (exec_mode == "Plan") {
+        dispatch_prompt = "[枢机执行模式: Plan · 仅输出结构化方案与风险核查，未经总监拍板严禁写盘或改代码]\n" + full_prompt;
+    } else if (exec_mode == "Review") {
+        dispatch_prompt = "[枢机执行模式: Review · 只读审计模式，仅输出缺陷行号与修复建议，严禁写盘或提交]\n" + full_prompt;
+    }
+
+    std::vector<std::string> targets;
+    std::set<std::string> seen_targets;
+    auto push_target = [&](const std::string& id) {
+        if (!id.empty() && !seen_targets.count(id)) { seen_targets.insert(id); targets.push_back(id); }
+    };
+    push_target(tid);
+    const std::pair<const char*, const char*> aliases[] = {
+        { "@主控", "pm" }, { "@核心", "core" }, { "@前端", "frontend" },
+        { "@2D", "art2d" }, { "@3D", "art3d" }, { "@自媒体", "media" }, { "@维护", "maint" }
+    };
+    for (const auto& [tag, sid_alias] : aliases) if (full_prompt.find(tag) != std::string::npos) push_target(sid_alias);
+    for (const auto& bs : db_.list_bound_seats()) {
+        std::string bid = bs.get_str("id"), bname = bs.get_str("name");
+        if (!bid.empty() && full_prompt.find("@" + bid) != std::string::npos) push_target(bid);
+        if (!bname.empty() && full_prompt.find("@" + bname) != std::string::npos) push_target(bid);
+    }
+
+    auto kset_send = accounts_.get_settings();
+    std::string eff_send_mode = send_mode.empty() ? kset_send.queue_mode : send_mode;
+    if (dry_run) {
+        Json snap = build_full_snapshot();
+        Json fan = Json::array();
+        for (const auto& t : targets) fan.push_back(t);
+        snap["dispatch_mode"] = "dry_run"; snap["exec_mode"] = exec_mode;
+        snap["send_mode"] = eff_send_mode; snap["dispatch_prompt"] = dispatch_prompt;
+        snap["fanout_targets"] = std::move(fan);
+        return snap;
+    }
+
+    bool want_queue = (eff_send_mode == "queue");
+    bool want_steer = (eff_send_mode == "steer" || eff_send_mode == "interrupt");
+    bool force_busy_test = params.get_bool("force_seat_busy", false);
+    int queued_total = 0;
+
+    for (const auto& target_id : targets) {
+        Json sinfo = db_.get_seat_info(target_id);
+        if (!sinfo.get_bool("ok")) continue;
+        if (want_queue && !want_steer && (force_busy_test || is_seat_running(target_id))) {
+            db_.enqueue_queued_message(target_id, dispatch_prompt, exec_mode);
+            ++queued_total;
+            Json qp = Json::array();
+            qp.push_back("目标席位正在执行中，已按排队策略存入队列，空闲后自动派发。");
+            db_.append_message(target_id, "system", "枢机队列", "排队待发", false, "receipt", qp, Json::object());
+            continue;
+        }
+        std::string plat = sinfo.get_str("platform", "AGY");
+        std::string active_worker = sinfo.get_str("active_worker_session_id");
+        std::string sid = !active_worker.empty() ? active_worker : sinfo.get_str("session_id");
+        if (!active_worker.empty() && active_worker.find('-') != std::string::npos) plat = "AGY";
+        auto plat_v = GuardHook::check_claude_wall("seat_dispatch", plat + " " + sinfo.get_str("engine"));
+        if (!plat_v.allowed || (plat != "AGY" && plat != "Codex" && plat != "DSH")) {
+            guard_blocked_count_.fetch_add(1); continue;
+        }
+        dispatch_to_seat_async(target_id, plat, sid, sinfo.get_str("repo_path"),
+                               sinfo.get_str("name", target_id), dispatch_prompt,
+                               (plat == "Codex" && codex_disabled_.load()), 0, want_steer);
+    }
+
+    bump_revision();
+    Json snap = build_full_snapshot();
+    snap["exec_mode"] = exec_mode;
+    snap["send_mode"] = eff_send_mode;
+    snap["dispatched_targets"] = static_cast<int>(targets.size()) - queued_total;
+    snap["queued"] = (queued_total > 0);
+    snap["queued_count"] = queued_total;
+    return snap;
 }
 
 } // namespace shuji

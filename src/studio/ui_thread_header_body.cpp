@@ -1,7 +1,6 @@
-// Editorial Dialogue Pane Header, Message Stream & Floating Vernier Minimap Rail (shuji-studio.exe v1.1.0)
+// Editorial Dialogue Pane Header, Message Stream & Floating Vernier Minimap Rail (shuji-studio.exe v1.3.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
-#include "ui_i18n.hpp"
 #include "ui_markdown.hpp"
 #include "vendor_icons.hpp"
 #include <algorithm>
@@ -54,7 +53,7 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
     const PendingApprovalUiItem* appr = active_pane_approval(st, pane_idx);
     const float appr_h = appr ? (measure_risk_approval_height(gpu, st, pane_idx, col_w) + 6.0f) : 0.0f;
     const float top_bar_h = 38.0f;
-    const float floor_h = 128.0f;
+    const float floor_h = std::max(128.0f, st.ov.v14.composer_box_h[pane_idx] + 48.0f);
     D2D1_RECT_F msg_area = D2D1::RectF(pane_rc.left, pane_rc.top + top_bar_h, pane_rc.right,
                                        std::max(pane_rc.top + top_bar_h + 110.0f, pane_rc.bottom - floor_h - exec_h - appr_h));
 
@@ -336,8 +335,7 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
 
         D2D1_COLOR_F prose_col = is_sys ? rgba(214, 224, 236, 0.84f) : rgba(228, 238, 248, 0.94f);
         for (const auto& para : m.paragraphs) {
-            std::string shown = (is_sys && gpu.is_english_ui()) ? wide_to_utf8(i18n::translate_en(utf8_w(para))) : para;
-            y = md::render_markdown_block(gpu, dc, shown, col_x0, col_x1, y, prose_col, msg_area.top, msg_area.bottom);
+            y = md::render_markdown_block(gpu, dc, para, col_x0, col_x1, y, prose_col, msg_area.top, msg_area.bottom);
             y += 3.0f;
         }
 
@@ -346,21 +344,19 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
         if (!is_sys && y + 22.0f >= msg_area.top - 24.0f && y <= msg_area.bottom + 24.0f) {
             std::string ft = "本轮汇总 · " + (m.engine_tag.empty() ? ui_platform_full_name(th.platform) : expand_tag_vendor(m.engine_tag)) + " · 缓存 " + st.kv_hit_pct;
             gpu.draw_tracked_text(utf8_w(ft), f.mono_xs.Get(),
-                                  D2D1::RectF(col_x0, y + 3.0f, col_x1 - 116.0f, y + 18.0f),
+                                  D2D1::RectF(col_x0, y + 3.0f, col_x1 - 188.0f, y + 18.0f),
                                   solid(dc, rgba(132, 168, 202, 0.50f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
 
-            D2D1_RECT_F cp_rc = D2D1::RectF(col_x1 - 104.0f, y + 1.0f, col_x1 - 54.0f, y + 20.0f);
+            D2D1_RECT_F vt_rc = D2D1::RectF(col_x1 - 184.0f, y + 1.0f, col_x1 - 108.0f, y + 20.0f);
+            D2D1_RECT_F cp_rc = D2D1::RectF(col_x1 - 102.0f, y + 1.0f, col_x1 - 54.0f, y + 20.0f);
             D2D1_RECT_F qt_rc = D2D1::RectF(col_x1 - 48.0f, y + 1.0f, col_x1, y + 20.0f);
+            bool vth = interactive && pt_in_rect(st.cursor_x, st.cursor_y, vt_rc);
             bool cph = interactive && pt_in_rect(st.cursor_x, st.cursor_y, cp_rc);
             bool qth = interactive && pt_in_rect(st.cursor_x, st.cursor_y, qt_rc);
-            gpu.draw_tracked_text(L"复制", f.serif_micro.Get(), cp_rc,
-                                  solid(dc, cph ? rgba(255, 248, 238) : rgba(146, 184, 218, 0.56f)).Get(), 0.04f, DWRITE_TEXT_ALIGNMENT_TRAILING);
-            gpu.draw_tracked_text(L"引用", f.serif_micro.Get(), qt_rc,
-                                  solid(dc, qth ? rgba(244, 214, 182) : rgba(146, 184, 218, 0.56f)).Get(), 0.04f, DWRITE_TEXT_ALIGNMENT_TRAILING);
-            if (interactive) {
-                add_hit(st, cp_rc, HitKind::CopyMsg, th.id, static_cast<int>(mi));
-                add_hit(st, qt_rc, HitKind::QuoteMsg, th.id, static_cast<int>(mi));
-            }
+            gpu.draw_tracked_text(L"存入Vault", f.serif_micro.Get(), vt_rc, solid(dc, vth ? rgba(132, 224, 255) : rgba(146, 184, 218, 0.54f)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            gpu.draw_tracked_text(L"复制", f.serif_micro.Get(), cp_rc, solid(dc, cph ? rgba(255, 248, 238) : rgba(146, 184, 218, 0.56f)).Get(), 0.04f, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            gpu.draw_tracked_text(L"引用", f.serif_micro.Get(), qt_rc, solid(dc, qth ? rgba(244, 214, 182) : rgba(146, 184, 218, 0.56f)).Get(), 0.04f, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            if (interactive) { add_hit(st, vt_rc, HitKind::SaveVaultAnchor, th.id, static_cast<int>(mi)); add_hit(st, cp_rc, HitKind::CopyMsg, th.id, static_cast<int>(mi)); add_hit(st, qt_rc, HitKind::QuoteMsg, th.id, static_cast<int>(mi)); }
         }
         anchors.push_back({ turn_y_scroll, std::max(28.0f, y - turn_top_y + 22.0f), false, preview_line, m.time });
         y += 28.0f;

@@ -140,7 +140,7 @@ inline void save_studio_prefs(const StudioState& st) {
     Json cws = Json::array();
     for (const auto& id : st.ov.collapsed_ws_ids) cws.push_back(id);
     j["collapsed_ws_ids"] = std::move(cws);
-    j["version"] = "1.2.0";
+    j["version"] = "1.3.0";
     write_text_file(studio_prefs_path(), j.dump());
 }
 
@@ -280,6 +280,12 @@ inline void position_ime_candidate(StudioApp* app) {
         const auto& r = app->state.ov.conpty_cmd_rect;
         pt.x = static_cast<LONG>(((r.right > r.left) ? r.left + 8.0f : dip_w - 330.0f) * scale);
         pt.y = static_cast<LONG>(((r.bottom > r.top) ? r.top - 24.0f : dip_h - 80.0f) * scale);
+    } else if (app->state.focus == StudioState::FocusTarget::NewRoomTitle ||
+               app->state.focus == StudioState::FocusTarget::NewRoomTopic) {
+        const auto& r = (app->state.focus == StudioState::FocusTarget::NewRoomTopic)
+            ? app->state.ov.v14.new_room_topic_rc : app->state.ov.v14.new_room_title_rc;
+        pt.x = static_cast<LONG>(((r.right > r.left) ? r.left + 12.0f : dip_w * 0.40f) * scale);
+        pt.y = static_cast<LONG>(((r.bottom > r.top) ? r.bottom + 2.0f : dip_h * 0.50f) * scale);
     } else if (app->state.focus == StudioState::FocusTarget::NewSeatName ||
                app->state.focus == StudioState::FocusTarget::NewSeatPrompt) {
         const auto& r = (app->state.focus == StudioState::FocusTarget::NewSeatPrompt)
@@ -364,5 +370,9 @@ void restore_from_tray(StudioApp* app, bool play_intro);
 void show_tray_menu(StudioApp* app);
 LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 int run_capture_verification(StudioApp& app, const std::wstring& out_dir);
+bool show_blocker_balloon_toast(StudioApp* app, const std::string& room_id, const std::string& title, const std::string& summary);
+void check_and_fire_blocker_toasts(StudioApp* app);
+void handle_blocker_balloon_click(StudioApp* app);
+int run_blocker_toast_selftest(StudioApp& app, const std::wstring& receipt_path);
 
 } // namespace shuji::studio_host

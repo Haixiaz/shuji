@@ -51,144 +51,6 @@ void ShujiKernel::stop_background() {
     if (th_fast_.joinable()) th_fast_.join();
 }
 
-Json ShujiKernel::handle_send_message(const Json& params) {
-    std::string tid = params.get_str("thread_id", "core");
-    std::string text = params.get_str("text");
-    std::string exec_mode = params.get_str("exec_mode", "Auto");
-    bool dry_run = params.get_bool("dry_run", false);
-    Json annots = params.at_or_null("annotations");
-
-    std::string full_prompt;
-    Json paras = Json::array();
-    if (annots.is_array() && !annots.as_array().empty()) {
-        std::string joined;
-        for (const auto& a : annots.as_array()) {
-            if (!joined.empty()) joined += "\n";
-            std::string af = a.get_str("file");
-            if (!af.empty()) joined += "[" + af + "] ";
-            joined += "L" + std::to_string(a.get_int("ln")) + " 批注：" + a.get_str("text");
-        }
-        paras.push_back(joined);
-        full_prompt += joined + "\n";
-    }
-    if (!text.empty()) {
-        paras.push_back(text);
-        full_prompt += text;
-    }
-    if (full_prompt.empty()) return build_full_snapshot();
-
-    auto gv = GuardHook::check_command(full_prompt);
-    if (!gv.allowed) {
-        guard_blocked_count_.fetch_add(1);
-        Json bp = Json::array();
-        bp.push_back("[GuardHook " + gv.rule_id + "] 已拦截高危指令：" + gv.reason);
-        db_.append_message(tid, "system", "内核守卫", gv.rule_id, false, "text", bp, Json::object());
-        Json snap = build_full_snapshot();
-        snap["guard_blocked"] = true;
-        snap["rule_id"] = gv.rule_id;
-        snap["error_code"] = gv.rule_id;
-        snap["error"] = "[GuardHook " + gv.rule_id + "] " + gv.reason;
-        return snap;
-    }
-    if (!params.get_bool("bypass_ask", false)) {
-        auto ask_m = GuardAskEvaluator::evaluate_command(full_prompt, "", accounts_.get_settings().guard_ask);
-        if (ask_m.matched && !accounts_.is_preapproved_command(full_prompt)) {
-            Json sinfo = db_.get_seat_info(tid);
-            accounts_.enqueue_approval(tid, sinfo.get_str("name", tid), sinfo.get_str("platform", "AGY"), ask_m, "", "composer");
-            Json snap = build_full_snapshot();
-            snap["approval_required"] = true;
-            return snap;
-        }
-    }
-
-    Json user_extra = Json::object();
-    user_extra["exec_mode"] = exec_mode;
-    std::string uauth = WorkspaceIsolation::is_privacy_mask_enabled() ? std::string("Studio Lead") : accounts_.get_settings().director_name;
-    db_.append_message(tid, "user", uauth, exec_mode == "Auto" ? "" : ("模式 · " + exec_mode), false, "text", paras, user_extra);
-
-    std::string dispatch_prompt = full_prompt;
-    if (exec_mode == "Plan") {
-        dispatch_prompt = "[枢机执行模式: Plan · 仅输出结构化方案与风险核查，未经总监拍板严禁写盘或改代码]\n" + full_prompt;
-    } else if (exec_mode == "Review") {
-        dispatch_prompt = "[枢机执行模式: Review · 只读审计模式，仅输出缺陷行号与修复建议，严禁写盘或提交]\n" + full_prompt;
-    }
-
-    // Dynamic @ fan-out from ANY thread across ALL bound seats!
-    std::vector<std::string> targets;
-    std::set<std::string> seen_targets;
-    auto push_target = [&](const std::string& id) {
-        if (!id.empty() && !seen_targets.count(id)) {
-            seen_targets.insert(id);
-            targets.push_back(id);
-        }
-    };
-    push_target(tid);
-
-    const std::pair<const char*, const char*> aliases[] = {
-        { "@主控", "pm" }, { "@引擎", "core" }, { "@前端", "frontend" },
-        { "@2D", "art2d" }, { "@3D", "art3d" }, { "@自媒体", "media" }, { "@维护", "maint" }
-    };
-    for (const auto& [tag, sid_alias] : aliases) {
-        if (full_prompt.find(tag) != std::string::npos) push_target(sid_alias);
-    }
-    for (const auto& bs : db_.list_bound_seats()) {
-        std::string bid = bs.get_str("id");
-        std::string bname = bs.get_str("name");
-        if (!bid.empty() && full_prompt.find("@" + bid) != std::string::npos) push_target(bid);
-        if (!bname.empty() && full_prompt.find("@" + bname) != std::string::npos) push_target(bid);
-    }
-
-    if (dry_run) {
-        Json snap = build_full_snapshot();
-        Json fan = Json::array();
-        for (const auto& t : targets) fan.push_back(t);
-        snap["dispatch_mode"] = "dry_run";
-        snap["exec_mode"] = exec_mode;
-        snap["dispatch_prompt"] = dispatch_prompt;
-        snap["fanout_targets"] = std::move(fan);
-        return snap;
-    }
-
-    auto kset_send = accounts_.get_settings();
-    bool want_queue = (kset_send.queue_mode == "queue");
-    bool force_busy_test = params.get_bool("force_seat_busy", false);
-    int queued_total = 0;
-
-    for (const auto& target_id : targets) {
-        Json sinfo = db_.get_seat_info(target_id);
-        if (!sinfo.get_bool("ok")) continue;
-        if (want_queue && (force_busy_test || is_seat_running(target_id))) {
-            db_.enqueue_queued_message(target_id, dispatch_prompt, exec_mode);
-            ++queued_total;
-            Json qp = Json::array();
-            qp.push_back("目标席位正在执行中，已按排队策略存入队列，空闲后自动派发。");
-            db_.append_message(target_id, "system", "枢机队列", "排队待发", false, "receipt", qp, Json::object());
-            continue;
-        }
-        std::string plat = sinfo.get_str("platform", "AGY");
-        std::string active_worker = sinfo.get_str("active_worker_session_id");
-        std::string sid = !active_worker.empty() ? active_worker : sinfo.get_str("session_id");
-        if (!active_worker.empty() && active_worker.find('-') != std::string::npos) plat = "AGY";
-        std::string repo = sinfo.get_str("repo_path");
-        std::string sname = sinfo.get_str("name", target_id);
-        auto plat_v = GuardHook::check_claude_wall("seat_dispatch", plat + " " + sinfo.get_str("engine"));
-        if (!plat_v.allowed || (plat != "AGY" && plat != "Codex" && plat != "DSH")) {
-            guard_blocked_count_.fetch_add(1);
-            continue;
-        }
-        bool is_codex_off = (plat == "Codex" && codex_disabled_.load());
-        dispatch_to_seat_async(target_id, plat, sid, repo, sname, dispatch_prompt, is_codex_off, 0);
-    }
-
-    bump_revision();
-    Json snap = build_full_snapshot();
-    snap["exec_mode"] = exec_mode;
-    snap["dispatched_targets"] = static_cast<int>(targets.size()) - queued_total;
-    snap["queued"] = (queued_total > 0);
-    snap["queued_count"] = queued_total;
-    return snap;
-}
-
 void ShujiKernel::refresh_plugins_cache() {
     Json p = LiveBridge::list_local_plugins();
     std::lock_guard<std::mutex> lk(cache_mu_);
@@ -343,6 +205,7 @@ void ShujiKernel::refresh_slow_telemetry() {
     Json cues = LiveBridge::read_timeline_review_cues();
     Json plugs = LiveBridge::list_local_plugins();
     Json media = LiveBridge::list_workspace_media(48);
+    ingest_external_pulse_sources(false);
 
     std::string slow_sig = t_arr.dump() + "|" + std::to_string(diffs.as_object().size()) + "|" +
                            std::to_string(bus.at_or_null("tasks").as_array().size()) + "|" +
@@ -449,6 +312,13 @@ Json ShujiKernel::build_full_snapshot(int64_t since_revision, bool include_full)
     snap["accounts"] = accounts_.list_accounts_cached();
     snap["pending_approvals"] = accounts_.list_pending_approvals();
     snap["kernel_settings"] = accounts_.get_settings().to_json();
+    snap["collab_rooms"] = db_.list_collab_rooms("", "", include_full ? 60 : 24);
+    snap["pulse_latest_seq"] = db_.get_latest_team_event_seq();
+    snap["shared_contracts_count"] = static_cast<int>(db_.list_shared_contracts("", 40).as_array().size());
+    {
+        std::lock_guard<std::mutex> lk(cache_mu_);
+        snap["blocker_alerts"] = cached_blocker_alerts_.is_array() ? cached_blocker_alerts_ : Json::array();
+    }
 
     int e2ee_port = 18792;
     std::string port_ov = get_env_utf8(L"SHUJI_E2EE_PORT_OVERRIDE");

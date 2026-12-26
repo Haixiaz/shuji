@@ -1,4 +1,4 @@
-// Mouse Release/Wheel, Inline Keyboard, DirectWrite IME Composition & Cursor Dispatcher (shuji-studio.exe v1.2.0)
+// Mouse Release/Wheel, Inline Keyboard, DirectWrite IME Composition & Cursor Dispatcher (shuji-studio.exe v1.3.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -77,6 +77,7 @@ void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta
 
     if (st.left_anim > 0.5f && x < 312.0f) st.rail_scroll_target = std::clamp(st.rail_scroll_target + step, 0.0f, st.rail_max_scroll);
     else if (st.right_anim > 0.5f && x > w - 378.0f) st.lens_scroll_target = std::clamp(st.lens_scroll_target + step, 0.0f, st.lens_max_scroll);
+    else if (st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty()) st.ov.v14.room_scroll_target = std::clamp(st.ov.v14.room_scroll_target + step, 0.0f, st.ov.v14.room_max_scroll);
     else if (st.split_open && x >= split_mid) st.split_scroll_target = std::clamp(st.split_scroll_target + step, 0.0f, st.split_max_scroll);
     else st.msg_scroll_target = std::clamp(st.msg_scroll_target + step, 0.0f, st.msg_max_scroll);
 }
@@ -92,7 +93,9 @@ void StudioChrome::on_char(StudioState& st, wchar_t ch) {
     } else if (!st.pure_canvas && !st.xray_on() && st.view_mode == kViewStage) {
         st.focus = StudioState::FocusTarget::Composer;
         textedit::insert_char(st.composer_text[p_idx], st.ov.cur_composer[p_idx], ch, 4096);
+        persist_active_composer_draft(st, p_idx);
         update_intent_menu(st, p_idx);
+        if (ch == L'@') refresh_workspace_files_cache(st);
     }
 }
 
@@ -111,6 +114,7 @@ void StudioChrome::on_ime_composition(StudioState& st, const std::wstring& comp,
             textedit::insert_text(st.annot_text, st.ov.cur_annot, comp, 512);
         } else if (!st.pure_canvas && !st.xray_on()) {
             textedit::insert_text(st.composer_text[p_idx], st.ov.cur_composer[p_idx], comp, 4096);
+            persist_active_composer_draft(st, p_idx);
             update_intent_menu(st, p_idx);
         }
     } else {
@@ -166,7 +170,10 @@ void StudioChrome::on_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl
         active_buf = &st.annot_text; active_cur = &st.ov.cur_annot; allow_nl = false; max_l = 512;
     }
     if (textedit::handle_edit_key(*active_buf, *active_cur, vk, shift, ctrl, allow_nl, max_l)) {
-        if (st.focus == StudioState::FocusTarget::Composer) update_intent_menu(st, p_idx);
+        if (st.focus == StudioState::FocusTarget::Composer) {
+            persist_active_composer_draft(st, p_idx);
+            update_intent_menu(st, p_idx);
+        }
         return;
     }
     if (vk == VK_RETURN && !shift) {

@@ -35,17 +35,17 @@ Write-Host "[2/4] Packing Zstd Level-19 Offline Payload with Windows CNG SHA-256
 & $nodeExe (Join-Path $RepoRoot "installer\pack_payload.mjs") $RepoRoot $BuildDir
 if ($LASTEXITCODE -ne 0) { throw "pack_payload.mjs failed ($LASTEXITCODE)" }
 
-Write-Host "[3/4] Building Stage 2 Self-Contained Windows Native Offline Installer (ShuJi-Setup-v1.2.0-win64.exe)..." -ForegroundColor Cyan
+Write-Host "[3/4] Building Stage 2 Self-Contained Windows Native Offline Installer (ShuJi-Setup-v1.3.0-win64.exe)..." -ForegroundColor Cyan
 cmd /c "`"$vsCmd`" -arch=x64 -host_arch=x64 >nul && cmake -S `"$RepoRoot`" -B `"$BuildDir`" && cmake --build `"$BuildDir`" --config Release --target shuji-setup --parallel"
 if ($LASTEXITCODE -ne 0) { throw "Stage 2 Installer build failed ($LASTEXITCODE)" }
 
 $binOut   = Join-Path $BuildDir "bin_out"
-$setupSrc = Join-Path $binOut "ShuJi-Setup-v1.2.0-win64.exe"
-$setupDst = Join-Path $DistDir "ShuJi-Setup-v1.2.0-win64.exe"
+$setupSrc = Join-Path $binOut "ShuJi-Setup-v1.3.0-win64.exe"
+$setupDst = Join-Path $DistDir "ShuJi-Setup-v1.3.0-win64.exe"
 Copy-Item -LiteralPath $setupSrc -Destination $setupDst -Force
 
 Write-Host "[4/4] Assembling Portable Edition Zip & SHA256SUMS.txt..." -ForegroundColor Cyan
-$portStage = Join-Path $BuildDir "portable_stage\ShuJi-Portable-v1.2.0-win64"
+$portStage = Join-Path $BuildDir "portable_stage\ShuJi-Portable-v1.3.0-win64"
 if (Test-Path $portStage) { Remove-Item -LiteralPath $portStage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $portStage "bin") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $portStage "res") | Out-Null
@@ -69,7 +69,7 @@ New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
 $skillDoc = (& (Join-Path $portStage "bin\shujid.exe") --skill-doc) -join "`n"
 [System.IO.File]::WriteAllBytes((Join-Path $skillDir "SKILL.md"), [System.Text.Encoding]::UTF8.GetBytes($skillDoc + "`n"))
 
-$zipDst = Join-Path $DistDir "ShuJi-Portable-v1.2.0-win64.zip"
+$zipDst = Join-Path $DistDir "ShuJi-Portable-v1.3.0-win64.zip"
 if (Test-Path $zipDst) { Remove-Item -LiteralPath $zipDst -Force }
 Compress-Archive -Path $portStage -DestinationPath $zipDst -CompressionLevel Optimal -Force
 

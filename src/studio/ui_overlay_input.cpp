@@ -1,4 +1,4 @@
-// ShuJi v1.1.0 Mouse, Keyboard, IME & Kernel Sync Dispatcher for Risk Approval, Account Popover & Settings Modal
+// ShuJi v1.3.0 Mouse, Keyboard, IME & Kernel Sync Dispatcher for Risk Approval, Account Popover & Settings Modal
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -255,9 +255,9 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
                     p["rule_id"] = "ASK_RECURSIVE_DELETE";
                     p["rule_label"] = "递归或强制删除文件/目录 (rm -rf / Remove-Item -Recurse / rd /s)";
                     p["command_preview"] =
-                        "$env:TEMP = Join-Path $env:LOCALAPPDATA 'ShuJi\\.cache\\tmp'\n"
-                        "Remove-Item -LiteralPath (Join-Path $env:TEMP 'verify_sandbox') -Recurse -Force -ErrorAction SilentlyContinue\n"
-                        "cmake --build ./build --config Release --target shujid shuji-studio shuji-tide";
+                        "$env:TEMP = 'D:\\ShuJi\\.cache\\tmp'\n"
+                        "Remove-Item -LiteralPath 'D:\\ShuJi\\.cache\\tmp\\verify_sandbox' -Recurse -Force -ErrorAction SilentlyContinue\n"
+                        "& node.exe 'scripts\\gate-file-length-ratchet.cjs' --root '.'";
                     Json resp;
                     if (pipe_call_("enqueue_approval", p, resp)) apply_daemon_snapshot(st, resp);
                 }
@@ -270,7 +270,7 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
                     p["seat_id"] = "maint";
                     p["label"] = "E2EE :18792 Loopback Selftest";
                     p["cwd"] = wide_to_utf8(resolve_dsh_root().wstring());
-                    p["cmd"] = "\"" + wide_to_utf8((resolve_install_bin_dir() / L"shujid.exe").wstring()) + "\" --e2ee-selftest";
+                    p["cmd"] = "\"" + wide_to_utf8((resolve_dsh_root() / L"bin" / L"shujid.exe").wstring()) + "\" --e2ee-selftest";
                     p["async"] = true;
                     Json resp;
                     if (pipe_call_("run_conpty_cmd", p, resp)) {
@@ -366,7 +366,7 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
             return true;
         }
         default:
-            return handle_v132_mouse_down(st, hr);
+            return handle_v132_mouse_down(st, hr) || handle_v14_mouse_down(st, hr);
     }
 }
 
@@ -392,6 +392,7 @@ OverlayFieldRef resolve_overlay_field(StudioState& st) {
 } // namespace
 
 bool StudioChrome::handle_v12_char(StudioState& st, wchar_t ch) {
+    if (handle_v14_char(st, ch)) return true;
     if (ch < 32) return false;
     auto fld = resolve_overlay_field(st);
     if (fld.buf) {
@@ -412,6 +413,7 @@ bool StudioChrome::handle_v12_char(StudioState& st, wchar_t ch) {
 }
 
 bool StudioChrome::handle_v12_ime(StudioState& st, const std::wstring& comp, bool finalized) {
+    if (handle_v14_ime(st, comp, finalized)) return true;
     auto fld = resolve_overlay_field(st);
     if (!fld.buf) return false;
     if (!finalized) { st.ime_comp = comp; return true; }
@@ -423,6 +425,7 @@ bool StudioChrome::handle_v12_ime(StudioState& st, const std::wstring& comp, boo
 }
 
 bool StudioChrome::handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
+    if (handle_v14_key_down(st, vk, shift, ctrl)) return true;
     if (handle_v132_key_down(st, vk, shift, ctrl)) return true;
     if (ctrl && (vk == VK_OEM_COMMA || vk == 188)) {
         if (st.ov.settings_open) { st.ov.settings_open = false; st.focus = StudioState::FocusTarget::Composer; }

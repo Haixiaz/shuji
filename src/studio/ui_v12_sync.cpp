@@ -1,4 +1,4 @@
-// ShuJi v1.1.0 Studio State Snapshot Sync, Adaptive Vendor Formatting & Kernel Setting Actions
+// ShuJi v1.3.0 Studio State Snapshot Sync, Adaptive Vendor Formatting & Kernel Setting Actions
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -287,6 +287,7 @@ void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
             st.ov.approval_redirect_text.clear();
         }
     }
+    apply_v14_snapshot_fields(st, snap);
 }
 
 void StudioChrome::push_kernel_setting(StudioState& st, const std::string& key, const Json& val) {

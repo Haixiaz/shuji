@@ -4,6 +4,7 @@
 #include "gpu_renderer.hpp"
 #include "media_scrub.hpp"
 #include "ui_types.hpp"
+#include <shellapi.h>
 #include <functional>
 #include <unordered_map>
 
@@ -104,6 +105,35 @@ public:
     void submit_conpty_command(StudioState& st);
     bool handle_v132_mouse_down(StudioState& st, const HitRect& hr);
     bool handle_v132_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+
+    // v1.4.0 Dual-Section Collab Rooms, Blocker Strip, Best-of-3 Composer & Pulse Sync
+    float render_left_section_switcher(GpuRenderer& gpu, StudioState& st, float xoff, float dw, float y);
+    void render_left_collab_rooms_body(GpuRenderer& gpu, StudioState& st, float xoff, float dw, D2D1_RECT_F scroll_rc);
+    void render_new_room_modal(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
+    void render_global_blocker_strip(GpuRenderer& gpu, StudioState& st, float W, float left_pad);
+    void render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F stage_rc, float t);
+    void render_lens_pulse_timeline(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t);
+    float measure_composer_box_height(GpuRenderer& gpu, StudioState& st, int pane_idx, float inner_w);
+    void render_v14_composer_chips_and_controls(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx, bool interactive, float& iy);
+    void render_v14_intent_popover(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx);
+    void load_composer_drafts(StudioState& st);
+    void save_composer_drafts(StudioState& st);
+    void sync_composer_draft_target(StudioState& st, int pane_idx, const std::string& next_key);
+    void persist_active_composer_draft(StudioState& st, int pane_idx);
+    bool paste_clipboard_image_if_present(StudioState& st);
+    void handle_dropped_files(StudioState& st, HDROP hdrop);
+    void jump_to_collab_room(StudioState& st, const std::string& room_id);
+    void refresh_active_room_detail(StudioState& st);
+    void archive_active_room(StudioState& st, const std::string& room_id);
+    void refresh_pulse_events(StudioState& st);
+    void refresh_workspace_files_cache(StudioState& st);
+    void submit_new_collab_room(StudioState& st);
+    bool try_send_collab_room_message(StudioState& st, int pane_idx);
+    void execute_v14_slash_command(StudioState& st, int pane_idx, const std::string& cmd);
+    bool handle_v14_mouse_down(StudioState& st, const HitRect& hr);
+    bool handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+    bool handle_v14_char(StudioState& st, wchar_t ch);
+    bool handle_v14_ime(StudioState& st, const std::wstring& comp, bool finalized);
 
 private:
     // Native Windows WIC image decoder & GPU bitmap cache

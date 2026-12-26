@@ -1,5 +1,5 @@
 #pragma once
-// Single-Workspace Pure Isolation & Privacy Mask Engine (ShuJi v1.2.0, <= 500 lines)
+// Single-Workspace Pure Isolation & Privacy Mask Engine (ShuJi v1.3.0, <= 500 lines)
 // Keeps real Antigravity / Codex / DeepSeek execution 100% live while strictly scoping UI visibility
 // to a single bound project directory and dynamically masking OS username / host path prefixes.
 #include <algorithm>
@@ -252,6 +252,14 @@ public:
                 p["description"] = mask_text(p.get_str("description"));
             }
         }
+        if (snap["collab_rooms"].is_array()) {
+            for (auto& r : snap["collab_rooms"].as_array()) {
+                if (!r.is_object()) continue;
+                r["title"] = mask_text(r.get_str("title"));
+                r["preview"] = mask_text(r.get_str("preview"));
+                r["blocker_summary"] = mask_text(r.get_str("blocker_summary"));
+            }
+        }
         if (snap["pending_approvals"].is_array()) {
             for (auto& ap : snap["pending_approvals"].as_array()) {
                 if (!ap.is_object()) continue;
@@ -307,6 +315,13 @@ public:
             Json kept = Json::object();
             for (const auto& [sid, es] : snap["execution_steps"].as_object()) if (seat_kept(sid)) kept[sid] = es;
             snap["execution_steps"] = std::move(kept);
+        }
+        if (snap["collab_rooms"].is_array()) {
+            Json kept = Json::array();
+            for (const auto& r : snap["collab_rooms"].as_array()) {
+                if (r.get_str("ws_id") == "ws_isolated" || matches_workspace(r.get_str("ws_id"))) kept.push_back(r);
+            }
+            snap["collab_rooms"] = std::move(kept);
         }
         if (get_env_utf8(L"SHUJI_BOARD_PATH_OVERRIDE").empty()) {
             snap["visual_deliverables"] = Json::array();
