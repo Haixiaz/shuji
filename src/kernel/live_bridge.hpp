@@ -1,5 +1,5 @@
 #pragma once
-// Pure Windows Native Live Engine Bridge for ShuJi v1.0.0
+// Pure Windows Native Live Engine Bridge for ShuJi v1.1.0
 // Zero WebView/Node/JS: WinHTTP + winsqlite3 (RO) + Winsock2 + CreateProcessW / ConPTY
 #include <cstdint>
 #include <string>
@@ -44,6 +44,8 @@ struct LiveEngineQuota {
     int64_t cooldown_until_ms = 0;
     double burn_rate_5h_pct_hr = 0.0;
     double burn_rate_7d_pct_hr = 0.0;
+    bool burn_rate_5h_est = true;
+    bool burn_rate_7d_est = true;
     int est_exhaust_min = -1;
     int64_t probe_ts_ms = 0;
     std::string freshness = "fresh"; // "fresh" (<30m) | "old" (30m..2h) | "expired" (>2h)

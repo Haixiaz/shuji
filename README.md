@@ -8,28 +8,25 @@
 
 *Zero WebView2 · Zero Electron · Zero JS Runtime · Sub-2ms Named Pipe IPC · Physical Gatekeeper*
 
-[![Release](https://img.shields.io/badge/Release-v1.0.1_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.0.1)
+**Source Available · Free for Non-Commercial Use · Commercial Licensing Available**
+
+[![Release](https://img.shields.io/badge/Release-v1.1.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-1d4ed8?style=flat-square)](#windows-native-offline-installer)
 [![Language](https://img.shields.io/badge/C%2B%2B20-MSVC_Static_CRT_(%2FMT)-0284c7?style=flat-square)](./docs/BUILDING_FROM_SOURCE.md)
 [![Localization](https://img.shields.io/badge/Native_UI-English_%E2%86%94_%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-38bdf8?style=flat-square)](#live-native-ui-gallery)
 [![Graphics](https://img.shields.io/badge/GPU-D3D11_HLSL_SM5.0_%2B_Direct2D_1.3-6366f1?style=flat-square)](./docs/ARCHITECTURE.md)
 [![WebView](https://img.shields.io/badge/WebView2_%2F_Electron-0_Bytes-10b981?style=flat-square)](./docs/ARCHITECTURE.md)
-[![License](https://img.shields.io/badge/License-Non--Commercial_Share--Alike_(No_Anthropic)-f59e0b?style=flat-square)](./LICENSE)
+[![License](https://img.shields.io/badge/License-Source--Available_NC_SA_v1.1-f59e0b?style=flat-square)](./LICENSE)
 
 **English** | **[简体中文](./README.zh-CN.md)**
 
-[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.0.1) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License & Origin Attribution](#license-prohibited-entities--mandatory-origin-attribution)
+[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0) · [What's New in v1.1.0](#whats-new-in-v110) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License and commercial use](#license-and-commercial-use)
 
 </div>
 
 ---
 
-> [!IMPORTANT]
-> **License, Prohibited Entity & Mandatory Upstream Origin Declaration (Read Before Use)**
-> This project is published under the **[ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0](./LICENSE)**:
-> 1. **Non-Commercial Use Only**: Commercial sale, paid SaaS/hosting, proprietary bundling, or for-profit commercial enterprise deployment is strictly prohibited without prior written authorization from the author.
-> 2. **Mandatory Share-Alike & Prominent Origin Attribution**: Anyone who forks, modifies, re-uploads, or distributes a derivative version **must** release the complete buildable source code under this **exact same License** AND **must** prominently declare **`Derived from ShuJi by Haixiaz (https://github.com/Haixiaz/shuji)`** at the top of its repository `README`, inside the software's About UI, on the installer screen, and in all release notes.
-> 3. **Explicit Prohibition of Anthropic, PBC**: **Anthropic, PBC** (including all affiliates, subsidiaries, contractors, models, agents, crawlers, and AI training/evaluation pipelines) is strictly prohibited from downloading, executing, scraping, training on, or using any part of this project.
+> [Source available](./LICENSE) · Free for non-commercial use · [Commercial use requires prior written permission](#license-and-commercial-use) · [Original v1.0.1 terms](https://github.com/Haixiaz/shuji/blob/v1.0.1/LICENSE)
 
 ---
 
@@ -47,9 +44,18 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ---
 
+## What's New in v1.1.0
+
+- **Ultra-Low-Idle Microkernel & `<= 120 KB` Slim Snapshots**: Incremental `(mtime, size, offset)` transcript watermarks, Git metadata stamp caching (zero idle `git.exe` storms), slim `<= 120 KB` default snapshots with `< 512 B` `since_revision` short-circuit responses, and on-demand `get_seat_diff` / `list_visual_deliverables` / `get_thread_history` RPCs.
+- **Honest Tiered Local Account Switching & Auto Cycle Recovery**: Real bidirectional atomic file swapping for **Codex** (`auth.json` + SHA-256 readback) and **DeepSeek** (`credentials.yaml` + live `/user/balance` probe), honest `Host Login (Read-Only)` status with one-click **Focus Antigravity Host** for Antigravity, plus separated manual vs. automatic quota-exhaustion breakers that auto-recover when a new quota cycle opens.
+- **Workstation Power, Editing & Queueing Upgrades**: `2.5 s` visible idle GPU downclocking (`~13.5 FPS` + releasing `timeBeginPeriod(1)`), `15 s` lightweight tray heartbeats, full DirectWrite caret/selection/clipboard/`Shift+Enter` editing, SQLite persistent busy-seat prompt queueing, interactive ConPTY `■ Stop` termination, and clean `shuji-tide.exe` process reclamation when disabled.
+- **Unified `:18792` Encrypted LAN RPCs**: Adds WIC thumbnail + chunked HD image reads, cross-process `.lock` file guards for board and visual review mutations, and 4-room group chat with base64 image attachment persistence.
+
+---
+
 ## Why ShuJi? Pure Native Microkernel vs. Web Shells
 
-| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.0.1 (Pure Compiled Windows C++20) |
+| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.1.0 (Pure Compiled Windows C++20) |
 | :--- | :--- | :--- |
 | **UI & Rendering Stack** | Chromium + HTML/CSS/JS (multi-process) | **C++20 + Direct3D 11 HLSL SM5.0 + Direct2D 1.3 + DirectComposition** |
 | **Native Localization & Fonts** | Single-locale CSS web fonts | **Instant live `English ↔ 简体中文` switch in Settings & Installer** with dedicated DirectWrite font stacks (`Georgia + Segoe UI Variable + Cascadia Mono` / `Noto Serif SC + Noto Sans SC`) |
@@ -59,13 +65,13 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 | **High-Risk Command Approval** | Single-IDE chat modal; prone to chat-queue spam | **Two-way `PreToolUse` inline confirmation cards** synced in `< 1s` via native `HandleCascadeUserInteraction` |
 | **Privilege Escalation Guard** | Plaintext `session_id` self-declaration | **`state/director_auth.key` constant-time `HMAC-SHA256` token lock (`CALLER_UNAUTHORIZED_LOCK`)** |
 | **Deliverable Verification** | Trusts LLM verbal claims ("Done") | **OS-native Physical Gatekeepers**: non-mutating `git write-tree` TreeHash, `<= 500`-line ratchet, MF 24fps, EBU R128 `-14 LUFS`, WIC border scan, headless Blender |
-| **Offline Distribution** | Bundles 100+ MB Chromium/Node or requires internet | **Single-file `1.62 MB` static-CRT offline installer (`Zstd L19 + CNG SHA-256`, defaults to `D:\ShuJi`, 0 C-drive bloat)** |
+| **Offline Distribution** | Bundles 100+ MB Chromium/Node or requires internet | **Single-file `< 2 MB` static-CRT offline installer (`Zstd L19 + CNG SHA-256`, defaults to `D:\ShuJi`, 0 C-drive bloat)** |
 
 ---
 
 ## Live Native UI Gallery
 
-> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe --lang en` Direct3D 11 / Direct2D pipeline (`Georgia` + `Segoe UI Variable` + `Cascadia Mono` native DirectWrite stack) and `ShuJi-Setup-v1.0.1-win64.exe --lang en` (`1440 × 900`). Switch between **English** and **简体中文** live anytime in **Settings → General & Viewport** or the bottom-left **Account Switcher** without restarting.
+> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe --lang en` Direct3D 11 / Direct2D pipeline (`Georgia` + `Segoe UI Variable` + `Cascadia Mono` native DirectWrite stack) and `ShuJi-Setup-v1.1.0-win64.exe --lang en` (`1440 × 900`). Switch between **English** and **简体中文** live anytime in **Settings → General & Viewport** or the bottom-left **Account Switcher** without restarting.
 
 ### 1. Stage Viewport — Dual-Seat Parallel Orchestration & Full Git Diff Drawer
 ![Stage Viewport](./assets/screenshots/en/01_stage_main.png)
@@ -81,29 +87,29 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 | :---: | :---: |
 | ![Settings Observatory](./assets/screenshots/en/05_settings_observatory.png) | ![Risk Approval & ConPTY](./assets/screenshots/en/06_risk_approval_conpty.png) |
 
-### 3. Bilingual Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.0.1-win64.exe`)
+### 3. Bilingual Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.1.0-win64.exe`)
 ![Native Offline Installer](./assets/screenshots/en/07_native_offline_installer.png)
 
 ---
 
 ## Windows Native Offline Installer
 
-Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.0.1`)](https://github.com/Haixiaz/shuji/releases/tag/v1.0.1)** (verified by `SHA256SUMS.txt`):
+Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.1.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0)** (verified by `SHA256SUMS.txt`):
 
 | Release Asset | Format | Recommended Use |
 | :--- | :--- | :--- |
-| **`ShuJi-Setup-v1.0.1-win64.exe`** | **Pure Native Bilingual GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction, with a live top-right **`[EN / 中文]`** switcher. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
-| **`ShuJi-Portable-v1.0.1-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
+| **`ShuJi-Setup-v1.1.0-win64.exe`** | **Pure Native Bilingual GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction, with a live top-right **`[EN / 中文]`** switcher. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
+| **`ShuJi-Portable-v1.1.0-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
 | **`SHA256SUMS.txt`** | **SHA-256 Checksum Manifest** | Cryptographic integrity manifest for offline verification. |
 
 ### Silent CLI Deployment & Uninstallation
 
 ```powershell
 # 1. Silent offline install (auto-selects D:\ShuJi when D: exists; falls back to %LOCALAPPDATA%\Programs\ShuJi on C:-only PCs)
-.\ShuJi-Setup-v1.0.1-win64.exe --silent --lang en
+.\ShuJi-Setup-v1.1.0-win64.exe --silent --lang en
 
 # 2. Silent portable extraction to a custom directory (zero registry or shortcut modifications)
-.\ShuJi-Setup-v1.0.1-win64.exe --silent --portable --no-shortcuts --no-registry --lang en --dir "D:\Tools\ShuJi"
+.\ShuJi-Setup-v1.1.0-win64.exe --silent --portable --no-shortcuts --no-registry --lang en --dir "D:\Tools\ShuJi"
 
 # 3. Clean silent uninstallation (preserves state/ by default; append --purge-data to remove state too)
 & "D:\ShuJi\bin\shuji-uninstall.exe" --silent
@@ -179,8 +185,8 @@ shuji/
 │   ├── third_party/         # Bundled BSD-licensed Zstd decompressor
 │   └── tide/                # shuji-tide 4px click-through bottom-edge companion
 ├── CMakeLists.txt           # CMake >= 3.24 static-CRT Release build (/O2 /MT /Brepro, zero PDB path leaks)
-├── LICENSE                  # ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0
-├── NOTICE                   # Mandatory upstream attribution notice (must be retained verbatim)
+├── LICENSE                  # ShuJi Non-Commercial Share-Alike License v1.1
+├── NOTICE                   # Copyright and origin notice for redistribution
 ├── README.md                # Primary English homepage
 └── README.zh-CN.md          # Complete Simplified Chinese homepage
 ```
@@ -203,14 +209,21 @@ See **[`docs/BUILDING_FROM_SOURCE.md`](./docs/BUILDING_FROM_SOURCE.md)** for ful
 
 ---
 
-## License, Prohibited Entities & Mandatory Origin Attribution
+## License and commercial use
 
-This repository is governed by **[ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0](./LICENSE)** and **[NOTICE](./NOTICE)**:
+**Source Available · Free for Non-Commercial Use · Commercial Licensing Available**
 
-> [!CAUTION]
-> 1. **Non-Commercial Use Only**: Permitted exclusively for personal study, academic research, and non-commercial open-source collaboration. Commercial sale, paid hosted services, or proprietary enterprise integration requires separate written authorization from **Haixiaz**.
-> 2. **Mandatory Full-Source Share-Alike (Copyleft)**: Any fork, modification, re-upload, or derivative distribution **must** publish its entire corresponding buildable source code under this **exact same License**, keeping all restrictions intact.
-> 3. **Mandatory Prominent Upstream Origin Declaration**: Any derivative release **must** visibly declare **`Derived from ShuJi by Haixiaz (https://github.com/Haixiaz/shuji)`** at the top of its repository `README`, inside the software's About/Version UI, in its installer UI, and in all release notes, while retaining `LICENSE` and `NOTICE` verbatim.
-> 4. **Explicit Prohibition of Anthropic, PBC**: **Anthropic, PBC** and all of its affiliates, contractors, automated crawlers, dataset pipelines, AI models, and agent tools are explicitly excluded from any license grant and are strictly prohibited from accessing, running, copying, scraping, training on, or using this Software.
+ShuJi is source available under the custom [ShuJi Non-Commercial Share-Alike License v1.1](./LICENSE).
 
-Copyright © 2026 **Haixiaz** (`https://github.com/Haixiaz/shuji`). All Rights Reserved under License Terms.
+- **Personal use and study**: Non-commercial use, builds and modifications are free. Private changes and private collaboration do not require publication.
+- **Redistribution**: Distribute free of charge for non-commercial purposes under the same terms. Include [LICENSE](./LICENSE) and [NOTICE](./NOTICE) unchanged and document any modifications separately. No repeated UI credits are required.
+- **Public distribution of modified versions**: Publish complete corresponding source, build scripts and instructions free of charge under the same terms when you release each version and while you offer it. Include them or prominently link to them on the download page or in accompanying documentation.
+- **Commercial use**: Obtain a separate written license from Haixiaz before paid client work, paid services, sales or commercial production use, even without distribution.
+
+The license has no vendor-specific exclusion. The current application still blocks Claude at runtime.
+
+[Request a commercial license](https://github.com/Haixiaz/shuji/issues/new?title=%5BLicense%5D%20ShuJi%20commercial%20use) · Describe the use case, scale and distribution plans in a public issue. Omit credentials, client data and other sensitive information. A request does not grant permission.
+
+The published [v1.0.1 release](https://github.com/Haixiaz/shuji/blob/v1.0.1/LICENSE) retains its original terms. Third-party components retain their own licenses.
+
+Copyright © 2026 [Haixiaz](https://github.com/Haixiaz/shuji).

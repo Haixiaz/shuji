@@ -1,4 +1,4 @@
-// shuji-tide.exe v1.0.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
+// shuji-tide.exe v1.1.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
 // Pure Windows Native C++20 + Direct3D 11 + Direct2D 1.1 + DirectComposition (Zero Web/HTML/JS, <10MB RAM).
 // Dynamic 2~4 FPS (~3.0 FPS / 330ms) idle throttling + instant 30 FPS boost on cursor proximity!
 #include <windows.h>
@@ -315,7 +315,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
     DWORD ex_style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
                      WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
     HWND hwnd = CreateWindowExW(
-        ex_style, kTideWindowClass, L"ShuJi Tide Companion v1.2.0", WS_POPUP,
+        ex_style, kTideWindowClass, L"ShuJi Tide Companion v1.1.0", WS_POPUP,
         0, sh - bar_h, sw, bar_h, nullptr, nullptr, hInstance, nullptr);
     if (!hwnd) {
         if (mutex) CloseHandle(mutex);
@@ -339,7 +339,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
     tide.poller = std::thread([&tide]() {
         while (!tide.stop_poller.load()) {
             shuji::Json snap;
-            if (shuji::pipe_rpc_call("get_snapshot", shuji::Json::object(), snap, 1500)) {
+            if (shuji::pipe_rpc_call("get_telemetry_snapshot", shuji::Json::object(), snap, 1500)) {
                 bool changed = false;
                 auto tel = snap.at_or_null("telemetry");
                 if (tel.is_array()) {
@@ -363,7 +363,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
                 }
                 if (changed) tide.telemetry_dirty.store(true);
             }
-            for (int i = 0; i < 35 && !tide.stop_poller.load(); ++i) Sleep(100);
+            for (int i = 0; i < 50 && !tide.stop_poller.load(); ++i) Sleep(100);
         }
     });
 

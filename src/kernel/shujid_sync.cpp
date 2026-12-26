@@ -13,7 +13,12 @@ bool ShujiKernel::init() {
     }
     accounts_.init(resolve_state_dir());
     triage_.init(resolve_state_dir());
+    bool manual_cdx_off = db_.is_engine_manually_off("Codex");
+    codex_manual_disabled_.store(manual_cdx_off);
+    codex_auto_disabled_.store(db_.is_engine_auto_off("Codex"));
+    codex_disabled_.store(manual_cdx_off || codex_auto_disabled_.load());
     if (accounts_.get_settings().tide_companion_enabled) ensure_tide_companion_alive();
+    else stop_tide_companion_window();
     refresh_slow_telemetry();
     refresh_fast_sessions();
     return true;
@@ -42,56 +47,6 @@ void ShujiKernel::stop_background() {
     bg_stop_.store(true);
     if (th_slow_.joinable()) th_slow_.join();
     if (th_fast_.joinable()) th_fast_.join();
-}
-
-void ShujiKernel::dispatch_to_seat_async(
-    const std::string& target_id, const std::string& plat,
-    const std::string& sid, const std::string& repo,
-    const std::string& sname, const std::string& prompt,
-    bool is_codex_off, int retry_attempt)
-{
-    std::thread([this, target_id, plat, sid, repo, sname, prompt, is_codex_off, retry_attempt]() {
-        Json dr = Json::object();
-        if (is_codex_off) {
-            dr["ok"] = false;
-            dr["error"] = "Codex 已熔断或暂停派单（5H/7D 触顶或 429 冷却中），请点击接棒交由备选引擎隔离续接";
-        } else if (sid.empty()) {
-            dr["ok"] = false;
-            dr["error"] = "该席位尚未绑定真实本地会话 ID（可在左栏星脉接入真实对话）";
-        } else if (plat == "AGY") {
-            dr = LiveBridge::dispatch_agy_message(sid, prompt);
-        } else if (plat == "Codex") {
-            dr = LiveBridge::dispatch_codex_message(sid, repo, prompt, false);
-        } else if (plat == "DSH") {
-            dr = LiveBridge::dispatch_dsh_message(sid, repo, sname, prompt);
-        }
-
-        Json rp = Json::array();
-        std::string short_sid = sid.substr(0, std::min<size_t>(sid.size(), 10));
-        if (dr.get_bool("ok")) {
-            std::string pfull = platform_full_name(plat);
-            std::string tag = pfull + " · 实机投递成功";
-            std::string msg = "已真实投递至 " + pfull + " 会话 `" + short_sid + "`";
-            if (retry_attempt > 0) msg += "（网络闪断自动免扣轮重连成功）";
-            if (dr.get_bool("kv_config_cloned")) msg += "（保持 KV 前缀缓存）";
-            rp.push_back(msg);
-            db_.append_message(target_id, "system", "枢机桥接回执", tag, false, "receipt", rp, dr);
-        } else {
-            std::string err_txt = dr.get_str("error", "目标端未就绪");
-            // Check CLI 429 / usage limit cooldown
-            Json rl = LiveBridge::record_cli_rate_limit_text(plat, err_txt);
-            if (rl.get_bool("tripped", false)) {
-                if (plat == "Codex") codex_disabled_.store(true);
-                db_.set_engine_off(plat, true);
-            } else if (retry_attempt < 3 && is_transient_network_error(err_txt)) {
-                static constexpr int kMins[3] = { 1, 3, 10 };
-                enqueue_flash_retry({ target_id, plat, sid, repo, sname, prompt, retry_attempt, 0 });
-                err_txt += "（已转入原工作区免扣轮闪断重试队列：+" + std::to_string(kMins[retry_attempt]) + " min）";
-            }
-            rp.push_back("投递未完成（" + platform_full_name(plat) + " / " + short_sid + "）：" + err_txt);
-            db_.append_message(target_id, "system", "枢机桥接回执", platform_full_name(plat) + " · 投递受阻", false, "receipt", rp, dr);
-        }
-    }).detach();
 }
 
 Json ShujiKernel::handle_send_message(const Json& params) {
@@ -126,7 +81,12 @@ Json ShujiKernel::handle_send_message(const Json& params) {
         Json bp = Json::array();
         bp.push_back("[GuardHook " + gv.rule_id + "] 已拦截高危指令：" + gv.reason);
         db_.append_message(tid, "system", "内核守卫", gv.rule_id, false, "text", bp, Json::object());
-        return build_full_snapshot();
+        Json snap = build_full_snapshot();
+        snap["guard_blocked"] = true;
+        snap["rule_id"] = gv.rule_id;
+        snap["error_code"] = gv.rule_id;
+        snap["error"] = "[GuardHook " + gv.rule_id + "] " + gv.reason;
+        return snap;
     }
     if (!params.get_bool("bypass_ask", false)) {
         auto ask_m = GuardAskEvaluator::evaluate_command(full_prompt, "", accounts_.get_settings().guard_ask);
@@ -186,9 +146,22 @@ Json ShujiKernel::handle_send_message(const Json& params) {
         return snap;
     }
 
+    auto kset_send = accounts_.get_settings();
+    bool want_queue = (kset_send.queue_mode == "queue");
+    bool force_busy_test = params.get_bool("force_seat_busy", false);
+    int queued_total = 0;
+
     for (const auto& target_id : targets) {
         Json sinfo = db_.get_seat_info(target_id);
         if (!sinfo.get_bool("ok")) continue;
+        if (want_queue && (force_busy_test || is_seat_running(target_id))) {
+            db_.enqueue_queued_message(target_id, dispatch_prompt, exec_mode);
+            ++queued_total;
+            Json qp = Json::array();
+            qp.push_back("目标席位正在执行中，已按排队策略存入队列，空闲后自动派发。");
+            db_.append_message(target_id, "system", "枢机队列", "排队待发", false, "receipt", qp, Json::object());
+            continue;
+        }
         std::string plat = sinfo.get_str("platform", "AGY");
         std::string active_worker = sinfo.get_str("active_worker_session_id");
         std::string sid = !active_worker.empty() ? active_worker : sinfo.get_str("session_id");
@@ -204,9 +177,12 @@ Json ShujiKernel::handle_send_message(const Json& params) {
         dispatch_to_seat_async(target_id, plat, sid, repo, sname, dispatch_prompt, is_codex_off, 0);
     }
 
+    bump_revision();
     Json snap = build_full_snapshot();
     snap["exec_mode"] = exec_mode;
-    snap["dispatched_targets"] = static_cast<int>(targets.size());
+    snap["dispatched_targets"] = static_cast<int>(targets.size()) - queued_total;
+    snap["queued"] = (queued_total > 0);
+    snap["queued_count"] = queued_total;
     return snap;
 }
 
@@ -219,6 +195,7 @@ void ShujiKernel::refresh_plugins_cache() {
 void ShujiKernel::refresh_slow_telemetry() {
     auto kset = accounts_.get_settings();
     if (kset.tide_companion_enabled) ensure_tide_companion_alive();
+    else stop_tide_companion_window();
     auto bound_seats = db_.list_bound_seats();
     std::vector<std::string> agy_cids;
     for (const auto& s : bound_seats) {
@@ -231,21 +208,36 @@ void ShujiKernel::refresh_slow_telemetry() {
     }
 
     double kv = 0.0;
-    auto tel = QuotaRelayEngine::probe_live_engines(codex_disabled_.load(), agy_cids, &kv);
+    auto tel = QuotaRelayEngine::probe_live_engines(codex_manual_disabled_.load(), agy_cids, &kv);
 
     Json t_arr = Json::array();
     int64_t now = now_epoch_ms();
     for (const auto& t : tel) {
-        // Vendor-adaptive circuit breaker: AGY/Plus checks 5H+7D; Codex Pro checks 7D; DSH checks balance_cny<=0!
+        // Vendor-adaptive circuit breaker: distinguish auto-exhaustion vs explicit manual set_engine_off
+        bool manual_off = (t.key == "Codex") ? codex_manual_disabled_.load() : db_.is_engine_manually_off(t.key);
         bool exhausted = (t.cooldown_until_ms > now) ||
                          (t.has_5h && t.quota_5h_pct >= 100) ||
                          (t.has_7d && t.quota_7d_pct >= 100) ||
                          (t.has_balance && t.balance_cny <= 0.0 && t.today_used_cny > 0.0);
-        if (t.key == "Codex" && exhausted) {
-            codex_disabled_.store(true);
-            db_.set_engine_off("Codex", true);
+        bool has_quota_rem = (!t.has_7d || t.rem_7d_pct > 0) &&
+                             (!t.has_5h || t.rem_5h_pct > 0) &&
+                             (!t.has_balance || t.balance_cny > 0.0 || t.today_used_cny <= 0.0);
+        if (t.key == "Codex") {
+            if (exhausted) {
+                codex_auto_disabled_.store(true);
+                codex_disabled_.store(true);
+                db_.set_engine_off("Codex", true, false);
+            } else if (!manual_off && has_quota_rem) {
+                bool was_auto = codex_auto_disabled_.exchange(false);
+                codex_disabled_.store(false);
+                if (was_auto || db_.is_engine_auto_off("Codex")) db_.set_engine_off("Codex", false, false);
+            } else {
+                codex_disabled_.store(manual_off);
+            }
         }
-        db_.update_engine_live_stats(t.key, t.quota_5h_pct, t.quota_7d_pct, t.online && !t.disabled && !exhausted, t.kv_hit_pct);
+        bool eff_disabled = manual_off || exhausted;
+        bool eff_online = t.online && !eff_disabled;
+        db_.update_engine_live_stats(t.key, t.quota_5h_pct, t.quota_7d_pct, eff_online, t.kv_hit_pct, exhausted);
 
         Json o = Json::object();
         o["key"] = t.key;
@@ -266,14 +258,18 @@ void ShujiKernel::refresh_slow_telemetry() {
         o["balance_cny"] = t.balance_cny;
         o["today_used_cny"] = t.today_used_cny;
         o["low_balance_warn_cny"] = t.low_balance_warn_cny;
-        o["online"] = t.online && !t.disabled && !exhausted;
-        o["disabled"] = t.disabled || exhausted;
+        o["online"] = eff_online;
+        o["disabled"] = eff_disabled;
+        o["manual_disabled"] = manual_off;
+        o["auto_disabled"] = exhausted;
         o["credits_prompt"] = t.credits_prompt;
         o["credits_flow"] = t.credits_flow;
         o["kv_hit_pct"] = t.kv_hit_pct;
         o["cooldown_until_ms"] = t.cooldown_until_ms;
         o["burn_rate_5h_pct_hr"] = t.burn_rate_5h_pct_hr;
         o["burn_rate_7d_pct_hr"] = t.burn_rate_7d_pct_hr;
+        o["burn_rate_5h_est"] = t.burn_rate_5h_est;
+        o["burn_rate_7d_est"] = t.burn_rate_7d_est;
         o["est_exhaust_min"] = t.est_exhaust_min;
         o["probe_ts_ms"] = t.probe_ts_ms;
         o["freshness"] = t.freshness;
@@ -343,72 +339,34 @@ void ShujiKernel::refresh_slow_telemetry() {
     Json plugs = LiveBridge::list_local_plugins();
     Json media = LiveBridge::list_workspace_media(48);
 
-    std::lock_guard<std::mutex> lk(cache_mu_);
-    last_probed_tel_ = std::move(tel);
-    cached_telemetry_ = std::move(t_arr);
-    cached_kv_hit_ = kv;
-    cached_live_diffs_ = std::move(diffs);
-    cached_ctx_vault_ = std::move(vault);
-    cached_timeline_cues_ = std::move(cues);
-    cached_plugins_ = std::move(plugs);
-    cached_media_ = std::move(media);
-    cached_visual_deliverables_ = bus.at_or_null("visual_deliverables");
-    cached_file_locks_ = bus.at_or_null("file_locks");
-}
-
-void ShujiKernel::sync_single_seat(const std::string& sid_key, const std::string& sname,
-                                   const std::string& plat, const std::string& sess,
-                                   bool is_worker_relay, Json* out_exec_steps) {
-    if (sess.empty() || (plat != "AGY" && plat != "Codex" && plat != "DSH")) return;
-    Json live = LiveBridge::read_live_session_state(plat, sess, 32);
-    if (!live.get_bool("ok")) return;
-
-    const auto& msgs = live.at_or_null("messages");
-    if (msgs.is_array() && !msgs.as_array().empty()) {
-        for (const auto& m : msgs.as_array()) {
-            std::string ext_key = m.get_str("external_key");
-            std::string role = m.get_str("role", "agent");
-            std::string txt = m.get_str("text");
-            if (ext_key.empty() || txt.empty()) continue;
-            Json paras = Json::array();
-            paras.push_back(txt);
-            Json ex = m.at_or_null("extra");
-            if (!ex.is_object()) ex = Json::object();
-            std::string author = (role == "user") ? accounts_.get_settings().director_name
-                : (is_worker_relay ? (sname + " · 小时工续接") : (sname.empty() ? sid_key : sname));
-            std::string mdl = m.get_str("model");
-            if (GuardHook::is_claude_token(mdl)) mdl = "Antigravity";
-            std::string pfull = platform_full_name(plat);
-            std::string etag = (role == "user") ? ""
-                : ((mdl.empty() || mdl == plat || mdl == pfull) ? (pfull + (is_worker_relay ? " · 潮汐小时工" : " · 实时同步")) : (pfull + " · " + mdl));
-            db_.append_message_if_new(ext_key, sid_key, role, author, etag, is_worker_relay, "text",
-                                      paras, ex, m.get_str("ts_label"), m.get_int("created_ms", 0));
-        }
-        db_.purge_demo_stubs_if_synced(sid_key);
+    std::string slow_sig = t_arr.dump() + "|" + std::to_string(diffs.as_object().size()) + "|" +
+                           std::to_string(bus.at_or_null("tasks").as_array().size()) + "|" +
+                           std::to_string(bus.at_or_null("visual_deliverables").as_array().size());
+    std::string slow_hash = sha256_hex(slow_sig.data(), slow_sig.size());
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lk(cache_mu_);
+        changed = (slow_hash != cached_slow_hash_);
+        cached_slow_hash_ = std::move(slow_hash);
+        last_probed_tel_ = std::move(tel);
+        cached_telemetry_ = std::move(t_arr);
+        cached_kv_hit_ = kv;
+        cached_live_diffs_ = std::move(diffs);
+        cached_ctx_vault_ = std::move(vault);
+        cached_timeline_cues_ = std::move(cues);
+        cached_plugins_ = std::move(plugs);
+        cached_media_ = std::move(media);
+        cached_visual_deliverables_ = bus.at_or_null("visual_deliverables");
+        cached_file_locks_ = bus.at_or_null("file_locks");
     }
-
-    if (out_exec_steps) {
-        const auto& steps = live.at_or_null("steps");
-        std::string focus = live.get_str("focus");
-        if ((steps.is_array() && !steps.as_array().empty()) || !focus.empty()) {
-            Json es = Json::object();
-            es["thread_id"] = sid_key;
-            es["platform"] = plat;
-            es["session_id"] = sess;
-            es["steps"] = steps;
-            es["focus"] = focus;
-            es["running"] = live.get_bool("running", false);
-            es["started_ms"] = live.get_int("started_ms", 0);
-            es["kv_hit_pct"] = live.get_double("kv_hit_pct", 0.0);
-            (*out_exec_steps)[sid_key] = std::move(es);
-        }
-    }
+    if (changed) bump_revision();
 }
 
 void ShujiKernel::refresh_fast_sessions() {
     auto seats = db_.list_bound_seats();
-    accounts_.reconcile_host_decided_approvals(seats);
+    int synced_appr = accounts_.reconcile_host_decided_approvals(seats);
     Json exec_steps = Json::object();
+    bool any_new = (synced_appr > 0);
 
     for (const auto& s : seats) {
         std::string id = s.get_str("id");
@@ -416,27 +374,51 @@ void ShujiKernel::refresh_fast_sessions() {
         std::string plat = s.get_str("platform", "AGY");
         std::string prim = s.get_str("primary_session_id", s.get_str("session_id"));
         std::string worker = s.get_str("active_worker_session_id");
-        sync_single_seat(id, name, plat, prim, false, &exec_steps);
+        if (sync_single_seat(id, name, plat, prim, false, &exec_steps)) any_new = true;
         if (!worker.empty() && worker != prim) {
             std::string wplat = (worker.find('-') != std::string::npos) ? "AGY" : plat;
-            sync_single_seat(id, name, wplat, worker, true, &exec_steps);
+            if (sync_single_seat(id, name, wplat, worker, true, &exec_steps)) any_new = true;
         }
     }
 
-    std::lock_guard<std::mutex> lk(cache_mu_);
-    cached_exec_steps_ = std::move(exec_steps);
+    std::string es_dump = exec_steps.dump();
+    std::string es_hash = sha256_hex(es_dump.data(), es_dump.size());
+    bool es_changed = false;
+    {
+        std::lock_guard<std::mutex> lk(cache_mu_);
+        es_changed = (es_hash != cached_fast_hash_);
+        cached_fast_hash_ = std::move(es_hash);
+        cached_exec_steps_ = std::move(exec_steps);
+    }
+    if (any_new || es_changed) bump_revision();
+    flush_queued_messages_for_idle_seats();
 }
 
-Json ShujiKernel::build_full_snapshot() {
+Json ShujiKernel::build_full_snapshot(int64_t since_revision, bool include_full) {
+    int64_t cur_rev = snapshot_revision_.load();
+    if (since_revision > 0 && since_revision == cur_rev && !include_full) {
+        Json tiny = Json::object();
+        tiny["ok"] = true;
+        tiny["unchanged"] = true;
+        tiny["revision"] = cur_rev;
+        tiny["version"] = kShujiVersion;
+        tiny["ts_ms"] = now_epoch_ms();
+        tiny["pending_approvals_count"] = static_cast<int>(accounts_.list_pending_approvals().as_array().size());
+        return tiny;
+    }
+
     auto bseats = db_.list_bound_seats();
     accounts_.reconcile_host_decided_approvals(bseats);
-    Json snap = db_.get_full_snapshot();
+    Json snap = db_.get_full_snapshot(include_full ? 36 : 18, !include_full);
+    snap["revision"] = cur_rev;
     snap["dag"] = triage_.enrich_dag_and_reviews(snap.at_or_null("dag"), snap.at_or_null("seats"), now_epoch_ms());
     snap["recent_resolved_tasks"] = triage_.read_recent_resolved_tasks(bseats, 10);
     {
         std::lock_guard<std::mutex> lk(cache_mu_);
         snap["telemetry"] = cached_telemetry_.is_array() ? cached_telemetry_ : Json::array();
         snap["codex_disabled"] = codex_disabled_.load();
+        snap["codex_manual_disabled"] = codex_manual_disabled_.load();
+        snap["codex_auto_disabled"] = codex_auto_disabled_.load();
         snap["ctx_vault"] = cached_ctx_vault_.is_array() ? cached_ctx_vault_ : Json::array();
         snap["live_diffs"] = cached_live_diffs_.is_object() ? cached_live_diffs_ : Json::object();
         snap["shot_cues"] = cached_timeline_cues_.is_object() ? cached_timeline_cues_ : Json::object();
@@ -456,8 +438,9 @@ Json ShujiKernel::build_full_snapshot() {
         snap["guard_stats"] = std::move(gs);
     }
 
-    snap["conpty_streams"] = ConPtyHub::instance().snapshot_json(8, 40);
+    snap["conpty_streams"] = ConPtyHub::instance().snapshot_json(6, 20);
     snap["pending_events"] = db_.poll_mobile_pushes(0).at_or_null("events");
+    snap["queued_messages"] = db_.list_queued_messages();
     snap["accounts"] = accounts_.list_accounts_cached();
     snap["pending_approvals"] = accounts_.list_pending_approvals();
     snap["kernel_settings"] = accounts_.get_settings().to_json();
@@ -471,6 +454,7 @@ Json ShujiKernel::build_full_snapshot() {
     e2["port"] = e2ee_port;
     e2["devices"] = E2eeDeviceStore::list_public_devices();
     snap["e2ee"] = std::move(e2);
+    trim_snapshot_budget(snap, include_full);
     return snap;
 }
 

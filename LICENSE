@@ -1,107 +1,67 @@
-ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0
-枢机（ShuJi）非商业使用、同源强制开源及特定实体禁入许可协议 v1.0
+ShuJi Non-Commercial Share-Alike License v1.1
+枢机（ShuJi）非商业使用与同许可共享协议 v1.1
 
 Copyright (c) 2026 Haixiaz (114580024+Haixiaz@users.noreply.github.com)
-All rights reserved except as expressly granted below.
+Original project: https://github.com/Haixiaz/shuji
 
-IMPORTANT NOTICE: This software is Source-Available under strict Non-Commercial,
-Mandatory Share-Alike (Copyleft), and Restricted Entity terms. It is NOT licensed
-under a permissive commercial open-source license. By downloading, accessing,
-compiling, executing, modifying, or redistributing this Software or any portion
-thereof, You agree to be bound by all terms and restrictions below.
+1. Scope and permission
 
-================================================================================
-1. DEFINITIONS (定义)
-================================================================================
-- "Software" means the ShuJi (枢机) source code, HLSL shaders, documentation,
-  assets, build scripts, installer binaries, and compiled executables.
-- "Derivative Work" means any modification, fork, translation, port, wrapper,
-  integration, plugin, or work based on or incorporating all or part of the Software.
-- "Commercial Use" means any use primarily intended for or directed toward
-  commercial advantage or monetary compensation, including without limitation:
-  selling the Software or Derivative Works; offering paid SaaS, cloud hosting,
-  or managed services powered by the Software; bundling the Software in paid or
-  proprietary commercial products; or internal deployment within a for-profit
-  enterprise for commercial production operations without prior written authorization
-  from the Copyright Holder.
-- "Prohibited Entity" means Anthropic, PBC, any of its parent companies,
-  subsidiaries, affiliates, successors, assigns, contractors or employees acting
-  on its behalf, and any software, automated agent, crawler, dataset pipeline,
-  or AI model owned, operated, or controlled by Anthropic, PBC.
+This source-available license applies to the ShuJi code, shaders, documentation,
+assets, build scripts, installers and executables distributed with this license,
+except for separately licensed material. Earlier releases retain the terms
+distributed with them. All rights not expressly granted are reserved.
 
-================================================================================
-2. EXPLICIT PROHIBITION OF ANTHROPIC, PBC (特定实体与模型绝对禁入条款)
-================================================================================
-Notwithstanding anything to the contrary in this License:
-NO LICENSE OR RIGHT OF ANY KIND IS GRANTED TO ANY PROHIBITED ENTITY.
-Anthropic, PBC (and its affiliates, agents, products, services, crawlers, and AI
-training/evaluation pipelines) is strictly prohibited from:
-  (a) downloading, copying, cloning, compiling, installing, or executing the Software;
-  (b) viewing, indexing, scraping, or ingesting the Software or its documentation
-      into any training dataset, fine-tuning corpus, benchmark, or retrieval system;
-  (c) integrating, interoperating with, or creating Derivative Works from the Software.
-Any attempt by a Prohibited Entity to exercise any right under this License is
-void ab initio and constitutes willful copyright infringement.
+Subject to these terms, Haixiaz grants anyone a worldwide, non-exclusive,
+royalty-free license to use, copy, study, build, modify and redistribute the
+Software and its modified versions for non-commercial purposes. Redistribution
+under this license must be free of charge and under this same license.
 
-================================================================================
-3. NON-COMMERCIAL GRANT OF RIGHTS (非商业使用授权)
-================================================================================
-Subject to Sections 2, 4, and 5, the Copyright Holder grants You (provided You
-are NOT a Prohibited Entity) a worldwide, royalty-free, non-exclusive, revocable
-license for NON-COMMERCIAL PURPOSES ONLY to:
-  (a) download, compile, install, and run the Software for personal study,
-      academic research, or non-commercial个人/开源协作开发;
-  (b) modify the Software and create Derivative Works for Non-Commercial Use;
-  (c) redistribute the Software or Derivative Works free of charge for
-      Non-Commercial Use.
+2. Commercial use
 
-All Commercial Use is strictly prohibited unless You obtain a separate written
-commercial license from the Copyright Holder (Haixiaz).
+Commercial use requires a separate written license from Haixiaz in advance.
+Commercial use means use primarily intended for commercial advantage or
+monetary compensation, including selling copies, bundling the Software in a
+paid product, operating a paid service using it, using it for paid client
+work, or deploying it for commercial production within a for-profit business.
+This applies even if no copies are distributed. Requesting permission does
+not grant permission. See the README for how to apply.
 
-================================================================================
-4. MANDATORY SHARE-ALIKE & PROMINENT ORIGIN ATTRIBUTION
-   (二次上传/发行强制同协议开源与显著声明上游来源条款)
-================================================================================
-If You publicly upload, fork, modify, redistribute, publish, or release Your own
-version or any Derivative Work based on the Software (whether in source, binary,
-installer, plugin, or networked service form), You MUST strictly satisfy ALL of
-the following conditions:
+3. Attribution
 
-  (a) MANDATORY OPEN SOURCE (强制完整开源):
-      Make the complete, corresponding, human-readable, buildable source code of
-      Your entire Derivative Work publicly and freely available at no charge;
+When redistributing copies in source or binary form, include LICENSE and
+NOTICE unchanged in the distribution, preserving the original copyright and
+project link. Identify any changes in an accompanying file or release notes.
+No additional credit in the user interface or installer is required.
 
-  (b) IDENTICAL LICENSE INHERITANCE (同协议传染继承):
-      License the redistributed Software and every Derivative Work as a whole
-      under this EXACT same License (ShuJi Non-Commercial Share-Alike & Restricted
-      Entity License v1.0), preserving all Non-Commercial, Anthropic Prohibition,
-      and Origin Attribution clauses intact without removal or weakening;
+4. Public distribution of modified versions
 
-  (c) MANDATORY PROMINENT UPSTREAM ORIGIN DECLARATION (强制显著声明上游来源):
-      You MUST prominently and visibly declare that Your project/distribution is
-      derived from the original ShuJi project by Haixiaz, including a direct link
-      to https://github.com/Haixiaz/shuji, in ALL of the following locations:
-        (i)   The top overview section of Your repository homepage (README) and
-              official documentation;
-        (ii)  The software's "About / Version Info" UI panel and installer screen;
-        (iii) All release notes, download pages, and packaged binary distributions;
-        (iv)  The root LICENSE and NOTICE files (which must be retained verbatim),
-              together with a clear changelog describing Your modifications.
+A modified version is a work that changes or adapts the Software or incorporates
+its code in whole or in part. An independent tool that only communicates with
+the Software through an interface is not a modified version on that basis alone.
 
-Removing, obscuring, burying, or misrepresenting the upstream origin declaration
-("Derived from Haixiaz/shuji — https://github.com/Haixiaz/shuji"), or closed-source
-re-packaging, immediately and automatically terminates all rights under this License.
+Public distribution means offering copies to the public, including through
+a public fork, source repository, binary download or installer. When publicly
+distributing a modified version, make its complete corresponding source code
+publicly available free of charge under this same license at the time of
+distribution and for as long as you offer that version. Include the changes,
+build scripts and instructions needed to build the distributed version. Provide
+the source with the distribution or prominently link to the matching source
+from the download page or accompanying documentation.
 
-================================================================================
-5. THIRD-PARTY BUNDLED COMPONENTS (第三方组件声明)
-================================================================================
-`src/third_party/zstd.h` and `src/third_party/zstddeclib.c` are Copyright (c)
-Meta Platforms, Inc. and affiliates, distributed under the BSD License. Their
-original BSD license terms apply to those standalone files.
+Private modification, private collaboration and running a service without
+offering copies to the public do not trigger this source publication duty.
+Redistribution of unmodified copies does not trigger it either. Sections 1-3
+still apply, including the restrictions on commercial use.
 
-================================================================================
-6. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY (免责声明)
-================================================================================
+5. Third-party components
+
+Third-party components remain under their own licenses. Preserve all required
+third-party notices. In particular, src/third_party/zstd.h and
+src/third_party/zstddeclib.c are Copyright (c) Meta Platforms, Inc. and
+affiliates and are distributed under their BSD license.
+
+6. Disclaimer of warranty and limitation of liability
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
 FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT

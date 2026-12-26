@@ -1,4 +1,4 @@
-// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.0.0
+// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.1.0
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {

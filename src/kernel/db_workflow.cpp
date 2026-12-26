@@ -1,4 +1,5 @@
 #include "db_internal.hpp"
+#include "board_lock.hpp"
 #include "../common/win_util.hpp"
 #include <set>
 
@@ -7,10 +8,11 @@ namespace shuji {
 using db_detail::Stmt;
 using db_detail::col_text;
 
-// mirrors hub_plan(upsert_task) back to collab-bus/board.json atomically
+// mirrors hub_plan(upsert_task) back to collab-bus/board.json under board.json.lock
 void ShujiDb::mirror_task_to_collab_board(const std::string& code, const Json& t) {
     auto board_path = resolve_collab_board_path();
     if (!std::filesystem::exists(board_path)) return;
+    BoardFileLock flk(board_path);
     Json board = Json::parse_or_null(read_text_file(board_path, 8 * 1024 * 1024));
     if (!board.is_object()) return;
     if (!board.at_or_null("tasks").is_array()) board["tasks"] = Json::array();
@@ -473,7 +475,6 @@ Json ShujiDb::ack_mobile_push(int64_t event_id, const std::string& dev_id) {
     Json acks = Json::array();
     {
         Stmt q(db_, "SELECT acked_by_json FROM mobile_push_events WHERE id=?;");
-        q.bind_text(1, std::to_string(event_id));
         q.bind_int(1, event_id);
         if (q && sqlite3_step(q.s) == SQLITE_ROW) acks = Json::parse_or_null(col_text(q.s, 0));
     }

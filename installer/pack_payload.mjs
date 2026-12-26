@@ -1,4 +1,4 @@
-// Deterministic Zstd Payload Archiver for ShuJi Native Offline Installer (ShuJi-Setup-v1.0.0-win64.exe)
+// Deterministic Zstd Payload Archiver for ShuJi Native Offline Installer (ShuJi-Setup-v1.1.0-win64.exe)
 // Packs compiled Release binaries + resources + templates into generated/payload_embedded.hpp
 import fs from 'node:fs';
 import path from 'node:path';
@@ -65,7 +65,7 @@ const outHdrPath = path.join(outHdrDir, 'payload_embedded.hpp');
 
 const lines = [];
 lines.push('#pragma once');
-lines.push('// Auto-generated Zstd-compressed offline payload for ShuJi-Setup-v1.0.0-win64.exe');
+lines.push('// Auto-generated Zstd-compressed offline payload for ShuJi-Setup-v1.1.0-win64.exe');
 lines.push('#include <cstddef>');
 lines.push('#include <cstdint>');
 lines.push('namespace shuji::installer_payload {');

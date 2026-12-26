@@ -1,6 +1,7 @@
 #include <winsock2.h>
 #include <windows.h>
 #include "review_triage.hpp"
+#include "board_lock.hpp"
 #include "db.hpp"
 #include "lb_internal.hpp"
 #include "../common/win_util.hpp"
@@ -80,6 +81,7 @@ bool ReviewTriageManager::update_collab_board_status(const std::string& code, co
     auto board_path = resolve_collab_board_path();
     std::error_code ec;
     if (!std::filesystem::exists(board_path, ec)) return false;
+    BoardFileLock flk(board_path);
     Json board = Json::parse_or_null(read_text_file(board_path, 8 * 1024 * 1024));
     if (!board.is_object() || !board.at_or_null("tasks").is_array()) return false;
     bool hit = false;
@@ -308,6 +310,7 @@ Json ReviewTriageManager::execute_triage_action(ShujiDb& db, const Json& params)
         auto board_path = resolve_collab_board_path();
         int archived = 0;
         if (std::filesystem::exists(board_path)) {
+            BoardFileLock flk(board_path);
             Json board = Json::parse_or_null(read_text_file(board_path, 8 * 1024 * 1024));
             if (board.is_object() && board.at_or_null("tasks").is_array()) {
                 std::lock_guard<std::mutex> lk(mu_);

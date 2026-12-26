@@ -1,4 +1,4 @@
-// Editorial Dialogue Pane Header, Message Stream & Floating Vernier Minimap Rail (shuji-studio.exe v1.0.0)
+// Editorial Dialogue Pane Header, Message Stream & Floating Vernier Minimap Rail (shuji-studio.exe v1.1.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "ui_i18n.hpp"
@@ -79,10 +79,12 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
         dc->FillRectangle(D2D1::RectF(veil_l, pane_rc.top + top_bar_h, veil_r, pane_rc.bottom), hbr.Get());
     }
 
-    // 0. Pinned Top Telemetry & Utility Header
+    // 0. Pinned Top Telemetry & Utility Header (reserve st.right_anim * 378 on pane 0 & clip pane_rc)
     {
-        D2D1_RECT_F hbar = D2D1::RectF(pane_rc.left, pane_rc.top, pane_rc.right, pane_rc.top + top_bar_h);
-        dc->FillRectangle(hbar, solid(dc, rgba(2, 7, 17, 0.56f)).Get());
+        float lens_inset = is_split_right ? 0.0f : (st.right_anim * 378.0f);
+        D2D1_RECT_F hbar = D2D1::RectF(pane_rc.left, pane_rc.top, std::max(pane_rc.left + 120.0f, pane_rc.right - lens_inset), pane_rc.top + top_bar_h);
+        dc->PushAxisAlignedClip(pane_rc, D2D1_ANTIALIAS_MODE_ALIASED);
+        dc->FillRectangle(D2D1::RectF(pane_rc.left, pane_rc.top, pane_rc.right, pane_rc.top + top_bar_h), solid(dc, rgba(2, 7, 17, 0.56f)).Get());
         draw_horiz_fade_line(dc, hbar.left + 12.0f, hbar.right - 12.0f, hbar.bottom - 0.5f, rgba(164, 214, 250, 0.20f), 0.85f);
 
         const WorkspaceGroup* grp = st.find_ws(th.ws_id);
@@ -177,6 +179,7 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
                 }
             }
         }
+        dc->PopAxisAlignedClip();
     }
 
     dc->PushAxisAlignedClip(msg_area, D2D1_ANTIALIAS_MODE_ALIASED);

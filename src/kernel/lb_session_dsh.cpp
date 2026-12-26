@@ -2,8 +2,35 @@
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
 #include "zstd.h"
+#include <mutex>
+#include <unordered_map>
 
 namespace shuji::lb_detail {
+
+namespace {
+struct DshZstdCache {
+    std::filesystem::path zf_path;
+    int64_t mtime_ns = 0;
+    uint64_t file_size = 0;
+    int64_t last_scan_ms = 0;
+    Json cached_out;
+};
+std::mutex g_dsh_cache_mu;
+std::unordered_map<std::string, DshZstdCache> g_dsh_cache;
+
+bool stat_file_sig(const std::filesystem::path& p, int64_t& mtime_ns, uint64_t& fsz) {
+    WIN32_FILE_ATTRIBUTE_DATA fad{};
+    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fad)) return false;
+    ULARGE_INTEGER mt{}, sz{};
+    mt.LowPart = fad.ftLastWriteTime.dwLowDateTime;
+    mt.HighPart = fad.ftLastWriteTime.dwHighDateTime;
+    sz.LowPart = fad.nFileSizeLow;
+    sz.HighPart = fad.nFileSizeHigh;
+    mtime_ns = static_cast<int64_t>(mt.QuadPart) * 100LL;
+    fsz = sz.QuadPart;
+    return true;
+}
+} // namespace
 
 std::filesystem::path find_dsh_session_zstd(const std::string& session_id) {
     auto root = resolve_dsh_home() / L"sessions";
@@ -149,8 +176,26 @@ Json read_dsh_live_session_state(const std::string& session_id, int max_msgs) {
     out["running"] = false;
     out["started_ms"] = static_cast<int64_t>(0);
     out["kv_hit_pct"] = 0.0;
-        auto zf = find_dsh_session_zstd(session_id);
+    std::filesystem::path zf;
+    int64_t cur_mt = 0;
+    uint64_t cur_sz = 0;
+    {
+        std::lock_guard<std::mutex> lk(g_dsh_cache_mu);
+        auto it = g_dsh_cache.find(session_id);
+        if (it != g_dsh_cache.end() && !it->second.zf_path.empty() && stat_file_sig(it->second.zf_path, cur_mt, cur_sz)) {
+            if (cur_mt == it->second.mtime_ns && cur_sz == it->second.file_size && it->second.cached_out.is_object()) {
+                Json c = it->second.cached_out;
+                c["cache_hit"] = true;
+                return c;
+            }
+            zf = it->second.zf_path;
+        }
+    }
+    if (zf.empty()) {
+        zf = find_dsh_session_zstd(session_id);
         if (zf.empty()) return out;
+        stat_file_sig(zf, cur_mt, cur_sz);
+    }
 
         auto lines = decode_dsh_zstd_tail_lines(zf, 2600000);
         if (lines.empty()) return out;
@@ -307,6 +352,11 @@ Json read_dsh_live_session_state(const std::string& session_id, int max_msgs) {
         if (running) out["focus"] = "DSH 第 " + std::to_string(std::max(1, latest_turn)) + " 轮工具执行与门禁核验中";
         if (sum_in + sum_cache > 0) {
             out["kv_hit_pct"] = (static_cast<double>(sum_cache) / static_cast<double>(sum_in + sum_cache)) * 100.0;
+        }
+        out["cache_hit"] = false;
+        {
+            std::lock_guard<std::mutex> lk(g_dsh_cache_mu);
+            g_dsh_cache[session_id] = { zf, cur_mt, cur_sz, now_epoch_ms(), out };
         }
         return out;
 }

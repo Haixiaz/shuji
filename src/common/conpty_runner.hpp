@@ -1,5 +1,5 @@
 #pragma once
-// Pure Windows Native ConPTY (CreatePseudoConsole) Real-Time CLI Output Stream Slice for ShuJi v1.0.0
+// Pure Windows Native ConPTY (CreatePseudoConsole) Real-Time CLI Output Stream Slice for ShuJi v1.1.0
 #include "win_proc.hpp"
 #include "win_crypto.hpp"
 #include "json.hpp"
@@ -15,9 +15,12 @@ struct ConPtySessionRecord {
     std::string label;
     std::string cmdline;
     bool running = false;
+    bool killed = false;
     int exit_code = -1;
     int64_t started_ms = 0;
     int64_t updated_ms = 0;
+    HANDLE h_proc = nullptr;
+    HANDLE h_pty_in_w = nullptr;
     std::deque<std::string> lines;
 };
 
@@ -56,9 +59,17 @@ public:
         return hub;
     }
 
-    std::string begin_session(const std::string& seat_id, const std::string& label, const std::string& cmd_utf8) {
+    std::string begin_session(const std::string& seat_id, const std::string& label,
+                              const std::string& cmd_utf8, const std::string& forced_sid = "") {
         std::lock_guard<std::mutex> lk(mu_);
-        std::string id = "pty_" + generate_uuid_v4().substr(0, 8);
+        std::string id = forced_sid.empty() ? ("pty_" + generate_uuid_v4().substr(0, 8)) : forced_sid;
+        for (auto& s : sessions_) {
+            if (s.stream_id == id) {
+                s.running = true;
+                s.updated_ms = now_epoch_ms();
+                return id;
+            }
+        }
         ConPtySessionRecord rec;
         rec.stream_id = id;
         rec.seat_id = seat_id;
@@ -70,6 +81,79 @@ public:
         sessions_.push_back(std::move(rec));
         while (sessions_.size() > 16) sessions_.pop_front();
         return id;
+    }
+
+    void bind_live_handles(const std::string& stream_id, HANDLE h_proc, HANDLE h_in_w) {
+        std::lock_guard<std::mutex> lk(mu_);
+        for (auto& s : sessions_) {
+            if (s.stream_id == stream_id) {
+                s.h_proc = h_proc;
+                s.h_pty_in_w = h_in_w;
+                if (s.killed && h_proc) TerminateProcess(h_proc, 137);
+                break;
+            }
+        }
+    }
+
+    void clear_live_handles(const std::string& stream_id) {
+        std::lock_guard<std::mutex> lk(mu_);
+        for (auto& s : sessions_) {
+            if (s.stream_id == stream_id) {
+                s.h_proc = nullptr;
+                s.h_pty_in_w = nullptr;
+                break;
+            }
+        }
+    }
+
+    Json kill_session(const std::string& stream_id) {
+        Json out = Json::object();
+        out["stream_id"] = stream_id;
+        std::lock_guard<std::mutex> lk(mu_);
+        for (auto& s : sessions_) {
+            if (s.stream_id != stream_id) continue;
+            s.killed = true;
+            if (s.h_proc) {
+                BOOL ok = TerminateProcess(s.h_proc, 137);
+                s.updated_ms = now_epoch_ms();
+                s.lines.push_back("[ConPTY] 已由总监手工终止 (exit=137)");
+                out["ok"] = (ok != 0);
+                out["terminated"] = (ok != 0);
+                return out;
+            }
+            out["ok"] = !s.running;
+            out["terminated"] = false;
+            out["already_finished"] = !s.running;
+            return out;
+        }
+        out["ok"] = false;
+        out["error"] = "CONPTY_SESSION_NOT_FOUND";
+        return out;
+    }
+
+    Json send_input(const std::string& stream_id, const std::string& input_line) {
+        Json out = Json::object();
+        out["stream_id"] = stream_id;
+        std::lock_guard<std::mutex> lk(mu_);
+        for (auto& s : sessions_) {
+            if (s.stream_id != stream_id) continue;
+            if (!s.running || !s.h_pty_in_w) {
+                out["ok"] = false;
+                out["error"] = "CONPTY_NOT_RUNNING";
+                return out;
+            }
+            std::string wire = input_line;
+            if (wire.empty() || wire.back() != '\n') wire += "\r\n";
+            DWORD written = 0;
+            BOOL ok = WriteFile(s.h_pty_in_w, wire.data(), static_cast<DWORD>(wire.size()), &written, nullptr);
+            s.updated_ms = now_epoch_ms();
+            out["ok"] = (ok != 0);
+            out["bytes_written"] = static_cast<int>(written);
+            return out;
+        }
+        out["ok"] = false;
+        out["error"] = "CONPTY_SESSION_NOT_FOUND";
+        return out;
     }
 
     void append_chunk(const std::string& stream_id, const std::string& chunk_clean) {
@@ -139,10 +223,11 @@ public:
         DWORD timeout_ms = 30000,
         bool set_worker_env = true,
         const std::string& stdin_utf8 = "",
-        std::string* out_stream_id = nullptr)
+        std::string* out_stream_id = nullptr,
+        const std::string& forced_sid = "")
     {
         ProcResult res;
-        std::string sid = begin_session(seat_id, label, wide_to_utf8(cmdline));
+        std::string sid = begin_session(seat_id, label, wide_to_utf8(cmdline), forced_sid);
         if (out_stream_id) *out_stream_id = sid;
 
         HANDLE hPtyInR = nullptr, hPtyInW = nullptr;
@@ -201,6 +286,7 @@ public:
             finish_session(sid, -1);
             return res;
         }
+        bind_live_handles(sid, pi.hProcess, hPtyInW);
 
         if (!stdin_utf8.empty()) {
             DWORD written = 0;
@@ -247,6 +333,7 @@ public:
             hPC = nullptr;
         }
         if (reader.joinable()) reader.join();
+        clear_live_handles(sid);
         CloseHandle(hPtyInW);
 
         CloseHandle(pi.hProcess);
@@ -265,9 +352,9 @@ public:
         bool set_worker_env = true,
         const std::string& stdin_utf8 = "")
     {
-        std::string pre_id = "pty_" + generate_uuid_v4().substr(0, 8);
+        std::string pre_id = begin_session(seat_id, label, wide_to_utf8(cmdline));
         std::thread([=, this]() {
-            run_conpty_sync(seat_id, label, cmdline, cwd, timeout_ms, set_worker_env, stdin_utf8);
+            run_conpty_sync(seat_id, label, cmdline, cwd, timeout_ms, set_worker_env, stdin_utf8, nullptr, pre_id);
         }).detach();
         return pre_id;
     }

@@ -199,57 +199,71 @@ Json ShujiDb::complete_worker_handback(const std::string& seat_id) {
     return res;
 }
 
-Json ShujiDb::set_engine_off(const std::string& engine_key, bool disabled) {
+Json ShujiDb::set_engine_off(const std::string& engine_key, bool disabled, bool manual) {
     std::lock_guard<std::mutex> lk(mu_);
-    Stmt st(db_, "UPDATE seats SET engine_off=?, online=?, dot=? WHERE lower(short_eng)=lower(?) OR lower(platform)=lower(?);");
-    st.bind_int(1, disabled ? 1 : 0);
-    st.bind_int(2, disabled ? 0 : 1);
-    st.bind_text(3, disabled ? "idle" : "live");
-    st.bind_text(4, engine_key);
-    st.bind_text(5, engine_key);
+    const char* sql = manual
+        ? "UPDATE seats SET engine_off=?, manual_engine_off=?, auto_engine_off=CASE WHEN ?=0 THEN 0 ELSE auto_engine_off END, online=?, dot=? WHERE lower(short_eng)=lower(?) OR lower(platform)=lower(?);"
+        : "UPDATE seats SET auto_engine_off=?, engine_off=CASE WHEN ?=1 OR manual_engine_off=1 THEN 1 ELSE 0 END, online=CASE WHEN ?=1 OR manual_engine_off=1 THEN 0 ELSE 1 END, dot=CASE WHEN ?=1 OR manual_engine_off=1 THEN 'idle' ELSE 'live' END WHERE lower(short_eng)=lower(?) OR lower(platform)=lower(?);";
+    Stmt st(db_, sql);
+    int d = disabled ? 1 : 0;
+    if (manual) {
+        st.bind_int(1, d); st.bind_int(2, d); st.bind_int(3, d);
+        st.bind_int(4, disabled ? 0 : 1); st.bind_text(5, disabled ? "idle" : "live");
+        st.bind_text(6, engine_key); st.bind_text(7, engine_key);
+    } else {
+        st.bind_int(1, d); st.bind_int(2, d); st.bind_int(3, d); st.bind_int(4, d);
+        st.bind_text(5, engine_key); st.bind_text(6, engine_key);
+    }
     sqlite3_step(st.s);
     Json res = Json::object();
-    res["ok"] = true;
-    res["engine"] = engine_key;
-    res["disabled"] = disabled;
+    res["ok"] = true; res["engine"] = engine_key; res["disabled"] = disabled; res["manual"] = manual;
     return res;
+}
+
+bool ShujiDb::is_engine_manually_off(const std::string& engine_key) {
+    std::lock_guard<std::mutex> lk(mu_);
+    Stmt st(db_, "SELECT MAX(manual_engine_off) FROM seats WHERE lower(short_eng)=lower(?) OR lower(platform)=lower(?);");
+    st.bind_text(1, engine_key); st.bind_text(2, engine_key);
+    return (st && sqlite3_step(st.s) == SQLITE_ROW && sqlite3_column_int(st.s, 0) != 0);
+}
+
+bool ShujiDb::is_engine_auto_off(const std::string& engine_key) {
+    std::lock_guard<std::mutex> lk(mu_);
+    Stmt st(db_, "SELECT MAX(auto_engine_off) FROM seats WHERE lower(short_eng)=lower(?) OR lower(platform)=lower(?);");
+    st.bind_text(1, engine_key); st.bind_text(2, engine_key);
+    return (st && sqlite3_step(st.s) == SQLITE_ROW && sqlite3_column_int(st.s, 0) != 0);
 }
 
 Json ShujiDb::update_engine_quota(const std::string& engine_key, int quota_pct) {
     std::lock_guard<std::mutex> lk(mu_);
     int q = std::clamp(quota_pct, 0, 100);
     Stmt st(db_, "UPDATE seats SET quota_pct=?, warn=?, dot=CASE WHEN ?>=85 THEN 'warm' ELSE dot END WHERE short_eng=? AND engine_off=0;");
-    st.bind_int(1, q);
-    st.bind_int(2, q >= 85 ? 1 : 0);
-    st.bind_int(3, q);
-    st.bind_text(4, engine_key);
+    st.bind_int(1, q); st.bind_int(2, q >= 85 ? 1 : 0); st.bind_int(3, q); st.bind_text(4, engine_key);
     sqlite3_step(st.s);
     Json res = Json::object();
-    res["ok"] = true;
-    res["engine"] = engine_key;
-    res["quota_pct"] = q;
+    res["ok"] = true; res["engine"] = engine_key; res["quota_pct"] = q;
     return res;
 }
 
 void ShujiDb::update_engine_live_stats(const std::string& engine_key, int quota_5h, int quota_7d,
-                                       bool online, double kv_hit_pct) {
+                                       bool online, double kv_hit_pct, bool exhausted) {
     std::lock_guard<std::mutex> lk(mu_);
     int q5 = std::clamp(quota_5h, 0, 100);
     int q7 = std::clamp(quota_7d, 0, 100);
-    bool off = (!online || q5 >= 100 || q7 >= 100);
+    int ex = (exhausted || q5 >= 100 || q7 >= 100) ? 1 : 0;
     int warn = (q5 >= 85 || q7 >= 90) ? 1 : 0;
-    const char* dot = off ? "idle" : (warn ? "warm" : "live");
-    Stmt st(db_, "UPDATE seats SET quota_pct=?, quota_7d_pct=?, warn=?, online=?, engine_off=CASE WHEN ?=1 THEN 1 ELSE engine_off END, dot=?, kv_hit_pct=CASE WHEN ?>0 THEN ? ELSE kv_hit_pct END WHERE short_eng=? OR platform=?;");
-    st.bind_int(1, q5);
-    st.bind_int(2, q7);
-    st.bind_int(3, warn);
-    st.bind_int(4, (!off && online) ? 1 : 0);
-    st.bind_int(5, (q5 >= 100 || q7 >= 100) ? 1 : 0);
-    st.bind_text(6, dot);
-    st.bind_double(7, kv_hit_pct);
-    st.bind_double(8, kv_hit_pct);
-    st.bind_text(9, engine_key);
-    st.bind_text(10, engine_key);
+    const char* live_dot = warn ? "warm" : "live";
+    Stmt st(db_,
+        "UPDATE seats SET quota_pct=?, quota_7d_pct=?, warn=?, auto_engine_off=?, "
+        "engine_off=CASE WHEN manual_engine_off=1 OR ?=1 THEN 1 ELSE 0 END, "
+        "online=CASE WHEN manual_engine_off=1 OR ?=1 OR ?=0 THEN 0 ELSE 1 END, "
+        "dot=CASE WHEN manual_engine_off=1 OR ?=1 OR ?=0 THEN 'idle' ELSE ? END, "
+        "kv_hit_pct=CASE WHEN ?>0 THEN ? ELSE kv_hit_pct END WHERE short_eng=? OR platform=?;");
+    st.bind_int(1, q5); st.bind_int(2, q7); st.bind_int(3, warn); st.bind_int(4, ex);
+    st.bind_int(5, ex); st.bind_int(6, ex); st.bind_int(7, online ? 1 : 0);
+    st.bind_int(8, ex); st.bind_int(9, online ? 1 : 0); st.bind_text(10, live_dot);
+    st.bind_double(11, kv_hit_pct); st.bind_double(12, kv_hit_pct);
+    st.bind_text(13, engine_key); st.bind_text(14, engine_key);
     sqlite3_step(st.s);
 }
 
@@ -404,6 +418,73 @@ Json ShujiDb::update_thread_vault_ref(const std::string& thread_id, const std::s
     Json r = Json::object();
     r["ok"] = true;
     return r;
+}
+
+Json ShujiDb::enqueue_queued_message(const std::string& thread_id, const std::string& prompt, const std::string& exec_mode) {
+    std::lock_guard<std::mutex> lk(mu_);
+    int64_t now = now_epoch_ms();
+    Stmt st(db_, "INSERT INTO queued_messages(thread_id,prompt,exec_mode,created_ms) VALUES(?,?,?,?);");
+    st.bind_text(1, thread_id);
+    st.bind_text(2, prompt);
+    st.bind_text(3, exec_mode.empty() ? "Auto" : exec_mode);
+    st.bind_int(4, now);
+    sqlite3_step(st.s);
+    int64_t qid = sqlite3_last_insert_rowid(db_);
+    int cnt = 0;
+    {
+        Stmt c(db_, "SELECT COUNT(*) FROM queued_messages WHERE thread_id=?;");
+        c.bind_text(1, thread_id);
+        if (c && sqlite3_step(c.s) == SQLITE_ROW) cnt = sqlite3_column_int(c.s, 0);
+    }
+    Json out = Json::object();
+    out["ok"] = true;
+    out["queue_id"] = qid;
+    out["thread_id"] = thread_id;
+    out["queued_count"] = cnt;
+    return out;
+}
+
+std::vector<Json> ShujiDb::pop_queued_messages(const std::string& thread_id) {
+    std::lock_guard<std::mutex> lk(mu_);
+    std::vector<Json> out;
+    {
+        Stmt st(db_, "SELECT id,thread_id,prompt,exec_mode,created_ms FROM queued_messages WHERE thread_id=? ORDER BY id ASC;");
+        st.bind_text(1, thread_id);
+        while (st && sqlite3_step(st.s) == SQLITE_ROW) {
+            Json q = Json::object();
+            q["id"] = sqlite3_column_int64(st.s, 0);
+            q["thread_id"] = col_text(st.s, 1);
+            q["prompt"] = col_text(st.s, 2);
+            q["exec_mode"] = col_text(st.s, 3);
+            q["created_ms"] = sqlite3_column_int64(st.s, 4);
+            out.push_back(std::move(q));
+        }
+    }
+    if (!out.empty()) {
+        Stmt del(db_, "DELETE FROM queued_messages WHERE thread_id=?;");
+        del.bind_text(1, thread_id); sqlite3_step(del.s);
+    }
+    return out;
+}
+
+Json ShujiDb::list_queued_messages(const std::string& thread_id) {
+    std::lock_guard<std::mutex> lk(mu_);
+    Json arr = Json::array();
+    const char* sql = thread_id.empty()
+        ? "SELECT id,thread_id,prompt,exec_mode,created_ms FROM queued_messages ORDER BY id ASC LIMIT 32;"
+        : "SELECT id,thread_id,prompt,exec_mode,created_ms FROM queued_messages WHERE thread_id=? ORDER BY id ASC LIMIT 32;";
+    Stmt st(db_, sql);
+    if (!thread_id.empty()) st.bind_text(1, thread_id);
+    while (st && sqlite3_step(st.s) == SQLITE_ROW) {
+        Json q = Json::object();
+        q["id"] = sqlite3_column_int64(st.s, 0);
+        q["thread_id"] = col_text(st.s, 1);
+        q["prompt"] = col_text(st.s, 2);
+        q["exec_mode"] = col_text(st.s, 3);
+        q["created_ms"] = sqlite3_column_int64(st.s, 4);
+        arr.push_back(std::move(q));
+    }
+    return arr;
 }
 
 } // namespace shuji

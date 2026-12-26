@@ -1,6 +1,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
+#include "../common/conpty_runner.hpp"
 
 namespace shuji {
 using namespace lb_detail;
@@ -230,26 +231,33 @@ Json LiveBridge::dispatch_codex_message(const std::string& thread_id, const std:
         }
         std::wstring cmd = quote_arg_w(codex) + L" queue --thread " + utf8_to_wide(thread_id)
                          + L" --message \"" + escaped + L"\" --resume";
-        auto pr = run_headless_process(cmd, wcwd, 12000, is_worker);
+        std::string sid;
+        auto pr = ConPtyHub::instance().run_conpty_sync(
+            "core", "Codex Queue · " + thread_id.substr(0, std::min<size_t>(thread_id.size(), 8)),
+            cmd, wcwd, 12000, is_worker, "", &sid);
         out["ok"] = (pr.exit_code == 0);
         out["mode"] = "codex_queue";
+        out["stream_id"] = sid;
         out["exit_code"] = pr.exit_code;
         out["output"] = utf8_truncate(pr.stdout_str, 300);
         return out;
     }
 
     std::wstring cmd;
+    std::string label;
     if (!thread_id.empty()) {
         cmd = quote_arg_w(codex) + L" exec resume --skip-git-repo-check --json " + utf8_to_wide(thread_id) + L" -";
         out["mode"] = "codex_exec_resume";
+        label = "Codex CLI · " + thread_id.substr(0, std::min<size_t>(thread_id.size(), 8));
     } else {
         cmd = quote_arg_w(codex) + L" exec --thread-source vscode --skip-git-repo-check --json -C " + quote_arg_w(wcwd) + L" -";
         out["mode"] = "codex_exec_new";
+        label = "Codex CLI · New";
     }
-    DWORD pid = spawn_detached_process_stdin(cmd, prompt, wcwd, is_worker);
-    out["ok"] = (pid != 0);
-    out["pid"] = static_cast<int>(pid);
-    if (pid == 0) out["error"] = "CreateProcessW failed for codex.exe";
+    std::string sid = ConPtyHub::instance().spawn_conpty_async("core", label, cmd, wcwd, 300000, is_worker, prompt);
+    out["ok"] = !sid.empty();
+    out["stream_id"] = sid;
+    if (sid.empty()) out["error"] = "ConPTY spawn failed for codex.exe";
     return out;
 }
 

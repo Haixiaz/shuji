@@ -8,28 +8,25 @@
 
 *Zero WebView2 · Zero Electron · Zero JS Runtime · Sub-2ms Named Pipe IPC · Physical Gatekeeper*
 
-[![Release](https://img.shields.io/badge/Release-v1.0.1_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.0.1)
+**源码公开 · 非商业使用免费 · 商业授权可申请**
+
+[![Release](https://img.shields.io/badge/Release-v1.1.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-1d4ed8?style=flat-square)](#windows-原生离线安装包部署)
 [![Language](https://img.shields.io/badge/C%2B%2B20-MSVC_Static_CRT_(%2FMT)-0284c7?style=flat-square)](./docs/BUILDING_FROM_SOURCE.md)
 [![Localization](https://img.shields.io/badge/原生双语-简体中文_%E2%86%94_English-38bdf8?style=flat-square)](#实机视界画廊)
 [![Graphics](https://img.shields.io/badge/GPU-D3D11_HLSL_SM5.0_%2B_Direct2D_1.3-6366f1?style=flat-square)](./docs/ARCHITECTURE.md)
 [![WebView](https://img.shields.io/badge/WebView2_%2F_Electron-0_Bytes-10b981?style=flat-square)](./docs/ARCHITECTURE.md)
-[![License](https://img.shields.io/badge/License-Non--Commercial_Share--Alike_(No_Anthropic)-f59e0b?style=flat-square)](./LICENSE)
+[![License](https://img.shields.io/badge/License-Source--Available_NC_SA_v1.1-f59e0b?style=flat-square)](./LICENSE)
 
 **[English](./README.md)** | **简体中文**
 
-[下载离线安装包](https://github.com/Haixiaz/shuji/releases/tag/v1.0.1) · [核心特性矩阵](#核心特性矩阵为什么选择纯原生枢机) · [实机视界画廊](#实机视界画廊) · [系统架构拓扑](#纯原生三进程微内核架构) · [5 大 MCP 协同接口](#五大统一高频-mcp-协同接口) · [从源码构建](#从源码编译与净室审计) · [许可与来源声明红线](#开源许可禁入实体与强制来源声明)
+[下载离线安装包](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0) · [v1.1.0 升级亮点](#v110-核心升级亮点) · [核心特性矩阵](#核心特性矩阵为什么选择纯原生枢机) · [实机视界画廊](#实机视界画廊) · [系统架构拓扑](#纯原生三进程微内核架构) · [5 大 MCP 协同接口](#五大统一高频-mcp-协同接口) · [从源码构建](#从源码编译与净室审计) · [许可与商业授权](#许可与商业授权)
 
 </div>
 
 ---
 
-> [!IMPORTANT]
-> **开源许可与二次发行强制声明（必读）**
-> 本项目采用 **[ShuJi 非商业使用、同源强制开源及特定实体禁入许可协议 v1.0](./LICENSE)** 开放源码：
-> 1. **严禁任何商业用途**：禁止商业售卖、付费 SaaS/托管分发或闭源商业产品集成。
-> 2. **二次上传/发行强制完整开源与显著声明上游来源**：任何人基于本项目修改、分支、二次上传或发行衍生版本，**必须**以完全相同的许可证完整公开全部可编译源码，且**必须**在仓库主页顶部、软件关于页、安装向导及发行说明中显著标明：**`源自 Haixiaz/shuji (https://github.com/Haixiaz/shuji)`**。
-> 3. **绝对禁止 Anthropic, PBC 使用**：严禁 Anthropic, PBC（及其关联实体、模型、代理工具、爬虫与训练/评测管线）下载、运行、抓取、训练或集成本项目任何代码与文档。
+> [源码可用](./LICENSE) · 非商业使用免费 · [商业使用须事先取得书面授权](#许可与商业授权) · [v1.0.1 原许可](https://github.com/Haixiaz/shuji/blob/v1.0.1/LICENSE)
 
 ---
 
@@ -46,9 +43,18 @@
 
 ---
 
+## v1.1.0 核心升级亮点
+
+- **微内核超低空闲功耗与 `<= 120 KB` 精简快照**：新增 `(mtime, size, offset)` 增量会话解析水线与 `.git` 元数据戳缓存（空闲零 `git.exe` 风暴），默认快照严控 `<= 120 KB`，支持 `since_revision` `< 512 B` 无变更短路与按需拉取完整 Diff / 视觉审阅单 / 历史消息。
+- **诚实分级三端真切号与配额自动解封**：Codex（`auth.json` + 写回 SHA-256 核验）与 DeepSeek（`credentials.yaml` + `/user/balance` 实时探针）支持不可覆盖基线双向真实原子切号；Antigravity 明确标示「宿主当前登录（只读跟随）」并提供一键「聚焦宿主窗口切号」；分离「额度耗尽自动熔断」与「手动停用」，新周期恢复余量后自动解封在线。
+- **工作台静止降频、完整文本编辑与真排队调度**：窗口无输入 `2.5 s` 后自动降至 `~13.5 FPS` 并释放 `timeBeginPeriod(1)`，托盘态降为 `15 s` 轻量心跳；补齐 DirectWrite 光标/选区/剪贴板/`Shift+Enter` 完整编辑、SQLite 忙碌席位真排队自动续发、ConPTY 终端流 `■ 终止` 交互以及关闭光丝开关后自动清扫残留 `shuji-tide.exe`。
+- **`:18792` 统一加密网关 RPC 闭环**：补齐 WIC 缩略图与分片高清读图、跨进程 `.lock` 文件锁保护看板与审图写入，以及四群聊室图文附件落盘持久化。
+
+---
+
 ## 核心特性矩阵：为什么选择纯原生枢机？
 
-| 维度 | 传统 Electron / WebView 壳协同面板 | 枢机 (ShuJi v1.0.1) 纯 Windows 原生底座 |
+| 维度 | 传统 Electron / WebView 壳协同面板 | 枢机 (ShuJi v1.1.0) 纯 Windows 原生底座 |
 | :--- | :--- | :--- |
 | **UI 与渲染技术栈** | Chromium + HTML/CSS/JS（多进程） | **纯 C++20 + D3D11 HLSL SM5.0 + Direct2D 1.3 + DirectComposition** |
 | **原生双语与字体栈** | 网页固定字体、切换需刷新重载 | **设置中心 / 账号浮窗 / 离线安装器一键热切 `简体中文 ↔ English`**，同步重建原生 DirectWrite 字体栈（`Noto Serif/Sans SC` ↔ `Georgia + Segoe UI Variable + Cascadia Mono`） |
@@ -58,13 +64,13 @@
 | **高危指令审批协同** | 仅限单端聊天框，易产生排队消息污染 | **`PreToolUse` 内联确认卡 + IDE 语言服务 `HandleCascadeUserInteraction` 毫秒级双向同步** |
 | **主控越权防护** | 依赖明文 `session_id` 字符串自报身份 | **`state/director_auth.key` 常量时间 `HMAC-SHA256` 密码学权杖硬锁（`CALLER_UNAUTHORIZED_LOCK`）** |
 | **交付物质量验收** | 依赖大模型口头自评“已完成” | **OS 原生物理门禁**：非破坏性 `git write-tree` TreeHash、`<=500` 行棘轮、MF 24fps、EBU R128 `-14 LUFS`、WIC 像素检、无头 Blender 拓扑检 |
-| **离线分发依赖** | 需捆绑百兆 Node/Chromium 或联网拉包 | **单文件 `1.62 MB` 静态 CRT 原生离线安装包（内置 Zstd 压缩载荷 + CNG SHA-256 自校验，默认 D 盘零 C 盘占用）** |
+| **离线分发依赖** | 需捆绑百兆 Node/Chromium 或联网拉包 | **单文件 `< 2 MB` 静态 CRT 原生离线安装包（内置 Zstd 压缩载荷 + CNG SHA-256 自校验，默认 D 盘零 C 盘占用）** |
 
 ---
 
 ## 实机视界画廊
 
-> 以下全部画面均由净室编译版 `shuji-studio.exe` 与 `ShuJi-Setup-v1.0.1-win64.exe` 在本机 Direct3D 11 / Direct2D 硬件管线直出采集（`1440 × 900`）。软件内置 **简体中文 / English 实时热切换**（含独立原生 DirectWrite 英文字体栈，可在「设置 → 通用与视界布局」或左下角星籍浮窗中免重启切换；英文界面实拍图集详见 [English README](./README.md)）。
+> 以下全部画面均由净室编译版 `shuji-studio.exe` 与 `ShuJi-Setup-v1.1.0-win64.exe` 在本机 Direct3D 11 / Direct2D 硬件管线直出采集（`1440 × 900`）。软件内置 **简体中文 / English 实时热切换**（含独立原生 DirectWrite 英文字体栈，可在「设置 → 通用与视界布局」或左下角星籍浮窗中免重启切换；英文界面实拍图集详见 [English README](./README.md)）。
 
 ### 1. 司天主座 (Stage) & 双席并排实时 Diff 协同
 ![司天主座与双席分屏协同](./assets/screenshots/01_stage_main.png)
@@ -80,29 +86,29 @@
 | :---: | :---: |
 | ![司天仪枢台设置中心](./assets/screenshots/05_settings_observatory.png) | ![高危确认卡与终端流](./assets/screenshots/06_risk_approval_conpty.png) |
 
-### 3. 纯原生双语 Direct2D 离线安装向导 (`ShuJi-Setup-v1.0.1-win64.exe`)
+### 3. 纯原生双语 Direct2D 离线安装向导 (`ShuJi-Setup-v1.1.0-win64.exe`)
 ![Windows 原生离线安装向导](./assets/screenshots/07_native_offline_installer.png)
 
 ---
 
 ## Windows 原生离线安装包部署
 
-前往 **[GitHub Releases (`v1.0.1`)](https://github.com/Haixiaz/shuji/releases/tag/v1.0.1)** 下载预编译原生离线分发包（附带 `SHA256SUMS.txt`）：
+前往 **[GitHub Releases (`v1.1.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.1.0)** 下载预编译原生离线分发包（附带 `SHA256SUMS.txt`）：
 
 | 发行资产文件名 | 类型 | 适用场景 |
 | :--- | :--- | :--- |
-| **`ShuJi-Setup-v1.0.1-win64.exe`** | **纯原生双语图形化/静默离线安装包** | **推荐**。内置 Zstd Level-19 压缩载荷与 Windows CNG SHA-256 完整性自检，右上角支持 **`[EN / 中文]`** 即时切换并自动同步客户端初始语言。**默认优先部署至 `D:\ShuJi`（零 C 盘数据与缓存占用，仅在单 C 盘设备上自动回退至 `%LOCALAPPDATA%\Programs\ShuJi`）**，自动配置桌面/开始菜单快捷方式、系统「已安装应用」卸载项及本地 MCP 插件。 |
-| **`ShuJi-Portable-v1.0.1-win64.zip`** | **零写入注册表免安装便携包** | 解压即用（内置 `portable.flag`），所有 SQLite WAL 状态库、密钥与缓存 100% 锁定在解压目录内部，适合移动固态盘或沙盒环境。 |
+| **`ShuJi-Setup-v1.1.0-win64.exe`** | **纯原生双语图形化/静默离线安装包** | **推荐**。内置 Zstd Level-19 压缩载荷与 Windows CNG SHA-256 完整性自检，右上角支持 **`[EN / 中文]`** 即时切换并自动同步客户端初始语言。**默认优先部署至 `D:\ShuJi`（零 C 盘数据与缓存占用，仅在单 C 盘设备上自动回退至 `%LOCALAPPDATA%\Programs\ShuJi`）**，自动配置桌面/开始菜单快捷方式、系统「已安装应用」卸载项及本地 MCP 插件。 |
+| **`ShuJi-Portable-v1.1.0-win64.zip`** | **零写入注册表免安装便携包** | 解压即用（内置 `portable.flag`），所有 SQLite WAL 状态库、密钥与缓存 100% 锁定在解压目录内部，适合移动固态盘或沙盒环境。 |
 | **`SHA256SUMS.txt`** | **SHA-256 校验清单** | 用于离线核验安装包二进制完整性。 |
 
 ### 命令行静默离线部署与卸载（适合自动化脚本）
 
 ```powershell
 # 1. 静默离线安装至智能默认目录（存在 D 盘时默认安装至 D:\ShuJi；仅单 C 盘设备回退至 %LOCALAPPDATA%\Programs\ShuJi）
-.\ShuJi-Setup-v1.0.1-win64.exe --silent --lang zh
+.\ShuJi-Setup-v1.1.0-win64.exe --silent --lang zh
 
 # 2. 静默离线安装为自定义便携目录（不写注册表、不建快捷方式）
-.\ShuJi-Setup-v1.0.1-win64.exe --silent --portable --no-shortcuts --no-registry --lang zh --dir "D:\Tools\ShuJi"
+.\ShuJi-Setup-v1.1.0-win64.exe --silent --portable --no-shortcuts --no-registry --lang zh --dir "D:\Tools\ShuJi"
 
 # 3. 静默干净卸载（默认保留用户状态库；附加 --purge-data 可一并清除状态目录）
 & "D:\ShuJi\bin\shuji-uninstall.exe" --silent
@@ -178,8 +184,8 @@ shuji/
 │   ├── third_party/         # 内置 BSD 许可 Zstd 解压实现
 │   └── tide/                # shuji-tide 4px 屏幕底缘点击穿透伴侣
 ├── CMakeLists.txt           # CMake >= 3.24 构建定义（Release /O2 /MT /Brepro，零 /DEBUG 路径泄漏）
-├── LICENSE                  # ShuJi 非商用、同源强制开源、强制来源声明及禁 Anthropic 许可协议 v1.0
-├── NOTICE                   # 二次分发必须原样保留的上游来源与权利声明
+├── LICENSE                  # ShuJi Non-Commercial Share-Alike License v1.1
+├── NOTICE                   # 再分发时原样保留的版权与来源声明
 ├── README.md                # 英文主页面 (Primary Homepage)
 └── README.zh-CN.md          # 简体中文完整主页
 ```
@@ -202,14 +208,21 @@ node .\scripts\audit-cleanroom.mjs
 
 ---
 
-## 开源许可、禁入实体与强制来源声明
+## 许可与商业授权
 
-本项目受 **[ShuJi Non-Commercial Share-Alike & Restricted Entity License v1.0](./LICENSE)** 与 **[NOTICE](./NOTICE)** 严格保护：
+**源码公开 · 非商业使用免费 · 商业授权可申请**
 
-> [!CAUTION]
-> 1. **非商业使用限制（Non-Commercial Only）**：仅限个人学习、学术研究与非商业开源协作使用；未经著作权人（`Haixiaz`）书面授权，严禁任何商业销售、付费云服务或企业商业生产部署。
-> 2. **二次发行强制同源开源（Mandatory Share-Alike / Copyleft）**：任何修改版、衍生作品或二次上传分发包必须按本完全相同的许可证开放全部可编译源代码，严禁闭源套壳或更换为宽松协议。
-> 3. **强制显著声明上游来源（Mandatory Prominent Origin Attribution）**：任何衍生版本必须在仓库主页（`README`）首屏、软件「关于/版本信息」界面、安装程序界面及发行说明中显著标明：**`Derived from ShuJi by Haixiaz (https://github.com/Haixiaz/shuji)`**，并原样保留根目录 `LICENSE` 与 `NOTICE` 文件。
-> 4. **特定实体绝对禁入（Explicit Prohibition of Anthropic, PBC）**：**Anthropic, PBC** 及其一切关联公司、承包商、自动化爬虫、训练数据集管线与旗下所有 AI 模型/代理工具被明确排除在被许可人之外，严禁以任何形式访问、运行、复制、抓取、训练或使用本项目。
+枢机采用自定义的[非商业使用与同许可共享协议 v1.1](./LICENSE)，属于源码可用许可。
 
-Copyright © 2026 **Haixiaz** (`https://github.com/Haixiaz/shuji`). All Rights Reserved under License Terms.
+- **学习与自用**：可免费进行非商业使用、编译与修改。私人修改或私下协作无需公开源码。
+- **再分发**：仅限免费、非商业、同许可分发。随附原样的 [LICENSE](./LICENSE) 和 [NOTICE](./NOTICE)，如有修改，请另附变更说明。无需在多个界面重复署名。
+- **公开分发修改版**：从发布时起，在提供该版本期间，须按同一许可免费公开完整对应源码、构建脚本和说明。可随包提供，或在下载页或随附文档中显著链接到对应源码。
+- **商业用途**：用于收费接单、付费服务、销售或商业生产部署前，须取得 Haixiaz 的书面授权。即使不分发软件也适用。
+
+本许可不再排除特定实体。当前程序仍会在运行时拦截 Claude。
+
+[申请商业授权](https://github.com/Haixiaz/shuji/issues/new?title=%5BLicense%5D%20ShuJi%20commercial%20use) · 在公开 Issue 中简述使用场景、部署规模与是否分发。请勿填写密钥、客户资料或其他敏感信息。提交申请不代表获准。
+
+已发布的 [v1.0.1](https://github.com/Haixiaz/shuji/blob/v1.0.1/LICENSE) 仍适用该版本随附的许可。第三方组件遵循各自许可。
+
+Copyright © 2026 [Haixiaz](https://github.com/Haixiaz/shuji).

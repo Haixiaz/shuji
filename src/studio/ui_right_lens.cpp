@@ -350,10 +350,18 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
                 dc->FillEllipse(D2D1::Ellipse({ pad_l + 10.0f, y + 17.0f }, 3.0f, 3.0f), solid(dc, dot_c).Get());
 
                 std::string hdr = cs.label + " [" + cs.seat_id + "]";
-                gpu.draw_tracked_text(utf8_w(hdr), f.serif_small.Get(), D2D1::RectF(pad_l + 20, y + 7, pad_r - 74, y + 26),
+                gpu.draw_tracked_text(utf8_w(hdr), f.serif_small.Get(), D2D1::RectF(pad_l + 20, y + 7, pad_r - (cs.running ? 132.0f : 74.0f), y + 26),
                                       solid(dc, rgba(236, 246, 255, 0.94f)).Get(), 0.04f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
+                if (cs.running) {
+                    D2D1_RECT_F krc = D2D1::RectF(pad_r - 128.0f, y + 6.0f, pad_r - 76.0f, y + 25.0f);
+                    bool kh = pt_in_rect(st.cursor_x, st.cursor_y, krc);
+                    dc->FillRoundedRectangle(D2D1::RoundedRect(krc, 4.5f, 4.5f), solid(dc, kh ? rgba(242, 128, 118, 0.28f) : rgba(242, 128, 118, 0.14f)).Get());
+                    gpu.draw_tracked_text(L"■ 终止", f.mono_xs.Get(), D2D1::RectF(krc.left, krc.top + 3.0f, krc.right, krc.bottom),
+                                          solid(dc, rgba(252, 178, 166, 0.96f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_CENTER);
+                    add_hit(st, krc, HitKind::ConPtyKill, cs.stream_id);
+                }
                 std::string badge = cs.running ? "RUNNING" : ("EXIT " + std::to_string(cs.exit_code));
-                gpu.draw_tracked_text(utf8_w(badge), f.mono_xs.Get(), D2D1::RectF(pad_r - 76, y + 10, pad_r - 8, y + 24),
+                gpu.draw_tracked_text(utf8_w(badge), f.mono_xs.Get(), D2D1::RectF(pad_r - 74, y + 10, pad_r - 8, y + 24),
                                       solid(dc, dot_c).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_TRAILING);
                 gpu.draw_tracked_text(utf8_w(cs.cmdline), f.mono_xs.Get(), D2D1::RectF(pad_l + 10, y + 26, pad_r - 8, y + 41),
                                       solid(dc, rgba(132, 170, 206, 0.64f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);

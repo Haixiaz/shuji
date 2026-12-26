@@ -1,4 +1,4 @@
-// ShuJi v1.0.0 Star-Arc Ultra Bottom-Left Account Horizon Dock & Floating 3-Vendor Account Switcher
+// ShuJi v1.1.0 Star-Arc Ultra Bottom-Left Account Horizon Dock & Floating 3-Vendor Account Switcher
 // Pure Direct2D 1.3 Optical Smoked Glass + Bespoke Geometric Vector Icons + Per-Account Real Avatars.
 // Strictly supports AGY / Codex / DSH ONLY — ZERO plastic pills, ZERO cartoon emojis, ZERO duplicated avatars.
 #include "ui_chrome.hpp"
@@ -175,6 +175,8 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
     const auto& f = gpu.fonts();
     const float a = st.ov.account_popover_anim;
 
+    // Dark optical backdrop scrim so background prose never bleeds through the popover!
+    dc->FillRectangle(D2D1::RectF(0.0f, 0.0f, W, H), solid(dc, rgba(4, 7, 12, 0.58f * a)).Get());
     if (st.ov.account_popover_open) {
         add_hit(st, D2D1::RectF(0.0f, 0.0f, W, H), HitKind::AccountPopoverBackdrop);
     }
@@ -304,7 +306,10 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
             add_hit(st, xrc, HitKind::AccountRemoveSlot, ac->id);
         }
 
-        gpu.draw_tracked_text(utf8_w(ac->email), f.mono_xs.Get(),
+        std::string sub_em = (ac->readonly_host_managed || ac->platform == "AGY")
+            ? (ac->email + "  ·  宿主当前登录（只读跟随）")
+            : ac->email;
+        gpu.draw_tracked_text(utf8_w(sub_em), f.mono_xs.Get(),
                               D2D1::RectF(tx, crc.top + 27.0f, crc.right - 12.0f, crc.top + 43.0f),
                               solid(dc, rgba(142, 178, 212, 0.68f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
 
@@ -339,7 +344,11 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
                               solid(dc, ac->pacing_7d_fast ? rgba(246, 208, 152, 0.94f) : rgba(196, 224, 248, 0.86f)).Get(),
                               0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
 
-        add_hit(st, crc, HitKind::AccountSwitchCard, ac->id + "|" + ac->platform);
+        if (ac->readonly_host_managed || ac->platform == "AGY") {
+            add_hit(st, crc, HitKind::AccountFocusAgyHost, ac->id);
+        } else {
+            add_hit(st, crc, HitKind::AccountSwitchCard, ac->id + "|" + ac->platform);
+        }
         cy += row_h;
     }
     st.ov.account_popover_max_scroll = std::max(0.0f, static_cast<float>(shown.size()) * row_h - cards_vis_h);
@@ -353,12 +362,12 @@ void StudioChrome::render_account_switcher_popover(GpuRenderer& gpu, StudioState
     const bool is_en = (st.ov.ui_language == "en-US");
     struct MenuRow { UiIcon icon; const wchar_t* label; const wchar_t* right_tag; HitKind hk; std::string sarg; int arg; bool warm; };
     MenuRow rows[6] = {
-        { UiIcon::Refresh,     L"刷新当前三端配额与余额", L"LIVE",     HitKind::AccountRefreshNow,  "", 0, false },
-        { UiIcon::Plus,        L"登记 / 快照本地账号",    L"三端星籍", HitKind::AccountSnapshotAdd, "", 0, false },
-        { UiIcon::TideHorizon, L"底部 4px 星弧灵汐光丝",  st.ov.tide_companion_enabled ? L"已开启" : L"已关闭", HitKind::AccountToggleTide, "", 0, false },
-        { UiIcon::Spark,       L"界面语言 · Language",    is_en ? L"English → 中文" : L"简体中文 → EN", HitKind::SettingsSetSegment, is_en ? "ui_language|zh-CN" : "ui_language|en-US", 0, false },
-        { UiIcon::Accounts,    L"三端账号与额度总账",     L"",         HitKind::OpenSettingsModal,  "", 0, false },
-        { UiIcon::Gear,        L"司天仪枢台 · 全局设置",  L"Ctrl + ,", HitKind::OpenSettingsModal,  "", 2, true  }
+        { UiIcon::Refresh,     L"刷新当前三端配额与余额",     L"LIVE",     HitKind::AccountRefreshNow,   "", 0, false },
+        { UiIcon::Accounts,    L"聚焦 Antigravity 宿主窗口切号", L"只读跟随", HitKind::AccountFocusAgyHost, "", 0, false },
+        { UiIcon::Plus,        L"登记 / 快照 Codex·DeepSeek", L"真实切号", HitKind::AccountSnapshotAdd,  "", 0, false },
+        { UiIcon::TideHorizon, L"底部 4px 星弧灵汐光丝",      st.ov.tide_companion_enabled ? L"已开启" : L"已关闭", HitKind::AccountToggleTide, "", 0, false },
+        { UiIcon::Spark,       L"界面语言 · Language",        is_en ? L"English → 中文" : L"简体中文 → EN", HitKind::SettingsSetSegment, is_en ? "ui_language|zh-CN" : "ui_language|en-US", 0, false },
+        { UiIcon::Gear,        L"司天仪枢台 · 全局设置",      L"Ctrl + ,", HitKind::OpenSettingsModal,   "", 2, true  }
     };
     for (const auto& r : rows) {
         D2D1_RECT_F rrc = D2D1::RectF(pop.left + 12.0f, y, pop.right - 12.0f, y + 33.0f);

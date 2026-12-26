@@ -1,4 +1,4 @@
-// ShuJi v1.0.0 Flagship Settings Pages 0..2 (Accounts/Quota, Director Profile & Viewport Layout)
+// ShuJi v1.1.0 Flagship Settings Pages 0..2 (Accounts/Quota, Director Profile & Viewport Layout)
 // Unified Smoked-Crystal Ledger Slabs + Indented Zero-End Feathered Hairlines + Haute-Horlogerie Jewel Controls.
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
@@ -233,24 +233,33 @@ void StudioChrome::render_settings_page_content(
                                       solid(dc, ac.pacing_7d_fast ? rgba(246, 208, 152, 0.92f) : rgba(146, 184, 218, 0.76f)).Get(),
                                       0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
 
-                D2D1_RECT_F act_btn = D2D1::RectF(arc.right - 104.0f, arc.top + 20.0f, arc.right - 18.0f, arc.bottom - 20.0f);
+                D2D1_RECT_F act_btn = D2D1::RectF(arc.right - 134.0f, arc.top + 20.0f, arc.right - 18.0f, arc.bottom - 20.0f);
                 bool ah = pt_in_rect(st.cursor_x, st.cursor_y, act_btn);
+                bool is_ro_agy = (ac.readonly_host_managed || ac.platform == "AGY");
                 dc->FillRoundedRectangle(D2D1::RoundedRect(act_btn, 6.5f, 6.5f),
-                                         solid(dc, ac.active ? rgba(92, 224, 186, 0.09f) : rgba(126, 200, 255, ah ? 0.16f : 0.08f)).Get());
+                                         solid(dc, is_ro_agy ? rgba(132, 198, 255, ah ? 0.16f : 0.08f)
+                                                             : (ac.active ? rgba(92, 224, 186, 0.09f) : rgba(126, 200, 255, ah ? 0.16f : 0.08f))).Get());
                 dc->DrawRoundedRectangle(D2D1::RoundedRect(act_btn, 6.5f, 6.5f),
-                                         solid(dc, ac.active ? rgba(132, 236, 204, 0.30f) : rgba(168, 220, 255, 0.24f)).Get(), 0.68f);
-                if (ac.active) {
-                    uivec::draw_icon(dc, fac, UiIcon::Check, act_btn.left + 16.5f, (act_btn.top + act_btn.bottom) * 0.5f,
+                                         solid(dc, is_ro_agy ? rgba(168, 220, 255, 0.28f)
+                                                             : (ac.active ? rgba(132, 236, 204, 0.30f) : rgba(168, 220, 255, 0.24f))).Get(), 0.68f);
+                if (is_ro_agy) {
+                    gpu.draw_tracked_text(L"宿主只读 · 聚焦切号", f.serif_micro.Get(),
+                                          D2D1::RectF(act_btn.left, act_btn.top + 5.5f, act_btn.right, act_btn.bottom),
+                                          solid(dc, rgba(196, 230, 255, 0.94f)).Get(), 0.01f, DWRITE_TEXT_ALIGNMENT_CENTER);
+                    add_hit(st, act_btn, HitKind::AccountFocusAgyHost, ac.id);
+                } else if (ac.active) {
+                    uivec::draw_icon(dc, fac, UiIcon::Check, act_btn.left + 26.0f, (act_btn.top + act_btn.bottom) * 0.5f,
                                      10.2f, rgba(142, 238, 208, 0.94f), 1.25f);
                     gpu.draw_tracked_text(L"当前在用", f.serif_micro.Get(),
-                                          D2D1::RectF(act_btn.left + 27.5f, act_btn.top + 5.5f, act_btn.right - 5.0f, act_btn.bottom),
+                                          D2D1::RectF(act_btn.left + 38.0f, act_btn.top + 5.5f, act_btn.right - 5.0f, act_btn.bottom),
                                           solid(dc, rgba(152, 240, 212, 0.94f)).Get(), 0.02f);
+                    add_hit(st, act_btn, HitKind::AccountSwitchCard, ac.id + "|" + ac.platform);
                 } else {
-                    gpu.draw_tracked_text(L"切换启用", f.serif_micro.Get(),
+                    gpu.draw_tracked_text(L"真实切换", f.serif_micro.Get(),
                                           D2D1::RectF(act_btn.left, act_btn.top + 5.5f, act_btn.right, act_btn.bottom),
                                           solid(dc, rgba(224, 240, 255)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_CENTER);
+                    add_hit(st, act_btn, HitKind::AccountSwitchCard, ac.id + "|" + ac.platform);
                 }
-                add_hit(st, act_btn, HitKind::AccountSwitchCard, ac.id + "|" + ac.platform);
                 y += row_h;
                 if (idx + 1 < st.ov.accounts.size()) row_divider(y);
             }
@@ -268,8 +277,9 @@ void StudioChrome::render_settings_page_content(
 
             if (st.ov.add_account_form_open) {
                 settings_ui::draw_slab(dc, x0, y, x1, y + 88.0f);
-                const wchar_t* plats[3] = { L"Antigravity", L"Codex", L"DeepSeek" };
-                for (int pi = 0; pi < 3; ++pi) {
+                // Plan A : Only Codex & DeepSeek support real local credential snapshots; Antigravity is host-managed read-only!
+                const wchar_t* plats[2] = { L"Codex", L"DeepSeek" };
+                for (int pi = 0; pi < 2; ++pi) {
                     D2D1_RECT_F pr = D2D1::RectF(x0 + 16.0f + pi * 102.0f, y + 10.0f, x0 + 112.0f + pi * 102.0f, y + 32.0f);
                     bool pa = (st.ov.add_account_plat_idx == pi);
                     dc->FillRoundedRectangle(D2D1::RoundedRect(pr, 5.5f, 5.5f), solid(dc, pa ? rgba(118, 200, 255, 0.18f) : rgba(132, 188, 236, 0.06f)).Get());
@@ -278,6 +288,9 @@ void StudioChrome::render_settings_page_content(
                                           solid(dc, pa ? rgba(250, 253, 255) : rgba(154, 190, 224)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_CENTER);
                     add_hit(st, pr, HitKind::SettingsAddAccountPlatform, "", pi);
                 }
+                gpu.draw_tracked_text(L"Antigravity 由宿主只读托管，仅支持快照 Codex / DeepSeek", f.mono_xs.Get(),
+                                      D2D1::RectF(x0 + 226.0f, y + 14.0f, x1 - 16.0f, y + 32.0f),
+                                      solid(dc, rgba(146, 182, 216, 0.62f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_TRAILING, false, true);
                 const wchar_t* phs[3] = { L"备注名 (如 主力号)", L"邮箱或 DeepSeek 配置目录", L"套餐 (Ultra/Pro/Plus)" };
                 std::wstring* vals[3] = { &st.ov.add_acc_name, &st.ov.add_acc_email, &st.ov.add_acc_tier };
                 StudioState::FocusTarget fts[3] = {

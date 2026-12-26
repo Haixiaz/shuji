@@ -22,7 +22,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-release.ps1
 This single script performs:
 1. **Stage 1 CMake Release Build (`/O2 /MT /Brepro`)**: Compiles `shujid.exe`, `shuji-studio.exe`, `shuji-tide.exe`, and `shuji-uninstall.exe` with static CRT (zero `vcruntime140.dll` dependency on target PCs and zero `/DEBUG` PDB path leakage).
 2. **Zstd Offline Payload Archiving**: Runs `node installer/pack_payload.mjs` to pack binaries, icons, plugin templates, `LICENSE`, `NOTICE`, and `README.md` into `build/generated/payload_embedded.hpp` with an embedded SHA-256 digest.
-3. **Stage 2 Native Offline Installer Build**: Compiles `dist/ShuJi-Setup-v1.0.0-win64.exe` and creates `dist/ShuJi-Portable-v1.0.0-win64.zip` + `dist/SHA256SUMS.txt`.
+3. **Stage 2 Native Offline Installer Build**: Compiles `dist/ShuJi-Setup-v1.1.0-win64.exe` and creates `dist/ShuJi-Portable-v1.1.0-win64.zip` + `dist/SHA256SUMS.txt`.
 
 ## Running the Cleanroom Source & PE Binary Auditor
 

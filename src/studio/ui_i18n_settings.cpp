@@ -30,6 +30,9 @@ const wchar_t* lookup_exact_settings(const std::wstring& s) {
           L"Registered Local Accounts (Hard-Isolated: Antigravity / Codex / DeepSeek Only)" },
         { L"当前在用", L"Active" },
         { L"切换启用", L"Switch" },
+        { L"真实切换", L"Real Switch" },
+        { L"宿主只读 · 聚焦切号", L"Host Read-Only" },
+        { L"Antigravity 由宿主只读托管，仅支持快照 Codex / DeepSeek", L"Antigravity is host-managed read-only; snapshot Codex / DeepSeek only" },
         { L"收起账号登记栏", L"Hide Account Form" },
         { L"登记本地备用账号", L"Add Local Account" },
         { L"刷新三端实时配额", L"Refresh Live Quotas" },
@@ -165,7 +168,7 @@ const wchar_t* lookup_exact_settings(const std::wstring& s) {
         { L"AES-256-GCM + AAD 硬件加密  ·  256 滑窗防重放  ·  hub_ask 拍板卡实时直推手机端", L"Windows CNG AES-256-GCM + AAD · 256-Window Anti-Replay · Live hub_ask Push" },
         { L"E2EE 环回自检", L"E2EE Selftest" },
         { L"版本信息与纯原生底座规格", L"Version & Pure Native Specification" },
-        { L"枢机 · 星弧海澜   ShuJi Native Workstation v1.0.1  ·  github.com/Haixiaz/shuji", L"ShuJi · Star-Arc Hailan   Native Workstation v1.0.1  ·  github.com/Haixiaz/shuji" },
+        { L"枢机 · 星弧海澜   ShuJi Native Workstation v1.1.0  ·  github.com/Haixiaz/shuji", L"ShuJi · Star-Arc Hailan   Native Workstation v1.1.0  ·  github.com/Haixiaz/shuji" },
         { L"100% Pure Compiled Windows C++20  ·  D3D11 / HLSL SM5.0 / Direct2D 1.3 / DirectWrite 3 / SQLite WAL  ·  0 WebView  ·  0 C盘缓存",
           L"100% Pure Compiled Windows C++20  ·  D3D11 / HLSL SM5.0 / Direct2D 1.3 / DirectWrite 3 / SQLite WAL  ·  0 WebView  ·  0 C-Drive Cache" }
     };
@@ -263,6 +266,9 @@ std::wstring translate_en(const std::wstring& src) {
         { L"正交视觉概念设定与 WIC 像素体检", L"Orthographic Concept & WIC Pixel Audit" },
         { L"高模水密拓扑精修与 KTX2 纹理烘焙", L"Watertight Mesh Polish & KTX2 Baking" },
         { L"24fps 分镜时间轴合成与 -14 LUFS 校音", L"24fps Storyboard Cut & -14 LUFS Audio" },
+        { L"  ·  宿主当前登录（只读跟随）", L"  ·  Host Login (Read-Only)" },
+        { L"宿主当前登录（只读跟随）", L"Host Login (Read-Only)" },
+        { L"枢机 v1.1.0 原生微内核与跨端底座维护", L"ShuJi v1.1.0 Native Microkernel & Toolchain" },
         { L"枢机原生微内核与 MCP 工具链维护", L"ShuJi Native Microkernel & MCP Toolchain" },
         { L"旗舰重脑锁 · 独占 hub_plan/adopt", L"Flagship Lock · hub_plan / hub_adopt" },
         { L"高精拓扑精修 · Blender 无头门禁", L"Topology Polish · Blender Gate" },

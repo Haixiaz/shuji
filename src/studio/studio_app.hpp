@@ -1,5 +1,5 @@
 #pragma once
-// StudioApp Core Host Context, Daemon/Tide Watchdog & Inline IME Helpers for shuji-studio.exe v1.0.0
+// StudioApp Core Host Context, Daemon/Tide Watchdog & Inline IME Helpers for shuji-studio.exe v1.1.0
 #include <windows.h>
 #include <windowsx.h>
 #include <dwmapi.h>
@@ -72,6 +72,8 @@ struct StudioApp {
     bool has_pending_snap = false;
     Json pending_convs;
     bool has_pending_convs = false;
+    std::atomic<int64_t> last_snap_revision{ 0 };
+    std::atomic<bool> window_hidden_or_min{ false };
     std::atomic<bool> stop_poller{ false };
     std::thread poller_thread;
 };
@@ -129,7 +131,7 @@ inline void save_studio_prefs(const StudioState& st) {
     Json cws = Json::array();
     for (const auto& id : st.ov.collapsed_ws_ids) cws.push_back(id);
     j["collapsed_ws_ids"] = std::move(cws);
-    j["version"] = "1.0.1";
+    j["version"] = "1.1.0";
     write_text_file(studio_prefs_path(), j.dump());
 }
 
@@ -209,6 +211,12 @@ inline void ensure_tide_running() {
                        bin_dir.c_str(), &si, &pi)) {
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
+    }
+}
+
+inline void stop_tide_running() {
+    if (HWND hw = FindWindowW(kTideWindowClass, nullptr)) {
+        PostMessageW(hw, WM_CLOSE, 0, 0);
     }
 }
 

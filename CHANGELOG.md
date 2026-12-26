@@ -2,6 +2,33 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.1.0] - 2026-12-26
+
+### License v1.1 & Repository Positioning Update
+- **Adopted ShuJi Non-Commercial Share-Alike License v1.1 (`LICENSE`, `NOTICE`, `README.md`, `README.zh-CN.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `installer/setup_main.cpp`, `res/shuji.rc`)**:
+  - Unified positioning: *Source Available · Free for Non-Commercial Use · Commercial Licensing Available* (`源码公开 · 非商业使用免费 · 商业授权可申请`).
+  - Clarified that private non-commercial modifications and private collaboration do not trigger source-publication obligations (source publication applies only to publicly distributed modified versions).
+  - Removed repeated UI/installer credit requirements (standard unchanged `LICENSE` + `NOTICE` retention only).
+  - Removed the vendor-specific exclusion clause from the license while keeping existing runtime isolation intact.
+  - Moved the full license terms summary to the bottom of both READMEs and added a pre-filled GitHub Issues entry point for commercial licensing inquiries.
+
+### Microkernel Performance, Slim Snapshot & Idle CPU Reduction
+- **Incremental Transcript Watermarks (`lb_session_agy_codex.cpp`, `lb_session_dsh.cpp`)**: Tracks `(mtime_ns, file_size, parsed_offset)` per session so unchanged transcripts read 0 bytes and perform 0 JSON parses on fast-loop ticks.
+- **Git Metadata Stamp Cache (`lb_git_diff.cpp`)**: Stamps `.git/index`, `HEAD`, `packed-refs`, and `refs/heads` with a 60-second TTL cache, eliminating background `git.exe` storms during idle monitoring.
+- **Slim Default Snapshot (`<= 120 KB`) & `since_revision` Short-Circuit (`shujid_mobile_media.cpp`, `shujid_sync.cpp`)**: Keeps default `get_snapshot` payloads strictly under `120 KB` with on-demand `get_seat_diff`, `list_visual_deliverables`, and `get_thread_history` RPCs, plus `< 512 B` `{ unchanged: true }` delta responses when `since_revision` matches.
+- **True Elapsed-Window Burn-Rate & Automatic Quota Cycle Recovery (`lb_telemetry.cpp`, `shujid_sync.cpp`)**: Computes real elapsed-time burn rates from reset timestamps and cleanly separates manual `set_engine_off` locks from automatic quota-exhaustion circuit breakers so engines automatically re-enable once a new quota cycle restores remaining capacity.
+
+### Honest Tiered Local Account Switching
+- **Atomic Credential Swapping for Codex & DeepSeek (`local_accounts.cpp`, `local_accounts_switch.cpp`)**: Preserves immutable `codex_builtin_live_auth.json` and `dsh_builtin_live_credentials.yaml` baselines for true bidirectional atomic swapping (with post-write SHA-256 verification and live DeepSeek `/user/balance` refresh).
+- **Honest Host-Managed Read-Only Mode for Antigravity**: Removes synthetic override flags and clearly labels Antigravity slots as `Host Login (Read-Only)` with a one-click **Focus Antigravity Host** action.
+
+### Desktop Workstation, DirectWrite Editing, Queueing & Unified `:18792` Gateway
+- **Idle GPU Downclocking & Zero-GPU Tray Hibernation (`studio_main.cpp`)**: Drops visible idle rendering after `2.5 s` without input to `~13.5 FPS`, releases `timeBeginPeriod(1)` immediately when idle or minimized, and reduces tray background polling to a `15 s` lightweight `since_revision` heartbeat.
+- **Clean `shuji-tide.exe` Lifecycle Reclamation**: Disabling `tide_companion_enabled` now stops any running `shuji-tide.exe` instance cleanly and prevents cold-start race launches before the first kernel snapshot arrives.
+- **Full DirectWrite Text Editing (`ui_text_edit.hpp`)**: Adds full caret navigation, `Shift` selection, `Ctrl+A/C/X/V` clipboard operations, and `Shift+Enter` multiline composition across composer and settings inputs.
+- **SQLite Busy-Seat Queueing & Interactive ConPTY Control (`db_messages.cpp`, `conpty_runner.hpp`, `ui_right_lens.cpp`)**: Persists follow-up prompts to `queued_messages` when `queue_mode=queue` and auto-dispatches once the target seat finishes; assigns unique `stream_id` handles with `■ Stop` (`kill_conpty_session`) controls in the ConPTY panel.
+- **Unified `:18792` Encrypted LAN RPCs (`shujid_mobile_rpc.cpp`, `shujid_mobile_media.cpp`, `board_lock.hpp`)**: Adds WIC JPEG thumbnail & chunked HD media streaming, cross-process `board.json.lock` mutex protection on visual reviews and board mutations, and 4-room group chat (`director_room` / `maint_room` / `art_2d` / `model_3d`) with base64 image attachment persistence.
+
 ## [1.0.1] - 2026-12-23
 
 ### Native Bilingual UI Localization & DirectWrite English Typography

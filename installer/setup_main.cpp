@@ -1,5 +1,5 @@
-// Pure Windows Native C++20 + Direct2D 1.1 + DirectWrite Bilingual Offline Installer for ShuJi v1.0.1
-// CLI: ShuJi-Setup-v1.0.1-win64.exe [--silent] [--lang en|zh] [--dir <path>] [--portable] [--no-shortcuts] [--no-registry] [--register-plugin] [--capture-ui <png>]
+// Pure Windows Native C++20 + Direct2D 1.1 + DirectWrite Bilingual Offline Installer for ShuJi v1.1.0
+// CLI: ShuJi-Setup-v1.1.0-win64.exe [--silent] [--lang en|zh] [--dir <path>] [--portable] [--no-shortcuts] [--no-registry] [--register-plugin] [--capture-ui <png>]
 #include "setup_core.hpp"
 #include <windowsx.h>
 #include <d2d1.h>
@@ -74,7 +74,7 @@ struct SetupUi {
         t->SetTransform(D2D1::Matrix3x2F::Identity());
         t->FillEllipse(D2D1::Ellipse(cx, 3.6f, 3.6f), mk(col(248, 252, 255)).Get());
 
-        const wchar_t* ttl = english ? L"ShuJi · Star-Arc Hailan  v1.0.1" : L"枢机 · 星弧海澜   ShuJi Native v1.0.1";
+        const wchar_t* ttl = english ? L"ShuJi · Star-Arc Hailan  v1.1.0" : L"枢机 · 星弧海澜   ShuJi Native v1.1.0";
         t->DrawTextW(ttl, static_cast<UINT32>(wcslen(ttl)), f_title.Get(), D2D1::RectF(86, 23, W - 128, 54), mk(col(244, 250, 255)).Get());
 
         // Top-Right Language Switcher Pill ([EN / 中文])
@@ -85,8 +85,8 @@ struct SetupUi {
         t->DrawTextW(lang_lbl, static_cast<UINT32>(wcslen(lang_lbl)), f_btn.Get(), lang_rc, mk(col(236, 246, 255)).Get());
 
         const wchar_t* sub = english
-            ? L"Pure Windows C++20 Multi-Agent Microkernel · Offline Installer  |  Origin: github.com/Haixiaz/shuji"
-            : L"100% 纯 Windows C++20 原生智能体协同微内核 · 离线安装向导  |  Origin: github.com/Haixiaz/shuji";
+            ? L"Pure Windows C++20 Multi-Agent Microkernel · Offline Installer  |  github.com/Haixiaz/shuji"
+            : L"100% 纯 Windows C++20 原生智能体协同微内核 · 离线安装向导  |  github.com/Haixiaz/shuji";
         t->DrawTextW(sub, static_cast<UINT32>(wcslen(sub)), f_sub.Get(), D2D1::RectF(86, 54, W - 32, 76), mk(col(142, 184, 220)).Get());
         t->DrawLine({ 32.0f, 88.0f }, { W - 32.0f, 88.0f }, mk(col(148, 204, 248, 0.18f)).Get(), 1.0f);
 
@@ -113,8 +113,8 @@ struct SetupUi {
         struct ChkRow { bool val; const wchar_t* en_t; const wchar_t* zh_t; };
         ChkRow rows[4] = {
             { opt.agree_license,
-              L"Accept ShuJi Non-Commercial Share-Alike License (No Commercial / No Anthropic / Credit Haixiaz/shuji)",
-              L"同意《ShuJi 非商用同源共享协议》（禁商用 / 禁 Anthropic / 二次发行须声明源自 Haixiaz/shuji）" },
+              L"Accept ShuJi License v1.1 (commercial use requires written permission)",
+              L"同意《枢机非商业使用与同许可共享协议 v1.1》（商用须书面授权）" },
             { opt.create_shortcuts,
               L"Create Desktop & Start Menu shortcuts and register Windows Installed Apps uninstaller",
               L"创建桌面与开始菜单「枢机 · 星弧海澜」快捷方式及系统应用卸载项" },
@@ -240,8 +240,8 @@ LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ui->english = !ui->english;
             ui->rebuild_fonts();
             if (ui->stage == 0) ui->reset_default_status();
-            SetWindowTextW(hwnd, ui->english ? L"Install ShuJi Native Workstation v1.0.1 (Offline Setup)"
-                                             : L"安装 枢机 · 星弧海澜 (ShuJi v1.0.1 Offline Setup)");
+            SetWindowTextW(hwnd, ui->english ? L"Install ShuJi Native Workstation v1.1.0 (Offline Setup)"
+                                             : L"安装 枢机 · 星弧海澜 (ShuJi v1.1.0 Offline Setup)");
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
         }
@@ -259,7 +259,7 @@ LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             if (x >= W - 124 && x <= W - 32 && y >= 126 && y <= 160) {
                 BROWSEINFOW bi{}; bi.hwndOwner = hwnd;
-                bi.lpszTitle = ui->english ? L"Select ShuJi v1.0.1 Install Directory" : L"选择 枢机 (ShuJi v1.0.1) 安装目录";
+                bi.lpszTitle = ui->english ? L"Select ShuJi v1.1.0 Install Directory" : L"选择 枢机 (ShuJi v1.1.0) 安装目录";
                 bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
                 PIDLIST_ABSOLUTE pidl = SHBrowseForFolderW(&bi);
                 if (pidl) {
@@ -292,7 +292,7 @@ LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         auto data_dir = resolve_target_data_dir(ui->opt);
                         const std::string lc = ui->english ? "en-US" : "zh-CN";
                         write_text_file(data_dir / L"state\\studio_prefs.json",
-                                        "{\"ui_language\":\"" + lc + "\",\"version\":\"1.0.1\"}\n");
+                                        "{\"ui_language\":\"" + lc + "\",\"version\":\"1.1.0\"}\n");
                         auto ks_path = data_dir / L"state\\kernel_settings.json";
                         if (!std::filesystem::exists(ks_path)) {
                             write_text_file(ks_path, "{\"ui_language\":\"" + lc + "\"}\n");
@@ -356,7 +356,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
             auto data_dir = resolve_target_data_dir(opt);
             const std::string lc = lang_en ? "en-US" : "zh-CN";
             write_text_file(data_dir / L"state\\studio_prefs.json",
-                            "{\"ui_language\":\"" + lc + "\",\"version\":\"1.0.1\"}\n");
+                            "{\"ui_language\":\"" + lc + "\",\"version\":\"1.1.0\"}\n");
             auto ks_path = data_dir / L"state\\kernel_settings.json";
             if (!std::filesystem::exists(ks_path)) {
                 write_text_file(ks_path, "{\"ui_language\":\"" + lc + "\"}\n");
@@ -384,8 +384,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
     int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
     int ww = wr.right - wr.left, wh = wr.bottom - wr.top;
     ui.hwnd = CreateWindowExW(0, wc.lpszClassName,
-                              lang_en ? L"Install ShuJi Native Workstation v1.0.1 (Offline Setup)"
-                                      : L"安装 枢机 · 星弧海澜 (ShuJi v1.0.1 Offline Setup)",
+                              lang_en ? L"Install ShuJi Native Workstation v1.1.0 (Offline Setup)"
+                                      : L"安装 枢机 · 星弧海澜 (ShuJi v1.1.0 Offline Setup)",
                               style, (sw - ww) / 2, (sh - wh) / 2, ww, wh, nullptr, nullptr, hInst, &ui);
     ShowWindow(ui.hwnd, nShow);
     UpdateWindow(ui.hwnd);

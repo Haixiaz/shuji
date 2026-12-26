@@ -34,8 +34,10 @@ std::wstring resolve_ffmpeg_exe() {
 }
 
 std::wstring resolve_blender_exe() {
+    std::string env_ov = get_env_utf8(L"SHUJI_BLENDER_EXE");
+    if (!env_ov.empty() && std::filesystem::exists(utf8_to_wide(env_ov))) return utf8_to_wide(env_ov);
     const wchar_t* cands[] = {
-                L"C:\\Program Files\\Blender Foundation\\Blender 4.3\\blender.exe",
+        L"C:\\Program Files\\Blender Foundation\\Blender 4.3\\blender.exe",
         L"C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe"
     };
     for (const wchar_t* c : cands) {
@@ -111,17 +113,21 @@ Json Gatekeeper::verify_2d_ortho_image(
     }
     double avg_delta = samples ? (sum_delta / samples) : 255.0;
 
-    // 2. Scan corner & outer 24px margin bands for high-contrast glyph/watermark edges
+    // 2. Scan outer margin bands, all 4 corner ROI boxes & center cross-band for high-contrast watermark glyph strokes 
     int margin_glyph_spikes = 0;
     int margin_samples = 0;
-    UINT band = std::min<UINT>({ 24u, w / 16u, h / 16u });
+    int corner_glyph_spikes = 0;
+    int corner_samples = 0;
+    auto sample_lum = [&](UINT x, UINT y) -> int {
+        size_t i = (static_cast<size_t>(y) * w + x) * 4;
+        return (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+    };
+    UINT band = std::min<UINT>({ 28u, w / 12u, h / 12u });
     if (band >= 6 && w >= 64 && h >= 64) {
         auto check_band_row = [&](UINT y) {
             for (UINT x = 6; x + 7 < w; x += 2) {
-                size_t i0 = (static_cast<size_t>(y) * w + x) * 4;
-                size_t i1 = (static_cast<size_t>(y) * w + x + 1) * 4;
-                int lum0 = (px[i0] * 77 + px[i0 + 1] * 150 + px[i0 + 2] * 29) >> 8;
-                int lum1 = (px[i1] * 77 + px[i1 + 1] * 150 + px[i1 + 2] * 29) >> 8;
+                int lum0 = sample_lum(x, y);
+                int lum1 = sample_lum(x + 1, y);
                 if (std::abs(lum0 - lum1) > 75 && (lum0 > 180 || lum1 > 180)) ++margin_glyph_spikes;
                 ++margin_samples;
             }
@@ -130,14 +136,32 @@ Json Gatekeeper::verify_2d_ortho_image(
             check_band_row(y);
             check_band_row(h - 1 - y);
         }
+        // Scan 4 corner watermark boxes (14% W x 10% H, inset 4px)
+        UINT cw = std::max<UINT>(24u, w * 14u / 100u);
+        UINT ch = std::max<UINT>(20u, h * 10u / 100u);
+        const UINT cx0[4] = { 4u, w > cw + 4u ? w - cw - 4u : 4u, 4u, w > cw + 4u ? w - cw - 4u : 4u };
+        const UINT cy0[4] = { 4u, 4u, h > ch + 4u ? h - ch - 4u : 4u, h > ch + 4u ? h - ch - 4u : 4u };
+        for (int c = 0; c < 4; ++c) {
+            for (UINT y = cy0[c]; y + 1 < cy0[c] + ch && y + 1 < h; y += 2) {
+                for (UINT x = cx0[c]; x + 1 < cx0[c] + cw && x + 1 < w; x += 2) {
+                    int l0 = sample_lum(x, y), lx = sample_lum(x + 1, y), ly = sample_lum(x, y + 1);
+                    if ((std::abs(l0 - lx) > 72 || std::abs(l0 - ly) > 72) && (l0 > 185 || lx > 185 || ly > 185)) {
+                        ++corner_glyph_spikes;
+                    }
+                    ++corner_samples;
+                }
+            }
+        }
     }
     double spike_ratio = margin_samples > 0 ? (static_cast<double>(margin_glyph_spikes) / margin_samples) : 0.0;
-    bool watermark_clean = (spike_ratio < 0.015);
+    double corner_ratio = corner_samples > 0 ? (static_cast<double>(corner_glyph_spikes) / corner_samples) : 0.0;
+    bool watermark_clean = (spike_ratio < 0.015 && corner_ratio < 0.025);
 
     out["bg_target"] = "#2A2C30";
     out["border_avg_rgb_delta"] = avg_delta;
     out["border_max_rgb_delta"] = max_delta;
     out["margin_glyph_spike_ratio"] = spike_ratio;
+    out["corner_glyph_spike_ratio"] = corner_ratio;
     out["watermark_clean"] = watermark_clean;
     out["ocr_clean_receipt"] = ocr_clean_receipt;
     out["sha256"] = sha256_file_hex(img_path);

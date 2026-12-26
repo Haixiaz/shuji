@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 cmake_policy(SET CMP0091 NEW)
-project(ShuJiNative VERSION 1.0.1 LANGUAGES C CXX)
+project(ShuJiNative VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,7 +38,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/res/shuji.ico")
 endif()
 
 # ---------------------------------------------------------------------------
-# 1. shujid.exe v1.0.0 — Headless Native Microkernel + 5-Tool MCP + E2EE :18792 + ConPTY
+# 1. shujid.exe v1.1.0 — Headless Native Microkernel + 5-Tool MCP + E2EE :18792 + ConPTY
 # ---------------------------------------------------------------------------
 add_executable(shujid
     src/third_party/zstddeclib.c
@@ -55,13 +55,17 @@ add_executable(shujid
     src/kernel/lb_session_agy_codex.cpp
     src/kernel/lb_session_dsh.cpp
     src/kernel/lb_board_git_media.cpp
+    src/kernel/lb_git_diff.cpp
     src/kernel/lb_plugins.cpp
     src/kernel/local_accounts.cpp
+    src/kernel/local_accounts_switch.cpp
     src/kernel/local_approvals.cpp
     src/kernel/review_triage.cpp
     src/kernel/shujid_rpc.cpp
     src/kernel/shujid_v12_rpc.cpp
     src/kernel/shujid_sync.cpp
+    src/kernel/shujid_mobile_media.cpp
+    src/kernel/shujid_mobile_rpc.cpp
     src/kernel/shujid_main.cpp
     ${SHUJI_ICON_RC}
 )
@@ -75,7 +79,7 @@ target_link_libraries(shujid PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# 2. shuji-studio.exe v1.0.0 — Pure Native D3D11/HLSL + Direct2D 1.3 + DirectComposition
+# 2. shuji-studio.exe v1.1.0 — Pure Native D3D11/HLSL + Direct2D 1.3 + DirectComposition
 # ---------------------------------------------------------------------------
 add_executable(shuji-studio WIN32
     src/studio/gpu_init.cpp
@@ -123,7 +127,7 @@ target_link_libraries(shuji-studio PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# 3. shuji-tide.exe v1.0.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
+# 3. shuji-tide.exe v1.1.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
 # ---------------------------------------------------------------------------
 add_executable(shuji-tide WIN32
     src/tide/tide_main.cpp
@@ -135,7 +139,7 @@ target_link_libraries(shuji-tide PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# 4. shuji-uninstall.exe v1.0.0 — Pure Native Win32 Uninstaller
+# 4. shuji-uninstall.exe v1.1.0 — Pure Native Win32 Uninstaller
 # ---------------------------------------------------------------------------
 if(EXISTS "${CMAKE_SOURCE_DIR}/installer/uninstall_main.cpp")
 add_executable(shuji-uninstall WIN32
@@ -168,5 +172,5 @@ target_include_directories(shuji-setup PRIVATE
 target_link_libraries(shuji-setup PRIVATE
     d2d1 dwrite dwmapi windowscodecs user32 gdi32 shell32 ole32 uuid advapi32 shlwapi comdlg32 bcrypt
 )
-set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.0.1-win64")
+set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.1.0-win64")
 endif()

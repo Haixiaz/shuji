@@ -1,4 +1,4 @@
-// Mouse Release/Wheel, Inline Keyboard, DirectWrite IME Composition & Cursor Dispatcher (shuji-studio.exe v1.0.0)
+// Mouse Release/Wheel, Inline Keyboard, DirectWrite IME Composition & Cursor Dispatcher (shuji-studio.exe v1.1.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -85,12 +85,12 @@ void StudioChrome::on_char(StudioState& st, wchar_t ch) {
     if (handle_v12_char(st, ch)) return;
     int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
     if (st.focus == StudioState::FocusTarget::WsRename && !st.editing_ws_id.empty()) {
-        if (st.ws_edit_text.size() < 28) st.ws_edit_text.push_back(ch);
+        textedit::insert_char(st.ws_edit_text, st.ov.cur_ws_edit, ch, 28);
     } else if (st.focus == StudioState::FocusTarget::LineAnnot && st.active_annot_line > 0) {
-        st.annot_text.push_back(ch);
+        textedit::insert_char(st.annot_text, st.ov.cur_annot, ch, 512);
     } else if (!st.pure_canvas && !st.xray_on() && st.view_mode == kViewStage) {
         st.focus = StudioState::FocusTarget::Composer;
-        st.composer_text[p_idx].push_back(ch);
+        textedit::insert_char(st.composer_text[p_idx], st.ov.cur_composer[p_idx], ch, 4096);
         update_intent_menu(st, p_idx);
     }
 }
@@ -105,12 +105,11 @@ void StudioChrome::on_ime_composition(StudioState& st, const std::wstring& comp,
     if (finalized) {
         st.ime_comp.clear();
         if (st.focus == StudioState::FocusTarget::WsRename && !st.editing_ws_id.empty()) {
-            st.ws_edit_text += comp;
-            if (st.ws_edit_text.size() > 28) st.ws_edit_text.resize(28);
+            textedit::insert_text(st.ws_edit_text, st.ov.cur_ws_edit, comp, 28);
         } else if (st.focus == StudioState::FocusTarget::LineAnnot && st.active_annot_line > 0) {
-            st.annot_text += comp;
+            textedit::insert_text(st.annot_text, st.ov.cur_annot, comp, 512);
         } else if (!st.pure_canvas && !st.xray_on()) {
-            st.composer_text[p_idx] += comp;
+            textedit::insert_text(st.composer_text[p_idx], st.ov.cur_composer[p_idx], comp, 4096);
             update_intent_menu(st, p_idx);
         }
     } else {
@@ -156,13 +155,17 @@ void StudioChrome::on_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl
     }
 
     int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
-    if (vk == VK_BACK) {
-        if (st.focus == StudioState::FocusTarget::WsRename && !st.ws_edit_text.empty()) st.ws_edit_text.pop_back();
-        else if (st.focus == StudioState::FocusTarget::LineAnnot && !st.annot_text.empty()) st.annot_text.pop_back();
-        else if (st.focus == StudioState::FocusTarget::Composer && !st.composer_text[p_idx].empty()) {
-            st.composer_text[p_idx].pop_back();
-            update_intent_menu(st, p_idx);
-        }
+    std::wstring* active_buf = &st.composer_text[p_idx];
+    textedit::CursorState* active_cur = &st.ov.cur_composer[p_idx];
+    bool allow_nl = true;
+    size_t max_l = 4096;
+    if (st.focus == StudioState::FocusTarget::WsRename) {
+        active_buf = &st.ws_edit_text; active_cur = &st.ov.cur_ws_edit; allow_nl = false; max_l = 28;
+    } else if (st.focus == StudioState::FocusTarget::LineAnnot) {
+        active_buf = &st.annot_text; active_cur = &st.ov.cur_annot; allow_nl = false; max_l = 512;
+    }
+    if (textedit::handle_edit_key(*active_buf, *active_cur, vk, shift, ctrl, allow_nl, max_l)) {
+        if (st.focus == StudioState::FocusTarget::Composer) update_intent_menu(st, p_idx);
         return;
     }
     if (vk == VK_RETURN && !shift) {
@@ -177,26 +180,14 @@ void StudioChrome::on_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl
             st.active_annot_line = -1;
             st.active_annot_file.clear();
             st.annot_text.clear();
+            st.ov.cur_annot.move_to_end(st.annot_text);
             st.active_pane = ap;
             st.focus = StudioState::FocusTarget::Composer;
             return;
         }
         send_composer_message(st, p_idx);
+        st.ov.cur_composer[p_idx].move_to_end(st.composer_text[p_idx]);
         return;
-    }
-    if (ctrl && vk == 'V') {
-        if (OpenClipboard(nullptr)) {
-            if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) {
-                if (const wchar_t* s = static_cast<const wchar_t*>(GlobalLock(h))) {
-                    std::wstring paste(s);
-                    GlobalUnlock(h);
-                    if (st.focus == StudioState::FocusTarget::WsRename) st.ws_edit_text += paste;
-                    else if (st.focus == StudioState::FocusTarget::LineAnnot) st.annot_text += paste;
-                    else { st.composer_text[p_idx] += paste; update_intent_menu(st, p_idx); }
-                }
-            }
-            CloseClipboard();
-        }
     }
 }
 

@@ -1,4 +1,4 @@
-// Master Optical Frame Orchestration, Top Spectral Filament & Live Execution Steps Card (shuji-studio.exe v1.0.0)
+// Master Optical Frame Orchestration, Top Spectral Filament & Live Execution Steps Card (shuji-studio.exe v1.1.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -152,8 +152,29 @@ void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioSt
         D2D1_RECT_F right_p = D2D1::RectF(mid, stage_rc.top, stage_rc.right, stage_rc.bottom);
         if (auto* th0 = st.pane_thread(0)) render_thread_pane(gpu, media, st, *th0, left_p, 0, t);
         if (auto* th1 = st.pane_thread(1)) render_thread_pane(gpu, media, st, *th1, right_p, 1, t);
-        dc->DrawLine(D2D1::Point2F(mid, stage_rc.top), D2D1::Point2F(mid, stage_rc.bottom),
+        dc->DrawLine(D2D1::Point2F(mid, stage_rc.top), D2D1::Point2F(mid, stage_rc.bottom - 24.0f),
                      solid(dc, rgba(154, 210, 255, 0.14f)).Get(), 1.0f);
+        // Unclipped single global 3-vendor status bar centered across full stage width in split mode
+        {
+            const bool rem = st.ov.show_remaining_pct;
+            char line2[232];
+            int a5 = rem ? st.ov.agy_rem_5h : st.agy_pct;
+            int a7 = rem ? st.ov.agy_rem_7d : st.agy_7d_pct;
+            int c7 = rem ? st.ov.codex_rem_7d : st.codex_7d_pct;
+            if (st.ov.codex_has_5h) {
+                int c5 = rem ? st.ov.codex_rem_5h : st.codex_pct;
+                std::snprintf(line2, sizeof(line2), "三端%s  ·  Antigravity 5H %d%%/7D %d%%  ·  Codex [%s] 5H %d%%/7D %d%%  ·  DeepSeek 余额 ¥%.2f (今日 ¥%.2f)",
+                              rem ? "余量" : "已用", a5, a7, st.ov.codex_plan_tier.c_str(), c5, c7, st.ov.dsh_balance_cny, st.ov.dsh_today_cny);
+            } else {
+                std::snprintf(line2, sizeof(line2), "三端%s  ·  Antigravity 5H %d%%/7D %d%%  ·  Codex [%s] 7D %d%%%s  ·  DeepSeek 余额 ¥%.2f (今日 ¥%.2f)",
+                              rem ? "余量" : "已用", a5, a7, st.ov.codex_plan_tier.c_str(), c7,
+                              st.codex_disabled ? "(熔断)" : "", st.ov.dsh_balance_cny, st.ov.dsh_today_cny);
+            }
+            float ty2 = stage_rc.bottom - 20.0f;
+            gpu.draw_tracked_text(utf8_w(line2), gpu.fonts().mono_xs.Get(),
+                                  D2D1::RectF(stage_rc.left + 20.0f, ty2, stage_rc.right - 20.0f, ty2 + 14.0f),
+                                  solid(dc, rgba(132, 168, 202, 0.62f)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_CENTER, false, true);
+        }
     } else {
         st.active_pane = 0;
         if (auto* th = st.pane_thread(0)) render_thread_pane(gpu, media, st, *th, stage_rc, 0, t);

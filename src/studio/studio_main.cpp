@@ -1,4 +1,4 @@
-// shuji-studio.exe v1.0.0 — Pure Windows Native C++20 Workstation Entrypoint
+// shuji-studio.exe v1.1.0 — Pure Windows Native C++20 Workstation Entrypoint
 // Zero Web/HTML/JS/WebView2/Electron. D3D11/HLSL + Direct2D 1.3 + DirectWrite 3 + DirectComposition + Media Foundation + IME.
 #include "studio_app.hpp"
 
@@ -106,7 +106,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     const bool init_en = (app.state.ov.ui_language == "en-US");
     app.hwnd = CreateWindowExW(
         ex_style, kStudioWindowClass,
-        init_en ? L"ShuJi · Star-Arc Hailan v1.0.1" : L"枢机 · 星弧海澜 v1.0.1", style,
+        init_en ? L"ShuJi · Star-Arc Hailan v1.1.0" : L"枢机 · 星弧海澜 v1.1.0", style,
         init_x, init_y, init_w, init_h, nullptr, nullptr, hInstance, nullptr);
     if (!app.hwnd) {
         g_app = nullptr;
@@ -150,33 +150,53 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         app.hwnd = nullptr;
     } else {
         ensure_shujid_running();
-        if (app.state.ov.tide_companion_enabled) ensure_tide_running();
         if (!cli_lang.empty()) {
             shuji::Json lp = shuji::Json::object();
             lp["ui_language"] = cli_lang;
             shuji::Json lresp;
             shuji::pipe_rpc_call("update_kernel_settings", lp, lresp, 1500);
         }
+        bool snap_synced = false;
         {
             shuji::Json snap;
             if (shuji::pipe_rpc_call("get_snapshot", shuji::Json::object(), snap, 2000)) {
+                app.last_snap_revision.store(snap.get_int("revision", 0));
                 shuji::apply_daemon_snapshot(app.state, snap);
                 if (!cli_lang.empty()) app.state.ov.ui_language = cli_lang;
                 sync_active_media_scrubber(&app);
+                snap_synced = true;
             }
+        }
+        if (snap_synced) {
+            if (app.state.ov.tide_companion_enabled) ensure_tide_running();
+            else stop_tide_running();
         }
 
         app.poller_thread = std::thread([&app]() {
             int ticks = 0;
             fetch_local_convs_blocking(&app);
             while (!app.stop_poller.load()) {
-                for (int i = 0; i < 25 && !app.stop_poller.load(); ++i) Sleep(100);
+                // Tray/minimized drops polling cadence to 15s lightweight since_revision heartbeat!
+                int sleep_steps = app.window_hidden_or_min.load() ? 150 : 25;
+                for (int i = 0; i < sleep_steps && !app.stop_poller.load(); ++i) {
+                    Sleep(100);
+                    if (sleep_steps > 25 && !app.window_hidden_or_min.load()) break;
+                }
                 if (app.stop_poller.load()) break;
                 ++ticks;
-                if (ticks % 3 == 0 && app.state.ov.tide_companion_enabled) ensure_tide_running();
-                if (ticks % 36 == 0) fetch_local_convs_blocking(&app);
+                if (ticks % 4 == 0 && app.state.ov.exec_mode_synced_from_kernel) {
+                    if (app.state.ov.tide_companion_enabled) ensure_tide_running();
+                    else stop_tide_running();
+                }
+                if (!app.window_hidden_or_min.load() && ticks % 36 == 0) fetch_local_convs_blocking(&app);
+                shuji::Json req = shuji::Json::object();
+                int64_t known_rev = app.last_snap_revision.load();
+                if (known_rev > 0) req["since_revision"] = known_rev;
                 shuji::Json snap;
-                if (shuji::pipe_rpc_call("get_snapshot", shuji::Json::object(), snap, 2000)) {
+                if (shuji::pipe_rpc_call("get_snapshot", req, snap, 2000)) {
+                    if (snap.get_bool("unchanged", false)) continue;
+                    int64_t nrev = snap.get_int("revision", 0);
+                    if (nrev > 0) app.last_snap_revision.store(nrev);
                     {
                         std::lock_guard<std::mutex> lk(app.snap_mtx);
                         app.pending_snap = std::move(snap);
@@ -202,8 +222,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
 
         if (start_in_tray) {
             app.tray_hint_shown = true;
+            app.window_hidden_or_min.store(true);
             ShowWindow(app.hwnd, SW_HIDE);
         } else if (start_minimized) {
+            app.window_hidden_or_min.store(true);
             ShowWindow(app.hwnd, SW_SHOWMINNOACTIVE);
         } else {
             ShowWindow(app.hwnd, nCmdShow == SW_HIDE ? SW_SHOW : nCmdShow);
@@ -214,18 +236,27 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         HMODULE hWinmm = LoadLibraryW(L"winmm.dll");
         TimePeriodFn fnBegin = hWinmm ? reinterpret_cast<TimePeriodFn>(GetProcAddress(hWinmm, "timeBeginPeriod")) : nullptr;
         TimePeriodFn fnEnd   = hWinmm ? reinterpret_cast<TimePeriodFn>(GetProcAddress(hWinmm, "timeEndPeriod")) : nullptr;
-        if (fnBegin) fnBegin(1);
+        bool timer_1ms_active = false;
+        auto set_timer_1ms = [&](bool want) {
+            if (want == timer_1ms_active) return;
+            if (want) { if (fnBegin) fnBegin(1); }
+            else { if (fnEnd) fnEnd(1); }
+            timer_1ms_active = want;
+        };
 
         auto prev_tp = std::chrono::steady_clock::now();
         MSG msg{};
         while (app.running) {
             if (IsIconic(app.hwnd) || !IsWindowVisible(app.hwnd)) {
+                app.window_hidden_or_min.store(true);
+                set_timer_1ms(false);
                 if (GetMessageW(&msg, nullptr, 0, 0) <= 0) break;
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
                 prev_tp = std::chrono::steady_clock::now();
                 continue;
             }
+            app.window_hidden_or_min.store(false);
 
             while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
                 if (msg.message == WM_QUIT) {
@@ -242,7 +273,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
             prev_tp = now_tp;
             float elapsed_s = std::chrono::duration<float>(now_tp - app.start_tp).count();
 
-            app.chrome.tick(app.state, std::clamp(dt, 0.001f, 0.05f), elapsed_s);
+            app.chrome.tick(app.state, std::clamp(dt, 0.001f, 0.08f), elapsed_s);
             if (app.state.prefs_dirty) {
                 app.state.prefs_dirty = false;
                 save_studio_prefs(app.state);
@@ -251,7 +282,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                 bool want_en = (app.state.ov.ui_language == "en-US");
                 if (app.gpu.is_english_ui() != want_en) {
                     app.gpu.set_ui_language(want_en);
-                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.0.1" : L"枢机 · 星弧海澜 v1.0.1");
+                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.1.0" : L"枢机 · 星弧海澜 v1.1.0");
                 }
             }
 
@@ -279,24 +310,27 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                                   (std::abs(app.state.conv_picker_scroll - app.state.conv_picker_scroll_target) > 0.3f) ||
                                   (std::abs(app.state.ov.settings_scroll - app.state.ov.settings_scroll_target) > 0.3f) ||
                                   (app.state.drag_lift_anim > 0.005f);
+            // Visible idle >= 2.5s (even in kViewSea / kViewOrbit!) drops to ~13.5 FPS & releases timeBeginPeriod(1)
             bool animating = app.state.intro_active || app.state.handoff_active || app.state.ripple_active || app.state.scrubbing ||
                              app.state.shot_playing || visible_exec_running || scroll_gliding ||
                              !app.state.dragging_thread_id.empty() || !app.state.drag_press_tid.empty() ||
-                             app.state.toast_timer > 0.0f || (elapsed_s - app.last_input_s < 3.2) ||
+                             app.state.toast_timer > 0.0f || (elapsed_s - app.last_input_s < 2.5) ||
                              (app.state.left_anim > 0.005f && app.state.left_anim < 0.995f) ||
                              (app.state.right_anim > 0.005f && app.state.right_anim < 0.995f) ||
                              (app.state.ov.account_popover_anim > 0.005f && app.state.ov.account_popover_anim < 0.995f) ||
                              (app.state.ov.settings_anim > 0.005f && app.state.ov.settings_anim < 0.995f) ||
                              (app.state.pure_anim > 0.005f && app.state.pure_anim < 0.995f) ||
                              (app.state.xray_anim > 0.005f && app.state.xray_anim < 0.995f) ||
-                             (app.state.view_mode == shuji::kViewSea) || (app.state.view_mode == shuji::kViewOrbit) ||
                              (app.state.sea_anim > 0.005f && app.state.sea_anim < 0.995f) ||
                              (app.state.orbit_anim > 0.005f && app.state.orbit_anim < 0.995f);
-            if (!animating) {
-                Sleep(12);
+            if (animating) {
+                set_timer_1ms(true);
+            } else {
+                set_timer_1ms(false);
+                Sleep(72);
             }
         }
-        if (fnEnd) fnEnd(1);
+        set_timer_1ms(false);
         if (hWinmm) FreeLibrary(hWinmm);
 
         remove_tray_icon(&app);

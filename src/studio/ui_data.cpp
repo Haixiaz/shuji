@@ -49,7 +49,7 @@ void parse_diff_object(const Json& diff, MessageItem& m) {
                     fe.lines.push_back({ static_cast<int>(dl.get_int("ln", 0)), dl.get_str("type", "ctx"), dl.get_str("code") });
                 }
             }
-            if (!fe.lines.empty()) m.diff_files.push_back(std::move(fe));
+            if (!fe.lines.empty() || !fe.file.empty()) m.diff_files.push_back(std::move(fe));
         }
     } else {
         const Json& dls = diff.at_or_null("lines");
@@ -157,18 +157,18 @@ void init_default_studio_state(StudioState& st) {
     add_seed("art2d",    "ws_art",  "2D 视觉定调席",    "WIC 纯灰底光学门禁",           "正交视觉设定母版体检",   "Antigravity · 待同步", "AGY",   "AGY");
     add_seed("art3d",    "ws_art",  "3D 几何与资产席",  "无头 Blender 流形门禁",        "水密拓扑精修与 KTX2 烘焙","Antigravity · 待同步","AGY",   "AGY");
     add_seed("media",    "ws_reel", "多模态分镜制片席", "24fps 帧级时间轴 · SpendLock", "分镜合成与 -14 LUFS 校音","Antigravity · 待同步","AGY",   "AGY");
-    add_seed("maint",    "ws_core", "原生工具底座席",   "纯原生 C++20 · 零C盘污染",     "枢机 v1.0.1 与工具链维护", "Antigravity · 待同步", "AGY",   "AGY");
+    add_seed("maint",    "ws_core", "原生工具底座席",   "纯原生 C++20 · 零C盘污染",     "枢机 v1.1.0 与工具链维护", "Antigravity · 待同步", "AGY",   "AGY");
     st.ov.accounts = {
-        { "agy_default",   "AGY",   "Studio Lead", "director@shuji.local", "Google AI Ultra", "dual_5h_7d",   "", true, true, false, true, 12, 28, 88, 72, false, 1850.0, 0.0,   0.0,  false },
-        { "codex_default", "Codex", "Studio Lead", "director@shuji.local", "Pro",             "single_7d",    "", true, true, false, true, 0,  24, 100, 76, false, 0.0,   0.0,   0.0,  false },
-        { "dsh_desktop",   "DSH",   "Studio Lead", "~/.dsh · desktop",     "官方 API",        "balance_only", "", true, true, false, true, 0,  0,  100, 100, false, 0.0, 128.50, 2.40, false }
+        { "agy_default",        "AGY",   "Studio Lead", "director@shuji.local", "Google AI Ultra", "dual_5h_7d",   "", true, true, false, true, true,  false, 12, 28, 88, 72, false, 1850.0, 0.0,   0.0,  false },
+        { "codex_builtin_live", "Codex", "Studio Lead", "director@shuji.local", "Pro",             "single_7d",    "", true, true, false, true, false, true,  0,  24, 100, 76, false, 0.0,   0.0,   0.0,  false },
+        { "dsh_builtin_live",   "DSH",   "Studio Lead", "~/.dsh · desktop",     "官方 API",        "balance_only", "", true, true, false, true, false, true,  0,  0,  100, 100, false, 0.0, 128.50, 2.40, false }
     };
     st.ov.dsh_balance_cny = 128.50;
     st.ov.dsh_today_cny = 2.40;
 }
 
 void apply_daemon_snapshot(StudioState& st, const Json& snap) {
-    if (!snap.is_object()) return;
+    if (!snap.is_object() || snap.get_bool("unchanged", false)) return;
     st.daemon_connected = true;
 
     const Json& ws_arr = snap.at_or_null("workspaces");

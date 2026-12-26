@@ -1,4 +1,4 @@
-// Pure Windows Native Uninstaller for ShuJi v1.0.0 (shuji-uninstall.exe)
+// Pure Windows Native Uninstaller for ShuJi v1.1.0 (shuji-uninstall.exe)
 // Supports interactive confirmation or silent CLI (`--silent [--purge-data] [--no-self-delete]`).
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -159,9 +159,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (!silent) {
         const bool en = (GetUserDefaultUILanguage() != 0x0804);
         std::wstring msg = en
-            ? (L"Uninstall ShuJi Native Workstation v1.0.1?\n\nDirectory: " + install_root.wstring() + L"\n\nYour state/ folder will be preserved by default.")
-            : (L"确定要从本机卸载「枢机 · 星弧海澜 (ShuJi v1.0.1)」吗？\n\n安装目录：" + install_root.wstring() + L"\n\n点击「是」继续卸载（默认保留 state 用户状态数据目录）。");
-        if (MessageBoxW(nullptr, msg.c_str(), en ? L"Uninstall ShuJi v1.0.1" : L"卸载 枢机 (ShuJi Native Workstation)", MB_ICONQUESTION | MB_YESNO) != IDYES) {
+            ? (L"Uninstall ShuJi Native Workstation v1.1.0?\n\nDirectory: " + install_root.wstring() + L"\n\nYour state/ folder will be preserved by default.")
+            : (L"确定要从本机卸载「枢机 · 星弧海澜 (ShuJi v1.1.0)」吗？\n\n安装目录：" + install_root.wstring() + L"\n\n点击「是」继续卸载（默认保留 state 用户状态数据目录）。");
+        if (MessageBoxW(nullptr, msg.c_str(), en ? L"Uninstall ShuJi v1.1.0" : L"卸载 枢机 (ShuJi Native Workstation)", MB_ICONQUESTION | MB_YESNO) != IDYES) {
             return 0;
         }
     }
@@ -184,7 +184,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 
     if (!silent) {
         const bool en = (GetUserDefaultUILanguage() != 0x0804);
-        MessageBoxW(nullptr, en ? L"ShuJi v1.0.1 has been uninstalled." : L"枢机 (ShuJi v1.0.1) 已完成卸载。",
+        MessageBoxW(nullptr, en ? L"ShuJi v1.1.0 has been uninstalled." : L"枢机 (ShuJi v1.1.0) 已完成卸载。",
                     en ? L"Uninstall Complete" : L"卸载完成", MB_ICONINFORMATION | MB_OK);
     }
     return 0;

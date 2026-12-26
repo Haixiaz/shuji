@@ -18,7 +18,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         Json r = Json::object(); r["ok"] = true; return r;
     }
     if (method == "get_snapshot") {
-        return build_full_snapshot();
+        return build_full_snapshot(params.get_int("since_revision", 0), params.get_bool("full", false));
     }
     if (method == "poll_events") {
         int64_t since = params.get_int("since_id", 0);
@@ -40,8 +40,8 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         std::string eng = params.get_str("engine", "Codex");
         Json r = LiveBridge::record_cli_rate_limit_text(eng, params.get_str("error_text"));
         if (r.get_bool("tripped", false)) {
-            if (eng == "Codex") codex_disabled_.store(true);
-            db_.set_engine_off(eng, true);
+            if (eng == "Codex") { codex_auto_disabled_.store(true); codex_disabled_.store(true); }
+            db_.set_engine_off(eng, true, false);
             refresh_slow_telemetry();
         }
         return r;
@@ -58,6 +58,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         std::string cwd = params.get_str("cwd");
         if (params.get_bool("async", false)) {
             std::string sid = ConPtyHub::instance().spawn_conpty_async(seat, label, utf8_to_wide(cmd), utf8_to_wide(cwd));
+            bump_revision();
             Json out = Json::object(); out["ok"] = true; out["stream_id"] = sid; out["async"] = true;
             return out;
         }
@@ -65,6 +66,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         auto pr = ConPtyHub::instance().run_conpty_sync(
             seat, label, utf8_to_wide(cmd), utf8_to_wide(cwd),
             static_cast<DWORD>(params.get_int("timeout_ms", 20000)), true, "", &sid);
+        bump_revision();
         Json out = Json::object();
         out["ok"] = (pr.exit_code == 0 && !pr.timed_out);
         out["stream_id"] = sid;
@@ -72,15 +74,9 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         out["stdout"] = pr.stdout_str;
         return out;
     }
-    if (method == "rename_workspace") {
-        return db_.rename_workspace(params.get_str("ws_id"), params.get_str("name"));
-    }
-    if (method == "add_workspace") {
-        return db_.add_custom_workspace(params.get_str("name"), params.get_str("tag", "Custom Domain"));
-    }
-    if (method == "delete_workspace") {
-        return db_.delete_workspace(params.get_str("ws_id"));
-    }
+    if (method == "rename_workspace") { bump_revision(); return db_.rename_workspace(params.get_str("ws_id"), params.get_str("name")); }
+    if (method == "add_workspace") { bump_revision(); return db_.add_custom_workspace(params.get_str("name"), params.get_str("tag", "Custom Domain")); }
+    if (method == "delete_workspace") { bump_revision(); return db_.delete_workspace(params.get_str("ws_id")); }
     if (method == "list_local_conversations") {
         Json out = Json::object();
         out["ok"] = true;
@@ -141,8 +137,10 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
     }
     if (method == "toggle_codex") {
         bool next = params.contains("disabled") ? params.get_bool("disabled") : !codex_disabled_.load();
+        codex_manual_disabled_.store(next);
+        if (!next) codex_auto_disabled_.store(false);
         codex_disabled_.store(next);
-        Json r = db_.set_engine_off("Codex", next);
+        Json r = db_.set_engine_off("Codex", next, true);
         std::thread([this]() { refresh_slow_telemetry(); }).detach();
         return r;
     }
@@ -159,7 +157,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         }
         Json sinfo = db_.get_seat_info(seat);
         std::string from_eng = params.get_str("from_engine", sinfo.get_str("platform", sinfo.get_str("short_eng", "Codex")));
-        if (from_eng == "Codex") codex_disabled_.store(true);
+        if (from_eng == "Codex") { codex_auto_disabled_.store(true); codex_disabled_.store(true); }
         return QuotaRelayEngine::trigger_in_thread_handoff(
             db_, seat, from_eng, params.get_str("worktree_path"),
             params.get_str("summary"), params.get_bool("spawn_worker", true));
@@ -285,11 +283,7 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
         method == "triage_task") {
         return handle_v12_rpc(method, params);
     }
-
-    Json err = Json::object();
-    err["ok"] = false;
-    err["error"] = "unknown RPC method: " + method;
-    return err;
+    return handle_mobile_and_ext_rpc(method, params, e2ee_dev_id);
 }
 
 Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, bool is_worker) {
@@ -399,7 +393,7 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
             std::string seat = args.get_str("seat_id", "core");
             Json sinfo = db_.get_seat_info(seat);
             std::string from_eng = args.get_str("engine", sinfo.get_str("platform", "Codex"));
-            if (from_eng == "Codex") codex_disabled_.store(true);
+            if (from_eng == "Codex") { codex_auto_disabled_.store(true); codex_disabled_.store(true); }
             return QuotaRelayEngine::trigger_in_thread_handoff(
                 db_, seat, from_eng, args.get_str("worktree_path"),
                 args.get_str("brief_400"), args.get_bool("spawn_worker", true));
@@ -409,8 +403,15 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
         }
         if (act == "set_engine_off") {
             bool off = args.get_bool("disabled", true);
-            if (args.get_str("engine") == "Codex") codex_disabled_.store(off);
-            return db_.set_engine_off(args.get_str("engine", "Codex"), off);
+            std::string eng = args.get_str("engine", "Codex");
+            if (eng == "Codex") {
+                codex_manual_disabled_.store(off);
+                if (!off) codex_auto_disabled_.store(false);
+                codex_disabled_.store(off);
+            }
+            Json r = db_.set_engine_off(eng, off, true);
+            refresh_slow_telemetry();
+            return r;
         }
         if (act == "emergency_room") {
             std::string brief = args.get_str("brief_400");

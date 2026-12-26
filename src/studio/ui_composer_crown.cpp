@@ -1,4 +1,4 @@
-// Liquid-Glass Composer Floor, Dynamic All-Seat '@' / '/' Popover & Celestial Crown (shuji-studio.exe v1.0.0)
+// Liquid-Glass Composer Floor, Dynamic All-Seat '@' / '/' Popover & Celestial Crown (shuji-studio.exe v1.1.0)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "ui_vector_icons.hpp"
@@ -63,7 +63,10 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
         iy += 16.0f;
     }
 
-    std::wstring display = st.composer_text[pane_idx] + (focused ? st.ime_comp : L"");
+    auto& cur = st.ov.cur_composer[pane_idx];
+    cur.clamp(st.composer_text[pane_idx]);
+    std::wstring display = st.composer_text[pane_idx];
+    if (focused && !st.ime_comp.empty()) display.insert(cur.caret, st.ime_comp);
     D2D1_RECT_F in_rc = D2D1::RectF(box.left + 14.0f, iy, box.right - 14.0f, box.bottom - 32.0f);
     st.composer_rect[pane_idx] = in_rc;
 
@@ -73,10 +76,20 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
             : L"直接在此下发实机指令；输入 @ 唤起全量席位扇出，输入 / 调出主令…";
         gpu.draw_tracked_text(ph_txt, f.body_prose.Get(), in_rc, solid(dc, rgba(146, 180, 212, focused ? 0.56f : 0.38f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
     } else {
+        if (focused && cur.has_selection()) {
+            float sx0 = in_rc.left + gpu.measure_tracked_width(st.composer_text[pane_idx].substr(0, cur.sel_start()), f.body_prose.Get());
+            float sx1 = in_rc.left + gpu.measure_tracked_width(st.composer_text[pane_idx].substr(0, cur.sel_end()), f.body_prose.Get());
+            dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(std::min(sx0, in_rc.right), in_rc.top + 2.0f, std::min(sx1, in_rc.right), in_rc.top + 22.0f), 3.0f, 3.0f),
+                                     solid(dc, rgba(118, 198, 255, 0.24f)).Get());
+        }
         gpu.draw_tracked_text(display, f.body_prose.Get(), in_rc, solid(dc, rgba(243, 249, 255, 0.96f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
     }
     if (focused && std::fmod(t, 1.05f) < 0.58f) {
-        float cw = gpu.measure_tracked_width(display, f.body_prose.Get());
+        size_t cpos = std::min(display.size(), cur.caret + st.ime_comp.size());
+        std::wstring before = display.substr(0, cpos);
+        size_t last_nl = before.rfind(L'\n');
+        std::wstring cur_line = (last_nl == std::wstring::npos) ? before : before.substr(last_nl + 1);
+        float cw = gpu.measure_tracked_width(cur_line, f.body_prose.Get());
         float cx = std::min(in_rc.right - 2.0f, in_rc.left + cw + 1.0f);
         dc->DrawLine({ cx, in_rc.top + 3.0f }, { cx, in_rc.top + 21.0f }, solid(dc, rgba(244, 214, 182, 0.92f)).Get(), 1.2f);
     }
@@ -171,22 +184,25 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
             uivec::draw_etched_tag(gpu, start_x + lw1 + 6.0f, ty1 + 7.0f, "7D 偏快", "warm", 58.0f);
         }
 
-        char line2[232];
-        int a5 = rem ? st.ov.agy_rem_5h : st.agy_pct;
-        int a7 = rem ? st.ov.agy_rem_7d : st.agy_7d_pct;
-        int c7 = rem ? st.ov.codex_rem_7d : st.codex_7d_pct;
-        if (st.ov.codex_has_5h) {
-            int c5 = rem ? st.ov.codex_rem_5h : st.codex_pct;
-            std::snprintf(line2, sizeof(line2), "三端%s  ·  Antigravity 5H %d%%/7D %d%%  ·  Codex [%s] 5H %d%%/7D %d%%  ·  DeepSeek 余额 ¥%.2f (今日 ¥%.2f)",
-                          rem ? "余量" : "已用", a5, a7, st.ov.codex_plan_tier.c_str(), c5, c7, st.ov.dsh_balance_cny, st.ov.dsh_today_cny);
-        } else {
-            std::snprintf(line2, sizeof(line2), "三端%s  ·  Antigravity 5H %d%%/7D %d%%  ·  Codex [%s] 7D %d%%%s  ·  DeepSeek 余额 ¥%.2f (今日 ¥%.2f)",
-                          rem ? "余量" : "已用", a5, a7, st.ov.codex_plan_tier.c_str(), c7,
-                          st.codex_disabled ? "(熔断)" : "", st.ov.dsh_balance_cny, st.ov.dsh_today_cny);
+        // In single-pane mode draw global 3-vendor status bar here; in split mode render_stage draws it unclipped across full width!
+        if (!st.split_open) {
+            char line2[232];
+            int a5 = rem ? st.ov.agy_rem_5h : st.agy_pct;
+            int a7 = rem ? st.ov.agy_rem_7d : st.agy_7d_pct;
+            int c7 = rem ? st.ov.codex_rem_7d : st.codex_7d_pct;
+            if (st.ov.codex_has_5h) {
+                int c5 = rem ? st.ov.codex_rem_5h : st.codex_pct;
+                std::snprintf(line2, sizeof(line2), "三端%s  ·  Antigravity 5H %d%%/7D %d%%  ·  Codex [%s] 5H %d%%/7D %d%%  ·  DeepSeek 余额 ¥%.2f (今日 ¥%.2f)",
+                              rem ? "余量" : "已用", a5, a7, st.ov.codex_plan_tier.c_str(), c5, c7, st.ov.dsh_balance_cny, st.ov.dsh_today_cny);
+            } else {
+                std::snprintf(line2, sizeof(line2), "三端%s  ·  Antigravity 5H %d%%/7D %d%%  ·  Codex [%s] 7D %d%%%s  ·  DeepSeek 余额 ¥%.2f (今日 ¥%.2f)",
+                              rem ? "余量" : "已用", a5, a7, st.ov.codex_plan_tier.c_str(), c7,
+                              st.codex_disabled ? "(熔断)" : "", st.ov.dsh_balance_cny, st.ov.dsh_today_cny);
+            }
+            gpu.draw_tracked_text(utf8_w(line2), f.mono_xs.Get(),
+                                  D2D1::RectF(col_x0, ty2, col_x1, ty2 + 14.0f),
+                                  solid(dc, rgba(132, 168, 202, 0.56f)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_CENTER, false, true);
         }
-        gpu.draw_tracked_text(utf8_w(line2), f.mono_xs.Get(),
-                              D2D1::RectF(col_x0, ty2, col_x1, ty2 + 14.0f),
-                              solid(dc, rgba(132, 168, 202, 0.56f)).Get(), 0.02f, DWRITE_TEXT_ALIGNMENT_CENTER, false, true);
     }
 
     // Dynamic All-Bound-Seats '@' Fan-Out Menu + '/' Command Popover!

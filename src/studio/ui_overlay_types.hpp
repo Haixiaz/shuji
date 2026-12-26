@@ -1,5 +1,5 @@
 #pragma once
-// ShuJi v1.0.0 Studio Overlay State: Adaptive Vendor Telemetry, Local 3-Vendor Accounts,
+// ShuJi v1.1.0 Studio Overlay State: Adaptive Vendor Telemetry, Local 3-Vendor Accounts,
 // Inline High-Risk Command Approval Card, Collapsible Workspaces & Flagship Settings Center.
 #include <d2d1_3.h>
 #include <algorithm>
@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+#include "ui_text_edit.hpp"
 
 namespace shuji {
 
@@ -55,6 +56,8 @@ struct VendorAccountUiItem {
     bool online = true;
     bool disabled = false;
     bool builtin_live = true;
+    bool readonly_host_managed = false;
+    bool switchable = true;
     int used_5h_pct = 0;
     int used_7d_pct = 0;
     int rem_5h_pct = 100;
@@ -170,6 +173,17 @@ struct StudioOverlayState {
     std::wstring review_note_text;
     D2D1_RECT_F review_note_rect{};
     std::vector<ResolvedTaskUiItem> recent_resolved_tasks;
+
+    // 7. v1.3.0 Cold-start sync & DirectWrite text edit cursors 
+    bool exec_mode_synced_from_kernel = false;
+    textedit::CursorState cur_composer[2];
+    textedit::CursorState cur_ws_edit;
+    textedit::CursorState cur_annot;
+    textedit::CursorState cur_approval;
+    textedit::CursorState cur_review_note;
+    textedit::CursorState cur_settings_search;
+    textedit::CursorState cur_profile_field;
+    textedit::CursorState cur_add_acc[3];
 };
 
 } // namespace shuji

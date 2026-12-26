@@ -151,6 +151,16 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
             case HitKind::LensTab: st.lens_tab = hr.int_arg; st.lens_scroll = 0.0f; return;
             case HitKind::ToggleCodex: toggle_codex(st); return;
             case HitKind::ConPtyProbe: launch_conpty_probe(st); return;
+            case HitKind::ConPtyKill:
+                if (pipe_call_ && !hr.str_arg.empty()) {
+                    Json p = Json::object(); p["stream_id"] = hr.str_arg;
+                    Json resp;
+                    if (pipe_call_("kill_conpty_session", p, resp) && resp.get_bool("ok", false)) {
+                        refresh_snapshot_now(st);
+                        show_toast(st, "已终止 ConPTY 子进程：" + hr.str_arg);
+                    }
+                }
+                return;
             case HitKind::WsTitle:
                 if (!st.editing_ws_id.empty()) commit_ws_rename(st, false);
                 st.editing_ws_id = hr.str_arg;
@@ -380,7 +390,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
                 return;
             case HitKind::DiffExpandToggle:
                 if (st.expanded_diff_ids.count(hr.str_arg)) st.expanded_diff_ids.erase(hr.str_arg);
-                else st.expanded_diff_ids.insert(hr.str_arg);
+                else { st.expanded_diff_ids.insert(hr.str_arg); hydrate_seat_diff_on_demand(st, hr.str_arg); }
                 return;
             case HitKind::ComposerAttach: {
                 wchar_t buf[MAX_PATH] = {};

@@ -2,12 +2,36 @@
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
 #include "local_accounts.hpp"
+#include "lb_demo_data.hpp"
+#include <mutex>
 #include <regex>
+#include <unordered_map>
 
 namespace shuji {
 using namespace lb_detail;
 
 namespace {
+
+double compute_elapsed_burn_rate(int used_pct, int64_t reset_ms, int64_t now_ms,
+                                 double win_hours, double min_elapsed_hr, bool& out_is_est) {
+    if (reset_ms > now_ms) {
+        double rem_hr = static_cast<double>(reset_ms - now_ms) / 3600000.0;
+        double elapsed = std::clamp(win_hours - rem_hr, min_elapsed_hr, win_hours);
+        out_is_est = false;
+        return static_cast<double>(used_pct) / elapsed;
+    }
+    out_is_est = true;
+    return static_cast<double>(used_pct) / win_hours;
+}
+
+struct KvSampleCache {
+    int64_t mtime_ns = 0;
+    uint64_t file_size = 0;
+    int64_t tot_in = 0;
+    int64_t tot_cache = 0;
+};
+std::mutex g_kv_mu;
+std::unordered_map<std::string, KvSampleCache> g_kv_cache;
 
 void probe_codex_auth_and_ratelimits(
     const std::filesystem::path& user_home,
@@ -35,8 +59,9 @@ void probe_codex_auth_and_ratelimits(
         }
     }
 
-    // Scan newest rollout JSONL files under ~/.codex/sessions for "limit_id":"codex"
-    auto sess_root = user_home / L".codex" / L"sessions";
+    // Scan newest rollout JSONL files under ~/.codex/sessions (or sandbox override) for "limit_id":"codex"
+    std::string sess_ov = get_env_utf8(L"SHUJI_CODEX_SESSIONS_DIR_OVERRIDE");
+    auto sess_root = !sess_ov.empty() ? std::filesystem::path(utf8_to_wide(sess_ov)) : (user_home / L".codex" / L"sessions");
     struct RollFile { std::filesystem::path p; std::filesystem::file_time_type mt; };
     std::vector<RollFile> rolls;
     if (std::filesystem::exists(sess_root, ec)) {
@@ -158,10 +183,8 @@ void probe_codex_auth_and_ratelimits(
 } // namespace
 
 std::vector<LiveEngineQuota> LiveBridge::probe_all_engines(
-    bool codex_disabled,
-    const std::vector<std::string>& active_agy_cids,
-    double* out_global_kv_hit)
-{
+    bool codex_disabled, const std::vector<std::string>& active_agy_cids, double* out_global_kv_hit) {
+    if (get_env_utf8(L"SHUJI_ISOLATED_DEMO") == "1") return make_isolated_demo_quotas(codex_disabled, out_global_kv_hit);
     std::vector<LiveEngineQuota> res;
     int64_t now_ms = now_epoch_ms();
     auto kcfg_p = resolve_state_dir() / L"kernel_settings.json";
@@ -258,7 +281,23 @@ std::vector<LiveEngineQuota> LiveBridge::probe_all_engines(
         int64_t tot_in = 0, tot_cache = 0;
         for (const auto& cid : probe_cids) {
             auto tr = brain_dir / utf8_to_wide(cid) / L".system_generated" / L"logs" / L"transcript.jsonl";
-            if (!std::filesystem::exists(tr, ec)) continue;
+            WIN32_FILE_ATTRIBUTE_DATA fad{};
+            if (!GetFileAttributesExW(tr.c_str(), GetFileExInfoStandard, &fad)) continue;
+            ULARGE_INTEGER mt{}, sz{};
+            mt.LowPart = fad.ftLastWriteTime.dwLowDateTime; mt.HighPart = fad.ftLastWriteTime.dwHighDateTime;
+            sz.LowPart = fad.nFileSizeLow; sz.HighPart = fad.nFileSizeHigh;
+            int64_t mt_ns = static_cast<int64_t>(mt.QuadPart) * 100LL;
+            uint64_t fsz = sz.QuadPart;
+            {
+                std::lock_guard<std::mutex> lk(g_kv_mu);
+                auto it = g_kv_cache.find(cid);
+                if (it != g_kv_cache.end() && it->second.mtime_ns == mt_ns && it->second.file_size == fsz) {
+                    tot_in += it->second.tot_in;
+                    tot_cache += it->second.tot_cache;
+                    continue;
+                }
+            }
+            int64_t cin = 0, ccache = 0;
             std::string tail = read_tail_file(tr, 160 * 1024);
             std::istringstream iss(tail);
             std::string ln;
@@ -268,20 +307,32 @@ std::vector<LiveEngineQuota> LiveBridge::probe_all_engines(
                 Json j = Json::parse_or_null(ln);
                 int64_t cr = j.get_int("cache_read_tokens", 0);
                 int64_t it = j.get_int("input_tokens", 0);
-                if (cr > 0 || it > 0) { tot_cache += cr; tot_in += it; if (++seen >= 24) break; }
+                if (cr > 0 || it > 0) { ccache += cr; cin += it; if (++seen >= 24) break; }
             }
+            {
+                std::lock_guard<std::mutex> lk(g_kv_mu);
+                g_kv_cache[cid] = { mt_ns, fsz, cin, ccache };
+            }
+            tot_in += cin;
+            tot_cache += ccache;
         }
         if (tot_in + tot_cache > 0) {
             global_kv = (static_cast<double>(tot_cache) / static_cast<double>(tot_in + tot_cache)) * 100.0;
             agy.kv_hit_pct = global_kv;
         }
 
-        agy.burn_rate_5h_pct_hr = agy.quota_5h_pct / 5.0;
-        agy.burn_rate_7d_pct_hr = agy.quota_7d_pct / 168.0;
+        // True elapsed-window burn-rate calculation based on reset_5h_ms / reset_7d_ms
+        agy.burn_rate_5h_pct_hr = compute_elapsed_burn_rate(agy.quota_5h_pct, agy.reset_5h_ms, now_ms, 5.0, 0.25, agy.burn_rate_5h_est);
+        agy.burn_rate_7d_pct_hr = compute_elapsed_burn_rate(agy.quota_7d_pct, agy.reset_7d_ms, now_ms, 168.0, 1.0, agy.burn_rate_7d_est);
         if (agy.quota_5h_pct >= 100 || agy.quota_7d_pct >= 100 || agy.cooldown_until_ms > now_ms) {
             agy.disabled = true; agy.online = false; agy.est_exhaust_min = 0;
-        } else if (agy.burn_rate_5h_pct_hr > 0.2) {
-            agy.est_exhaust_min = static_cast<int>(std::round(((100.0 - agy.quota_5h_pct) / agy.burn_rate_5h_pct_hr) * 60.0));
+        } else {
+            int est5 = (agy.burn_rate_5h_pct_hr > 0.2)
+                ? static_cast<int>(std::round(((100.0 - agy.quota_5h_pct) / agy.burn_rate_5h_pct_hr) * 60.0)) : -1;
+            int est7 = (agy.burn_rate_7d_pct_hr > 0.05)
+                ? static_cast<int>(std::round(((100.0 - agy.quota_7d_pct) / agy.burn_rate_7d_pct_hr) * 60.0)) : -1;
+            if (est5 >= 0 && est7 >= 0) agy.est_exhaust_min = std::min(est5, est7);
+            else agy.est_exhaust_min = (est5 >= 0) ? est5 : est7;
         }
 
         char dbuf[220];
@@ -303,23 +354,22 @@ std::vector<LiveEngineQuota> LiveBridge::probe_all_engines(
     cdx.detail = "Codex 本地会话未发现";
     {
         auto user_home = std::filesystem::path(utf8_to_wide(get_env_utf8(L"USERPROFILE")));
+        bool has_sess_ov = !get_env_utf8(L"SHUJI_CODEX_SESSIONS_DIR_OVERRIDE").empty();
         auto tui_log = user_home / L".codex" / L"log" / L"codex-tui.log";
         std::error_code ec;
-        if (cdx.cooldown_until_ms <= now_ms && std::filesystem::exists(tui_log, ec)) {
+        if (!has_sess_ov && cdx.cooldown_until_ms <= now_ms && std::filesystem::exists(tui_log, ec)) {
             std::string log_tail = read_tail_file(tui_log, 96 * 1024);
             int64_t log_cd = parse_rate_limit_cooldown_ms(log_tail, now_ms);
             if (log_cd > now_ms && (log_tail.find("resets_at") != std::string::npos || log_tail.find("limit reached|") != std::string::npos)) {
                 cdx.cooldown_until_ms = log_cd;
             }
         }
-
         bool found_real_rl = false;
         probe_codex_auth_and_ratelimits(user_home, kcfg.codex_plan_override, now_ms, cdx, found_real_rl);
-
         int active_cnt = 0;
         int64_t tokens_5h = 0, tokens_7d = 0;
         auto codex_db = user_home / L".codex" / L"state_5.sqlite";
-        if (std::filesystem::exists(codex_db, ec)) {
+        if (!has_sess_ov && std::filesystem::exists(codex_db, ec)) {
             sqlite3* ro = nullptr;
             if (sqlite3_open_v2(wide_to_utf8(codex_db.wstring()).c_str(), &ro, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK) {
                 sqlite3_busy_timeout(ro, 150);
@@ -352,13 +402,22 @@ std::vector<LiveEngineQuota> LiveBridge::probe_all_engines(
         cdx.rem_5h_pct = cdx.has_5h ? std::clamp(100 - cdx.quota_5h_pct, 0, 100) : 100;
         cdx.rem_7d_pct = std::clamp(100 - cdx.quota_7d_pct, 0, 100);
         cdx.pacing_7d_fast = compute_7d_pacing_fast(cdx.quota_7d_pct, cdx.reset_7d_ms, now_ms);
-        cdx.burn_rate_5h_pct_hr = cdx.has_5h ? (cdx.quota_5h_pct / 5.0) : (cdx.quota_7d_pct / 168.0);
-        cdx.burn_rate_7d_pct_hr = cdx.quota_7d_pct / 168.0;
+        cdx.burn_rate_7d_pct_hr = compute_elapsed_burn_rate(cdx.quota_7d_pct, cdx.reset_7d_ms, now_ms, 168.0, 1.0, cdx.burn_rate_7d_est);
+        cdx.burn_rate_5h_pct_hr = cdx.has_5h
+            ? compute_elapsed_burn_rate(cdx.quota_5h_pct, cdx.reset_5h_ms, now_ms, 5.0, 0.25, cdx.burn_rate_5h_est)
+            : cdx.burn_rate_7d_pct_hr;
+        if (!cdx.has_5h) cdx.burn_rate_5h_est = cdx.burn_rate_7d_est;
 
         bool exhausted = ((cdx.has_5h && cdx.quota_5h_pct >= 100) || (cdx.has_7d && cdx.quota_7d_pct >= 100) || cdx.cooldown_until_ms > now_ms);
         cdx.disabled = codex_disabled || exhausted;
         cdx.online = !cdx.disabled && (found_real_rl || active_cnt > 0);
-        if (exhausted) cdx.est_exhaust_min = 0;
+        if (exhausted) {
+            cdx.est_exhaust_min = 0;
+        } else if (cdx.has_5h && cdx.burn_rate_5h_pct_hr > 0.2) {
+            cdx.est_exhaust_min = static_cast<int>(std::round(((100.0 - cdx.quota_5h_pct) / cdx.burn_rate_5h_pct_hr) * 60.0));
+        } else if (cdx.burn_rate_7d_pct_hr > 0.05) {
+            cdx.est_exhaust_min = static_cast<int>(std::round(((100.0 - cdx.quota_7d_pct) / cdx.burn_rate_7d_pct_hr) * 60.0));
+        }
 
         std::string prefix;
         if (cdx.cooldown_until_ms > now_ms) prefix = "429冷却至 " + epoch_ms_to_hhmm(cdx.cooldown_until_ms) + " · ";
@@ -400,13 +459,16 @@ std::vector<LiveEngineQuota> LiveBridge::probe_all_engines(
         Json u;
         if (std::filesystem::exists(f1)) u = Json::parse_or_null(read_text_file(f1, 65536));
         if (!u.is_object() && std::filesystem::exists(f2)) u = Json::parse_or_null(read_text_file(f2, 65536));
+        auto f_probe = resolve_state_dir() / L"dsh_live_balance_probe.json";
+        Json bp = std::filesystem::exists(f_probe) ? Json::parse_or_null(read_text_file(f_probe, 16384)) : Json::object();
+        double bal = u.is_object() ? u.get_double("lastBalance", 0.0) : 0.0;
+        double used = u.is_object() ? (u.contains("used") ? u.get_double("used", 0.0) : u.get_double("todayUsage", 0.0)) : 0.0;
+        if (bp.is_object() && bp.contains("balance_cny")) { bal = bp.get_double("balance_cny", bal); dsh.online = true; }
 
-        dsh.online = (push_up || u.is_object()) && (dsh.cooldown_until_ms <= now_ms);
+        dsh.online = (push_up || u.is_object() || bp.contains("balance_cny")) && (dsh.cooldown_until_ms <= now_ms);
         dsh.disabled = (dsh.cooldown_until_ms > now_ms);
-        dsh.freshness = push_up ? "fresh" : (u.is_object() ? "old" : "expired");
-        if (u.is_object()) {
-            double used = u.contains("used") ? u.get_double("used", 0.0) : u.get_double("todayUsage", 0.0);
-            double bal = u.get_double("lastBalance", 0.0);
+        dsh.freshness = (push_up || bp.contains("balance_cny")) ? "fresh" : (u.is_object() ? "old" : "expired");
+        if (u.is_object() || bp.contains("balance_cny")) {
             dsh.balance_cny = bal;
             dsh.today_used_cny = used;
             dsh.quota_5h_pct = 0;

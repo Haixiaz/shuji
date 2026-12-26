@@ -1,5 +1,5 @@
 #pragma once
-// Kernel-level GuardHook & DirectorAuth (ShuJi v1.0.0) — Enforces:
+// Kernel-level GuardHook & DirectorAuth (ShuJi v1.1.0) — Enforces:
 //   1. Unforgeable Host Identity vs Cryptographic HMAC-SHA256 Lock on hub_plan / hub_adopt
 //   2. EXT_BROWSER_LOCK: Prevents unprompted external visible browser popups during background runs
 //   3. SECRET_KEY_LOCK & PRIVACY_VAULT_LOCK: Protects credential vaults & user-configured protected_paths

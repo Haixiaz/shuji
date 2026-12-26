@@ -1,5 +1,5 @@
 #pragma once
-// Local Multi-Account Registry (AGY / Codex / DSH ONLY), Kernel Settings & Risk Approval Queue (ShuJi v1.0.0)
+// Local Multi-Account Registry (AGY / Codex / DSH ONLY), Kernel Settings & Risk Approval Queue (ShuJi v1.1.0)
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -81,8 +81,9 @@ public:
     // Snapshots active account credentials/metadata or registers a named local account slot (strictly AGY/Codex/DSH)
     Json snapshot_or_add_account(const Json& params, const std::vector<LiveEngineQuota>& live_tel);
 
-    // Switches active local account profile for AGY / Codex / DSH
+    // Switches active local account profile (Plan A: Codex/DSH real atomic swap; AGY HOST_MANAGED_READONLY)
     Json switch_account(const std::string& account_id);
+    static Json focus_agy_host_window();
 
     // Removes a non-active saved local account snapshot
     Json remove_account(const std::string& account_id);
@@ -104,6 +105,17 @@ private:
     std::filesystem::path accounts_path() const { return state_dir_ / L"local_accounts.json"; }
     std::filesystem::path vault_dir() const { return state_dir_ / L"local_account_vault"; }
     std::filesystem::path avatar_dir() const { return state_dir_ / L"avatar_cache"; }
+    std::filesystem::path codex_builtin_backup_path() const { return state_dir_ / L"codex_builtin_live_auth.json"; }
+    std::filesystem::path dsh_builtin_backup_path() const { return state_dir_ / L"dsh_builtin_live_credentials.yaml"; }
+    std::filesystem::path dsh_balance_cache_path() const { return state_dir_ / L"dsh_live_balance_probe.json"; }
+
+    void ensure_builtin_backups_locked() const;
+    static std::filesystem::path resolve_codex_live_auth_path();
+    static std::filesystem::path resolve_dsh_live_creds_path();
+    static bool parse_codex_auth_identity(const std::filesystem::path& p, std::string& out_acc_id, std::string& out_email);
+    static std::string extract_dsh_yaml_key(const std::string& yaml_txt);
+    static std::string patch_dsh_yaml_key(const std::string& base_yaml, const std::string& new_key);
+    static bool probe_dsh_balance_api(const std::string& api_key, double& out_cny, int& out_http, std::string& out_err);
 
     void load_from_disk_locked();
     void save_settings_locked() const;

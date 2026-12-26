@@ -1,4 +1,4 @@
-// ShuJi v1.0.0 Mouse, Keyboard, IME & Kernel Sync Dispatcher for Risk Approval, Account Popover & Settings Modal
+// ShuJi v1.1.0 Mouse, Keyboard, IME & Kernel Sync Dispatcher for Risk Approval, Account Popover & Settings Modal
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -59,19 +59,38 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
             st.ov.account_filter_tab = std::clamp(hr.int_arg, 0, 3);
             st.ov.account_popover_scroll = 0.0f;
             return true;
+        case HitKind::AccountFocusAgyHost:
+            if (pipe_call_) {
+                Json resp;
+                if (pipe_call_("focus_agy_host", Json::object(), resp) && resp.get_bool("ok", false)) {
+                    st.ov.account_popover_open = false;
+                    show_toast(st, "已聚焦 Antigravity 宿主窗口，请在宿主内切号（枢机只读跟随）");
+                } else {
+                    show_toast(st, resp.get_str("error", "未检测到运行中的 Antigravity 宿主窗口"));
+                }
+            }
+            return true;
         case HitKind::AccountSwitchCard: {
             auto bar = hr.str_arg.find('|');
             std::string aid = (bar != std::string::npos) ? hr.str_arg.substr(0, bar) : hr.str_arg;
-            std::string plat = (bar != std::string::npos) ? hr.str_arg.substr(bar + 1) : "AGY";
+            std::string plat = (bar != std::string::npos) ? hr.str_arg.substr(bar + 1) : "Codex";
             if (pipe_call_) {
                 Json p = Json::object();
                 p["account_id"] = aid;
                 Json resp;
                 if (pipe_call_("switch_account", p, resp) && resp.is_object()) {
+                    if (resp.get_str("error_code") == "HOST_MANAGED_READONLY") {
+                        show_toast(st, "Antigravity 为宿主只读跟随模式，请点击聚焦宿主窗口切号");
+                        return true;
+                    }
+                    if (!resp.get_bool("ok", false)) {
+                        show_toast(st, "切号失败：" + resp.get_str("error", "请核对凭据快照"));
+                        return true;
+                    }
                     apply_daemon_snapshot(st, resp);
+                    show_toast(st, "已原子切换并校验 [" + ui_platform_full_name(plat) + "] 真实凭据");
                 }
             }
-            show_toast(st, "已切换并同步 [" + ui_platform_full_name(plat) + "] 本地账号状态");
             return true;
         }
         case HitKind::AccountRemoveSlot:
@@ -193,7 +212,7 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
             }
             return true;
         case HitKind::SettingsAddAccountPlatform:
-            st.ov.add_account_plat_idx = std::clamp(hr.int_arg, 0, 2);
+            st.ov.add_account_plat_idx = std::clamp(hr.int_arg, 0, 1);
             return true;
         case HitKind::SettingsAddAccountInput:
             st.focus = (hr.int_arg == 0) ? StudioState::FocusTarget::SettingsAddAccName
@@ -201,17 +220,17 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
                                          : StudioState::FocusTarget::SettingsAddAccTier);
             return true;
         case HitKind::SettingsAddAccountSubmit: {
-            const char* plats[3] = { "AGY", "Codex", "DSH" };
+            const char* plats[2] = { "Codex", "DSH" };
             Json p = Json::object();
-            p["platform"] = plats[std::clamp(st.ov.add_account_plat_idx, 0, 2)];
+            p["platform"] = plats[std::clamp(st.ov.add_account_plat_idx, 0, 1)];
             p["name"] = wide_to_utf8(st.ov.add_acc_name);
             p["email"] = wide_to_utf8(st.ov.add_acc_email);
             p["plan_tier"] = wide_to_utf8(st.ov.add_acc_tier);
             if (pipe_call_) {
                 Json resp;
                 if (pipe_call_("snapshot_account", p, resp) && resp.is_object()) {
-                    if (resp.get_str("rule_id") == "CLAUDE_FIREWALL_BLOCK") {
-                        show_toast(st, "[三端纯净防火墙] 严禁登记非 Antigravity / Codex / DeepSeek 账号");
+                    if (!resp.get_bool("ok", true)) {
+                        show_toast(st, resp.get_str("error", "快照登记失败"));
                         return true;
                     }
                     apply_daemon_snapshot(st, resp);
@@ -222,7 +241,7 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
             st.ov.add_acc_tier.clear();
             st.ov.add_account_form_open = false;
             st.focus = StudioState::FocusTarget::Composer;
-            show_toast(st, "已快照并登记本地账号至三端星籍库");
+            show_toast(st, "已快照并登记本地凭据槽位");
             return true;
         }
         case HitKind::SettingsActionBtn:
@@ -236,9 +255,9 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
                     p["rule_id"] = "ASK_RECURSIVE_DELETE";
                     p["rule_label"] = "递归或强制删除文件/目录 (rm -rf / Remove-Item -Recurse / rd /s)";
                     p["command_preview"] =
-                        "$env:TEMP = 'D:\\ShuJi\\.cache\\tmp'\n"
-                        "Remove-Item -LiteralPath 'D:\\ShuJi\\.cache\\tmp\\verify_sandbox' -Recurse -Force -ErrorAction SilentlyContinue\n"
-                        "cmake --build ./build --config Release --target shujid shuji-studio shuji-tide --parallel";
+                        "$env:TEMP = Join-Path $env:LOCALAPPDATA 'ShuJi\\.cache\\tmp'\n"
+                        "Remove-Item -LiteralPath (Join-Path $env:TEMP 'verify_sandbox') -Recurse -Force -ErrorAction SilentlyContinue\n"
+                        "cmake --build ./build --config Release --target shujid shuji-studio shuji-tide";
                     Json resp;
                     if (pipe_call_("enqueue_approval", p, resp)) apply_daemon_snapshot(st, resp);
                 }
@@ -351,44 +370,35 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
     }
 }
 
+namespace {
+struct OverlayFieldRef { std::wstring* buf = nullptr; textedit::CursorState* cur = nullptr; size_t max_len = 240; };
+OverlayFieldRef resolve_overlay_field(StudioState& st) {
+    if (st.ov.settings_open) {
+        if (st.focus == StudioState::FocusTarget::SettingsProfileField) return { &st.ov.editing_profile_val, &st.ov.cur_profile_field, 64 };
+        if (st.focus == StudioState::FocusTarget::SettingsAddAccName)   return { &st.ov.add_acc_name, &st.ov.cur_add_acc[0], 40 };
+        if (st.focus == StudioState::FocusTarget::SettingsAddAccEmail)  return { &st.ov.add_acc_email, &st.ov.cur_add_acc[1], 64 };
+        if (st.focus == StudioState::FocusTarget::SettingsAddAccTier)   return { &st.ov.add_acc_tier, &st.ov.cur_add_acc[2], 32 };
+        return { &st.ov.settings_search, &st.ov.cur_settings_search, 48 };
+    }
+    if (st.focus == StudioState::FocusTarget::ReviewNote)    return { &st.ov.review_note_text, &st.ov.cur_review_note, 240 };
+    if (st.focus == StudioState::FocusTarget::ApprovalInput) return { &st.ov.approval_redirect_text, &st.ov.cur_approval, 240 };
+    return {};
+}
+} // namespace
+
 bool StudioChrome::handle_v12_char(StudioState& st, wchar_t ch) {
     if (ch < 32) return false;
-    if (st.ov.settings_open) {
-        if (st.focus == StudioState::FocusTarget::SettingsProfileField) {
-            if (st.ov.editing_profile_val.size() < 64) st.ov.editing_profile_val.push_back(ch);
-            return true;
+    auto fld = resolve_overlay_field(st);
+    if (fld.buf) {
+        if (st.focus == StudioState::FocusTarget::ApprovalInput) st.ov.approval_choice = 2;
+        if (st.ov.settings_open && fld.buf == &st.ov.settings_search) {
+            st.focus = StudioState::FocusTarget::SettingsSearch;
+            st.ov.settings_scroll = 0.0f; st.ov.settings_scroll_target = 0.0f;
         }
-        if (st.focus == StudioState::FocusTarget::SettingsAddAccName) {
-            if (st.ov.add_acc_name.size() < 40) st.ov.add_acc_name.push_back(ch);
-            return true;
-        }
-        if (st.focus == StudioState::FocusTarget::SettingsAddAccEmail) {
-            if (st.ov.add_acc_email.size() < 64) st.ov.add_acc_email.push_back(ch);
-            return true;
-        }
-        if (st.focus == StudioState::FocusTarget::SettingsAddAccTier) {
-            if (st.ov.add_acc_tier.size() < 32) st.ov.add_acc_tier.push_back(ch);
-            return true;
-        }
-        st.focus = StudioState::FocusTarget::SettingsSearch;
-        if (st.ov.settings_search.size() < 48) {
-            st.ov.settings_search.push_back(ch);
-            st.ov.settings_scroll = 0.0f;
-            st.ov.settings_scroll_target = 0.0f;
-        }
+        textedit::insert_char(*fld.buf, *fld.cur, ch, fld.max_len);
         return true;
     }
-    if (st.focus == StudioState::FocusTarget::ReviewNote) {
-        if (st.ov.review_note_text.size() < 240) st.ov.review_note_text.push_back(ch);
-        return true;
-    }
-    if (st.focus == StudioState::FocusTarget::ApprovalInput) {
-        st.ov.approval_choice = 2;
-        if (st.ov.approval_redirect_text.size() < 240) st.ov.approval_redirect_text.push_back(ch);
-        return true;
-    }
-    if (!st.ov.pending_approvals.empty() && st.focus != StudioState::FocusTarget::Composer &&
-        (ch == L'1' || ch == L'2')) {
+    if (!st.ov.pending_approvals.empty() && st.focus != StudioState::FocusTarget::Composer && (ch == L'1' || ch == L'2')) {
         st.ov.approval_choice = (ch == L'2') ? 2 : 1;
         if (st.ov.approval_choice == 2) st.focus = StudioState::FocusTarget::ApprovalInput;
         return true;
@@ -397,33 +407,13 @@ bool StudioChrome::handle_v12_char(StudioState& st, wchar_t ch) {
 }
 
 bool StudioChrome::handle_v12_ime(StudioState& st, const std::wstring& comp, bool finalized) {
-    auto is_v12_focus = (st.focus == StudioState::FocusTarget::ApprovalInput ||
-                         st.focus == StudioState::FocusTarget::ReviewNote ||
-                         st.focus == StudioState::FocusTarget::SettingsSearch ||
-                         st.focus == StudioState::FocusTarget::SettingsProfileField ||
-                         st.focus == StudioState::FocusTarget::SettingsAddAccName ||
-                         st.focus == StudioState::FocusTarget::SettingsAddAccEmail ||
-                         st.focus == StudioState::FocusTarget::SettingsAddAccTier);
-    if (!st.ov.settings_open && !is_v12_focus) return false;
+    auto fld = resolve_overlay_field(st);
+    if (!fld.buf) return false;
     if (!finalized) { st.ime_comp = comp; return true; }
     st.ime_comp.clear();
-    if (st.focus == StudioState::FocusTarget::ApprovalInput) {
-        st.ov.approval_choice = 2;
-        st.ov.approval_redirect_text += comp;
-    } else if (st.focus == StudioState::FocusTarget::ReviewNote) {
-        st.ov.review_note_text += comp;
-    } else if (st.focus == StudioState::FocusTarget::SettingsProfileField) {
-        st.ov.editing_profile_val += comp;
-    } else if (st.focus == StudioState::FocusTarget::SettingsAddAccName) {
-        st.ov.add_acc_name += comp;
-    } else if (st.focus == StudioState::FocusTarget::SettingsAddAccEmail) {
-        st.ov.add_acc_email += comp;
-    } else if (st.focus == StudioState::FocusTarget::SettingsAddAccTier) {
-        st.ov.add_acc_tier += comp;
-    } else if (st.ov.settings_open) {
-        st.focus = StudioState::FocusTarget::SettingsSearch;
-        st.ov.settings_search += comp;
-    }
+    if (st.focus == StudioState::FocusTarget::ApprovalInput) st.ov.approval_choice = 2;
+    if (st.ov.settings_open && fld.buf == &st.ov.settings_search) st.focus = StudioState::FocusTarget::SettingsSearch;
+    textedit::insert_text(*fld.buf, *fld.cur, comp, fld.max_len);
     return true;
 }
 
@@ -437,8 +427,7 @@ bool StudioChrome::handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, b
         if (st.ov.settings_open) {
             if (!st.ov.editing_profile_key.empty()) { st.ov.editing_profile_key.clear(); return true; }
             if (!st.ov.settings_search.empty()) { st.ov.settings_search.clear(); return true; }
-            st.ov.settings_open = false;
-            st.focus = StudioState::FocusTarget::Composer;
+            st.ov.settings_open = false; st.focus = StudioState::FocusTarget::Composer;
             return true;
         }
         if (st.ov.account_popover_open) { st.ov.account_popover_open = false; return true; }
@@ -447,45 +436,33 @@ bool StudioChrome::handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, b
             return true;
         }
     }
-    if (st.ov.settings_open) {
-        if (vk == VK_BACK) {
-            if (st.focus == StudioState::FocusTarget::SettingsProfileField && !st.ov.editing_profile_val.empty()) st.ov.editing_profile_val.pop_back();
-            else if (st.focus == StudioState::FocusTarget::SettingsAddAccName && !st.ov.add_acc_name.empty()) st.ov.add_acc_name.pop_back();
-            else if (st.focus == StudioState::FocusTarget::SettingsAddAccEmail && !st.ov.add_acc_email.empty()) st.ov.add_acc_email.pop_back();
-            else if (st.focus == StudioState::FocusTarget::SettingsAddAccTier && !st.ov.add_acc_tier.empty()) st.ov.add_acc_tier.pop_back();
-            else if (!st.ov.settings_search.empty()) st.ov.settings_search.pop_back();
-        } else if (vk == VK_RETURN && !shift) {
-            if (st.focus == StudioState::FocusTarget::SettingsProfileField && !st.ov.editing_profile_key.empty()) {
-                HitRect dummy{}; dummy.kind = HitKind::SettingsCommitProfileField;
-                handle_v12_mouse_down(st, dummy, 0, 0);
-            } else if (st.ov.add_account_form_open) {
-                HitRect dummy{}; dummy.kind = HitKind::SettingsAddAccountSubmit;
-                handle_v12_mouse_down(st, dummy, 0, 0);
-            }
-        }
-        return true;
-    }
-    if (st.focus == StudioState::FocusTarget::ReviewNote) {
-        if (vk == VK_BACK) { if (!st.ov.review_note_text.empty()) st.ov.review_note_text.pop_back(); return true; }
-        if (vk == VK_RETURN && !shift && !st.ov.expanded_review_code.empty()) {
-            execute_review_triage(st, st.ov.expanded_review_code, "request_changes", wide_to_utf8(st.ov.review_note_text));
-            return true;
-        }
-    }
-    if (st.focus == StudioState::FocusTarget::ApprovalInput) {
-        if (vk == VK_BACK) { if (!st.ov.approval_redirect_text.empty()) st.ov.approval_redirect_text.pop_back(); return true; }
+    auto fld = resolve_overlay_field(st);
+    if (fld.buf) {
+        if (textedit::handle_edit_key(*fld.buf, *fld.cur, vk, shift, ctrl, false, fld.max_len)) return true;
         if (vk == VK_RETURN && !shift) {
-            int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
-            if (const auto* ap = active_pane_approval(st, p_idx)) {
-                submit_risk_approval(st, ap->id, st.ov.approval_redirect_text.empty() ? "allow_once" : "deny_redirect");
+            if (st.ov.settings_open) {
+                HitRect dummy{};
+                if (st.focus == StudioState::FocusTarget::SettingsProfileField && !st.ov.editing_profile_key.empty()) {
+                    dummy.kind = HitKind::SettingsCommitProfileField; handle_v12_mouse_down(st, dummy, 0, 0);
+                } else if (st.ov.add_account_form_open) {
+                    dummy.kind = HitKind::SettingsAddAccountSubmit; handle_v12_mouse_down(st, dummy, 0, 0);
+                }
+            } else if (st.focus == StudioState::FocusTarget::ReviewNote && !st.ov.expanded_review_code.empty()) {
+                execute_review_triage(st, st.ov.expanded_review_code, "request_changes", wide_to_utf8(st.ov.review_note_text));
+            } else if (st.focus == StudioState::FocusTarget::ApprovalInput) {
+                int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
+                if (const auto* ap = active_pane_approval(st, p_idx)) {
+                    submit_risk_approval(st, ap->id, st.ov.approval_redirect_text.empty() ? "allow_once" : "deny_redirect");
+                }
             }
             return true;
         }
+        return st.ov.settings_open;
     }
     if (vk == VK_RETURN && st.focus == StudioState::FocusTarget::Composer && st.ov.send_key_mode == "ctrl_enter") {
         int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
-        if (ctrl) send_composer_message(st, p_idx);
-        else st.composer_text[p_idx].push_back(L'\n');
+        if (ctrl) { send_composer_message(st, p_idx); st.ov.cur_composer[p_idx].move_to_end(st.composer_text[p_idx]); }
+        else textedit::insert_char(st.composer_text[p_idx], st.ov.cur_composer[p_idx], L'\n', 4096);
         return true;
     }
     return false;

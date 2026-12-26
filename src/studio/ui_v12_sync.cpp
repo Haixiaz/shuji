@@ -1,4 +1,4 @@
-// ShuJi v1.0.0 Studio State Snapshot Sync, Adaptive Vendor Formatting & Kernel Setting Actions
+// ShuJi v1.1.0 Studio State Snapshot Sync, Adaptive Vendor Formatting & Kernel Setting Actions
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -213,6 +213,10 @@ void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
         st.ov.send_key_mode = ks.get_str("send_key_mode", "enter");
         st.ov.queue_mode = ks.get_str("queue_mode", "queue");
         st.ov.default_exec_mode = ks.get_str("default_exec_mode", "Auto");
+        if (!st.ov.exec_mode_synced_from_kernel) {
+            st.exec_mode = st.ov.default_exec_mode;
+            st.ov.exec_mode_synced_from_kernel = true;
+        }
         st.ov.prevent_sleep = ks.get_bool("prevent_sleep", true);
         st.ov.close_to_tray = ks.get_bool("close_to_tray", true);
         st.ov.tide_companion_enabled = ks.get_bool("tide_companion_enabled", true);
@@ -244,6 +248,8 @@ void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
                 aj.get_bool("online", true),
                 aj.get_bool("disabled", false),
                 aj.get_bool("builtin_live", true),
+                aj.get_bool("readonly_host_managed", plat == "AGY"),
+                aj.get_bool("switchable", plat != "AGY"),
                 static_cast<int>(aj.get_int("used_5h_pct", 0)),
                 static_cast<int>(aj.get_int("used_7d_pct", 0)),
                 static_cast<int>(aj.get_int("rem_5h_pct", 100)),
@@ -331,6 +337,37 @@ void StudioChrome::submit_risk_approval(StudioState& st, const std::string& appr
     if (decision == "allow_once") show_toast(st, "已仅本次放行高危指令");
     else if (decision == "deny_redirect") show_toast(st, note.empty() ? "已驳回该高危指令" : ("已驳回高危操作并向席位下发改派指令：" + note));
     else show_toast(st, "已跳过当前风险确认卡");
+}
+
+void StudioChrome::hydrate_seat_diff_on_demand(StudioState& st, const std::string& msg_key) {
+    if (!pipe_call_) return;
+    auto colon = msg_key.find(':');
+    std::string tid = (colon != std::string::npos) ? msg_key.substr(0, colon) : msg_key;
+    auto tit = st.threads.find(tid);
+    if (tit == st.threads.end()) return;
+    Json p = Json::object();
+    p["seat_id"] = tid;
+    Json resp;
+    if (!pipe_call_("get_seat_diff", p, resp) || !resp.get_bool("ok", false) || !resp.at_or_null("files").is_array()) return;
+    for (auto& mm : tit->second.messages) {
+        if (!mm.has_diff) continue;
+        mm.diff_files.clear();
+        for (const auto& fj : resp.at_or_null("files").as_array()) {
+            DiffFileEntry fe;
+            fe.file = fj.get_str("file");
+            fe.add = static_cast<int>(fj.get_int("add", 0));
+            fe.del = static_cast<int>(fj.get_int("del", 0));
+            for (const auto& dl : fj.at_or_null("lines").as_array()) {
+                fe.lines.push_back({ static_cast<int>(dl.get_int("ln", 0)), dl.get_str("type", "ctx"), dl.get_str("code") });
+            }
+            if (!fe.lines.empty()) mm.diff_files.push_back(std::move(fe));
+        }
+        if (!mm.diff_files.empty()) {
+            mm.diff_file = mm.diff_files[0].file;
+            mm.diff_lines = mm.diff_files[0].lines;
+        }
+        break;
+    }
 }
 
 } // namespace shuji

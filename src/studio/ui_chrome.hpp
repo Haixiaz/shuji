@@ -93,6 +93,7 @@ public:
     void open_settings_modal(StudioState& st, int tab = 0);
     void render_lens_orbit_and_reviews(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t);
     void execute_review_triage(StudioState& st, const std::string& code, const std::string& action, const std::string& note = "");
+    void hydrate_seat_diff_on_demand(StudioState& st, const std::string& msg_key);
 
 private:
     // Native Windows WIC image decoder & GPU bitmap cache

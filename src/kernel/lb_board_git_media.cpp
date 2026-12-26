@@ -2,6 +2,7 @@
 #include <ws2tcpip.h>
 #include "lb_internal.hpp"
 #include "gatekeeper.hpp"
+#include <mutex>
 #include <regex>
 
 namespace shuji {
@@ -158,6 +159,15 @@ Json LiveBridge::read_collab_bus_tasks(int max_tasks, const std::vector<Json>& b
 }
 
 Json LiveBridge::read_ctx_vault_folds() {
+    static std::mutex mu;
+    static int64_t last_ms = 0;
+    static Json cached = Json::array();
+    int64_t now = now_epoch_ms();
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        if (last_ms > 0 && (now - last_ms) < 30000LL) return cached;
+    }
+
     Json arr = Json::array();
     auto vdir = resolve_dsh_root() / L".cache" / L"context-vault";
     if (!std::filesystem::exists(vdir)) return arr;
@@ -183,170 +193,21 @@ Json LiveBridge::read_ctx_vault_folds() {
             }
         }
     }
+    std::lock_guard<std::mutex> lk(mu);
+    cached = arr;
+    last_ms = now;
     return arr;
 }
 
-// First-class non-Git Folder Workspace + Multi-file complete Git Diff (zero 12/42-line truncation!)
-Json LiveBridge::read_repo_diff(const std::string& repo_dir, int max_lines_per_file) {
-    Json out = Json::object();
-    out["ok"] = false;
-    out["repo_dir"] = repo_dir;
-    std::wstring wdir = utf8_to_wide(repo_dir);
-    std::error_code ec;
-    if (repo_dir.empty() || !std::filesystem::exists(wdir, ec)) {
-        out["error"] = "workspace directory not found";
-        return out;
-    }
-
-    if (!Gatekeeper::is_git_worktree(repo_dir)) {
-        int asset_count = 0;
-        std::string newest_name;
-        std::filesystem::file_time_type newest_mt{};
-        bool has_newest = false;
-        for (auto it = std::filesystem::recursive_directory_iterator(wdir, std::filesystem::directory_options::skip_permission_denied, ec);
-             it != std::filesystem::recursive_directory_iterator(); ++it) {
-            if (it.depth() > 2) { it.disable_recursion_pending(); continue; }
-            std::wstring fn = it->path().filename().wstring();
-            if (!fn.empty() && fn[0] == L'.') { if (it->is_directory()) it.disable_recursion_pending(); continue; }
-            if (it->is_regular_file(ec)) {
-                ++asset_count;
-                auto mt = it->last_write_time(ec);
-                if (!has_newest || mt > newest_mt) {
-                    has_newest = true;
-                    newest_mt = mt;
-                    newest_name = wide_to_utf8(fn);
-                }
-            }
-        }
-        std::string folder_name = wide_to_utf8(std::filesystem::path(wdir).filename().wstring());
-        std::string summary = "Folder Workspace · " + folder_name + " · " + std::to_string(asset_count) + " 项资产";
-        if (!newest_name.empty()) summary += " · 最新 " + utf8_truncate(newest_name, 28);
-
-        out["ok"] = true;
-        out["is_git"] = false;
-        out["workspace_kind"] = "folder";
-        out["asset_count"] = asset_count;
-        out["latest_asset"] = newest_name;
-        out["folder_summary"] = summary;
-        out["files"] = Json::array();
-        out["lines"] = Json::array();
-        return out;
-    }
-
-    std::wstring git = quote_arg_w(resolve_git_exe());
-    auto head_r = run_headless_process(git + L" --no-optional-locks rev-parse --short HEAD", wdir, 6000, false);
-    std::string head = trim_ws(head_r.stdout_str);
-    auto tree_r = run_headless_process(git + L" --no-optional-locks rev-parse HEAD^{tree}", wdir, 6000, false);
-    std::string tree_hash = trim_ws(tree_r.stdout_str);
-    auto stat_r = run_headless_process(git + L" --no-optional-locks status --short", wdir, 6000, false);
-
-    auto diff_r = run_headless_process(git + L" --no-optional-locks diff --no-color --unified=3 HEAD", wdir, 10000, false);
-    std::string diff_txt = diff_r.stdout_str;
-    bool from_head = false;
-    if (trim_ws(diff_txt).empty()) {
-        auto show_r = run_headless_process(git + L" --no-optional-locks show --no-color --unified=3 --format= -1 HEAD", wdir, 10000, false);
-        diff_txt = show_r.stdout_str;
-        from_head = true;
-    }
-
-    struct FileBucket {
-        std::string file;
-        int add = 0;
-        int del = 0;
-        Json lines = Json::array();
-    };
-    std::vector<FileBucket> buckets;
-    std::istringstream iss(diff_txt);
-    std::string ln;
-    int old_ln = 0, new_ln = 0;
-    bool in_hunk = false;
-    int line_cap = std::max(60, max_lines_per_file);
-
-    while (std::getline(iss, ln)) {
-        if (!ln.empty() && ln.back() == '\r') ln.pop_back();
-        if (ln.rfind("+++ b/", 0) == 0) {
-            buckets.push_back({ ln.substr(6), 0, 0, Json::array() });
-            in_hunk = false;
-            continue;
-        }
-        if (ln.rfind("@@ ", 0) == 0) {
-            int oa = 0, ob = 0, na = 0, nb = 0;
-            if (sscanf_s(ln.c_str(), "@@ -%d,%d +%d,%d @@", &oa, &ob, &na, &nb) >= 3 ||
-                sscanf_s(ln.c_str(), "@@ -%d +%d,%d @@", &oa, &na, &nb) >= 2 ||
-                sscanf_s(ln.c_str(), "@@ -%d,%d +%d @@", &oa, &ob, &na) >= 2 ||
-                sscanf_s(ln.c_str(), "@@ -%d +%d @@", &oa, &na) >= 2) {
-                old_ln = oa;
-                new_ln = na;
-                in_hunk = true;
-            }
-            continue;
-        }
-        if (!in_hunk || buckets.empty() || ln.empty()) continue;
-        char prefix = ln[0];
-        if (prefix != '+' && prefix != '-' && prefix != ' ') continue;
-        if (ln.rfind("+++", 0) == 0 || ln.rfind("---", 0) == 0) continue;
-
-        auto& bk = buckets.back();
-        if (prefix == '+') ++bk.add;
-        else if (prefix == '-') ++bk.del;
-        if (static_cast<int>(bk.lines.as_array().size()) >= line_cap) continue;
-
-        Json dl = Json::object();
-        if (prefix == '+') {
-            dl["ln"] = new_ln++;
-            dl["type"] = "add";
-            dl["code"] = utf8_truncate(ln.substr(1), 180);
-        } else if (prefix == '-') {
-            dl["ln"] = old_ln++;
-            dl["type"] = "del";
-            dl["code"] = utf8_truncate(ln.substr(1), 180);
-        } else {
-            dl["ln"] = new_ln++;
-            ++old_ln;
-            dl["type"] = "ctx";
-            dl["code"] = utf8_truncate(ln.substr(1), 180);
-        }
-        bk.lines.push_back(std::move(dl));
-    }
-
-    int dirty_files = 0;
-    {
-        std::istringstream sis(stat_r.stdout_str);
-        std::string sl;
-        while (std::getline(sis, sl)) if (!trim_ws(sl).empty()) ++dirty_files;
-    }
-
-    Json files_arr = Json::array();
-    for (auto& bk : buckets) {
-        if (bk.lines.as_array().empty()) continue;
-        Json fobj = Json::object();
-        fobj["file"] = bk.file;
-        fobj["add"] = bk.add;
-        fobj["del"] = bk.del;
-        fobj["lines"] = bk.lines;
-        files_arr.push_back(std::move(fobj));
-    }
-
-    out["ok"] = !head.empty();
-    out["is_git"] = true;
-    out["workspace_kind"] = "git";
-    out["head"] = head;
-    out["tree_hash"] = tree_hash.substr(0, std::min<size_t>(tree_hash.size(), 12));
-    out["dirty_files"] = dirty_files;
-    out["from_head"] = from_head;
-    out["file_count"] = static_cast<int>(files_arr.as_array().size());
-    if (!files_arr.as_array().empty()) {
-        out["file"] = files_arr.as_array()[0].get_str("file");
-        out["lines"] = files_arr.as_array()[0].at_or_null("lines");
-    } else {
-        out["file"] = "(工作区干净 · HEAD " + head + ")";
-        out["lines"] = Json::array();
-    }
-    out["files"] = std::move(files_arr);
-    return out;
-}
-
 Json LiveBridge::read_timeline_review_cues() {
+    static std::mutex mu;
+    static int64_t last_ms = 0;
+    static Json cached;
+    int64_t now = now_epoch_ms();
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        if (last_ms > 0 && (now - last_ms) < 60000LL && cached.is_object()) return cached;
+    }
     auto arch_root = resolve_dsh_root() / L"workspaces" / L"media-reviews";
     std::filesystem::path newest_md;
     std::filesystem::file_time_type newest_mt{};
@@ -397,11 +258,31 @@ Json LiveBridge::read_timeline_review_cues() {
     out["source_exists"] = found_md;
     out["source_path"] = found_md ? wide_to_utf8(newest_md.wstring()) : "";
     out["cues"] = std::move(cues);
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        cached = out;
+        last_ms = now;
+    }
     return out;
 }
 
-// Multi-root recursive dynamic asset scanner (00-视觉定稿主库-Master, S1~S3, 04-3D实机试玩场, 视频工程)
+// Multi-root recursive dynamic asset scanner
 Json LiveBridge::list_workspace_media(int max_items) {
+    static std::mutex mu;
+    static int64_t last_ms = 0;
+    static int last_max = 0;
+    static Json cached = Json::array();
+    int64_t now = now_epoch_ms();
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        if (last_ms > 0 && (now - last_ms) < 45000LL && last_max >= max_items) {
+            if (static_cast<int>(cached.as_array().size()) <= max_items) return cached;
+            Json trimmed = Json::array();
+            for (int i = 0; i < max_items; ++i) trimmed.push_back(cached.as_array()[i]);
+            return trimmed;
+        }
+    }
+
     Json arr = Json::array();
     struct ScanRoot { std::wstring dir; std::string tag; int max_depth; };
     const std::vector<ScanRoot> roots = {
@@ -455,6 +336,12 @@ Json LiveBridge::list_workspace_media(int max_items) {
         m["bytes"] = static_cast<int64_t>(e.bytes);
         arr.push_back(std::move(m));
         ++cnt;
+    }
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        cached = arr;
+        last_max = max_items;
+        last_ms = now;
     }
     return arr;
 }

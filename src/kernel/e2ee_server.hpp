@@ -1,5 +1,5 @@
 #pragma once
-// Native Winsock2 + Windows CNG AES-256-GCM E2EE LAN Server (0.0.0.0:18792) for ShuJi v1.0.0
+// Native Winsock2 + Windows CNG AES-256-GCM E2EE LAN Server (0.0.0.0:18792) for ShuJi v1.1.0
 // Wire envelope: { v: 1, dev, seq, ts, iv, tag, ct } with AAD "v|dev|seq|ts" + ReplayGuard sliding window (256)
 // Supports lossless :18790 pairing import + encrypted mobile push event queue (hub_ask / vd_review / tidal_handoff)
 #include <winsock2.h>
@@ -16,6 +16,7 @@
 #include <vector>
 #include "../common/json.hpp"
 #include "../common/win_util.hpp"
+#include "skill_doc.hpp"
 
 namespace shuji {
 
@@ -367,7 +368,7 @@ private:
             Json h = Json::object();
             h["ok"] = true;
             h["service"] = "shujid-e2ee";
-            h["version"] = "1.1.0";
+            h["version"] = kShujiVersion;
             h["protocol"] = "AES-256-GCM-AAD-v1";
             h["lan_bind"] = "0.0.0.0:" + std::to_string(port_);
             h["paired_devices"] = static_cast<int>(pub_devs.as_array().size());

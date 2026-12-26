@@ -1,5 +1,5 @@
 #pragma once
-// Native OS winsqlite3 (SQLite WAL) Microkernel Store for ShuJi v1.0.0
+// Native OS winsqlite3 (SQLite WAL) Microkernel Store for ShuJi v1.1.0
 #include <winsqlite/winsqlite3.h>
 #include <filesystem>
 #include <mutex>
@@ -20,8 +20,14 @@ public:
     bool open(const std::filesystem::path& db_path, std::string* err = nullptr);
     void close();
 
-    // Full snapshot for shuji-studio.exe and ShuJi Companion.apk E2EE sync
-    Json get_full_snapshot();
+    // Slim snapshot (<=120 KB budget) & on-demand thread history pagination
+    Json get_full_snapshot(int msg_limit = 20, bool slim_messages = true);
+    Json get_thread_history(const std::string& thread_id, int64_t before_id = 0, int limit = 30);
+
+    // Persistent queued messages when target seat is running and queue_mode == "queue" 
+    Json enqueue_queued_message(const std::string& thread_id, const std::string& prompt, const std::string& exec_mode);
+    std::vector<Json> pop_queued_messages(const std::string& thread_id);
+    Json list_queued_messages(const std::string& thread_id = "");
 
     // Workspaces (customizable in-place rename, create without dummy seat, delete)
     Json rename_workspace(const std::string& ws_id, const std::string& new_name);
@@ -45,10 +51,12 @@ public:
     Json attach_worker_session(const std::string& seat_id, const std::string& worker_sid,
                                const std::string& engine_label, int quota_pct);
     Json complete_worker_handback(const std::string& seat_id);
-    Json set_engine_off(const std::string& engine_key, bool disabled);
+    Json set_engine_off(const std::string& engine_key, bool disabled, bool manual = true);
+    bool is_engine_manually_off(const std::string& engine_key);
+    bool is_engine_auto_off(const std::string& engine_key);
     Json update_engine_quota(const std::string& engine_key, int quota_pct);
     void update_engine_live_stats(const std::string& engine_key, int quota_5h, int quota_7d,
-                                  bool online, double kv_hit_pct);
+                                  bool online, double kv_hit_pct, bool exhausted = false);
 
     // Messages & In-Thread dialogue / annotations / cuts / tidal handoff / live mirroring
     Json append_message(const std::string& thread_id, const std::string& role,

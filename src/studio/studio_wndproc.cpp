@@ -1,4 +1,4 @@
-// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.0.0)
+// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.1.0)
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {
@@ -18,7 +18,8 @@ void add_tray_icon(StudioApp* app) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SHUJI_TRAY;
     nid.hIcon = app->tray_hicon;
-    wcsncpy_s(nid.szTip, L"枢机 · 星弧海澜 v1.2.0", _TRUNCATE);
+    const bool en_tip = (app->state.ov.ui_language == "en-US");
+    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.1.0" : L"枢机 · 星弧海澜 v1.1.0", _TRUNCATE);
     if (Shell_NotifyIconW(NIM_ADD, &nid)) {
         nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid);

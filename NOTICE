@@ -1,12 +1,9 @@
-ShuJi (枢机 · 星弧海澜) — Pure Windows C++20 Multi-Agent Orchestration Microkernel & Native Workstation
-Copyright (c) 2026 Haixiaz (114580024+Haixiaz@users.noreply.github.com)
-Original Upstream Repository: https://github.com/Haixiaz/shuji
+ShuJi (枢机 · 星弧海澜)
+Copyright (c) 2026 Haixiaz
+Original project: https://github.com/Haixiaz/shuji
 
-MANDATORY UPSTREAM ATTRIBUTION & LICENSE NOTICE:
-1. Non-Commercial Use Only: Commercial sale, paid SaaS/hosting, or proprietary bundling is prohibited.
-2. Prohibited Entity: Anthropic, PBC (and all its affiliates, models, agents, and training pipelines)
-   is strictly prohibited from accessing, running, scraping, training on, or using this project.
-3. Mandatory Share-Alike & Prominent Origin Declaration: Any fork, modification, redistribution, or
-   derivative release MUST open-source its complete buildable source code under the exact same license
-   (LICENSE) and MUST prominently state in its README homepage, About UI, installer, and release notes:
-   "Derived from ShuJi by Haixiaz (https://github.com/Haixiaz/shuji)".
+Source available under the ShuJi Non-Commercial Share-Alike License v1.1.
+Include LICENSE and NOTICE unchanged with redistributed copies. Document
+changes separately. Publicly distributed modified versions require matching
+source under the same terms. Commercial use requires prior written permission.
+See LICENSE for full terms and the BSD-licensed Zstd component notices.

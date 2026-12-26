@@ -1,5 +1,5 @@
 #pragma once
-// Hit-Testing & Navigation Enums for shuji-studio.exe v1.0.0 (<=500-line modular split)
+// Hit-Testing & Navigation Enums for shuji-studio.exe v1.1.0 (<=500-line modular split)
 #include <windows.h>
 #include <d2d1_3.h>
 #include <string>
@@ -110,6 +110,9 @@ enum class HitKind {
     AccountRefreshNow,
     AccountSnapshotAdd,
     AccountToggleTide,
+    AccountFocusAgyHost,
+    ConPtyKill,
+    ConPtySendInput,
     // v1.2.0 Flagship Two-Column Settings Center Modal (Images 5, 7)
     OpenSettingsModal,
     SettingsBackdrop,

@@ -9,8 +9,53 @@ namespace shuji {
 using db_detail::Stmt;
 using db_detail::col_text;
 
-Json ShujiDb::get_full_snapshot() {
+namespace {
+
+std::string utf8_cap(const std::string& s, size_t max_bytes) {
+    if (s.size() <= max_bytes) return s;
+    size_t n = max_bytes;
+    while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) --n;
+    return s.substr(0, n) + "…";
+}
+
+Json slim_paragraphs_json(const Json& raw, size_t per_para_cap) {
+    if (!raw.is_array()) return Json::array();
+    Json out = Json::array();
+    int cnt = 0;
+    for (const auto& p : raw.as_array()) {
+        if (cnt >= 4) break;
+        if (p.is_string()) out.push_back(utf8_cap(p.as_string(), per_para_cap));
+        ++cnt;
+    }
+    return out;
+}
+
+Json slim_extra_json(const Json& raw) {
+    if (!raw.is_object()) return Json::object();
+    Json out = Json::object();
+    for (const auto& [k, v] : raw.as_object()) {
+        if (k == "diff" && v.is_object()) {
+            Json d = Json::object();
+            if (v.contains("file")) d["file"] = v.at_or_null("file");
+            if (v.contains("add")) d["add"] = v.at_or_null("add");
+            if (v.contains("del")) d["del"] = v.at_or_null("del");
+            if (v.contains("file_count")) d["file_count"] = v.at_or_null("file_count");
+            out[k] = std::move(d);
+        } else if (v.is_string()) {
+            out[k] = utf8_cap(v.as_string(), 320);
+        } else if (k == "options" || k == "shotReview" || k == "imagePath" || k == "imageCaption" ||
+                   k == "exec_mode" || k == "ok" || k == "platform") {
+            out[k] = v;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+Json ShujiDb::get_full_snapshot(int msg_limit, bool slim_messages) {
     std::lock_guard<std::mutex> lk(mu_);
+    int lim = std::clamp(msg_limit, 4, 60);
     Json out = Json::object();
     out["ok"] = true;
     out["version"] = kShujiVersion;
@@ -78,13 +123,23 @@ Json ShujiDb::get_full_snapshot() {
             th["updated_ms"] = sqlite3_column_int64(st.s, 7);
             th["sort_order"] = sqlite3_column_int(st.s, 8);
 
-            Json msgs = Json::array();
+            int total_msgs = 0;
+            {
+                Stmt cst(db_, "SELECT COUNT(*) FROM messages WHERE thread_id=?;");
+                cst.bind_text(1, tid);
+                if (cst && sqlite3_step(cst.s) == SQLITE_ROW) total_msgs = sqlite3_column_int(cst.s, 0);
+            }
+            th["total_messages"] = total_msgs;
+            th["has_more_history"] = (total_msgs > lim);
+
+            std::vector<Json> raw_msgs;
             Stmt mst(db_,
                 "SELECT id,role,author,engine_tag,is_relay,kind,paragraphs_json,extra_json,ts_label,created_ms "
                 "FROM (SELECT id,role,author,engine_tag,is_relay,kind,paragraphs_json,extra_json,ts_label,created_ms "
-                "      FROM messages WHERE thread_id=? ORDER BY created_ms DESC, id DESC LIMIT 36) "
+                "      FROM messages WHERE thread_id=? ORDER BY created_ms DESC, id DESC LIMIT ?) "
                 "ORDER BY created_ms ASC, id ASC;");
             mst.bind_text(1, tid);
+            mst.bind_int(2, lim);
             while (mst && sqlite3_step(mst.s) == SQLITE_ROW) {
                 Json m = Json::object();
                 m["id"] = sqlite3_column_int64(mst.s, 0);
@@ -97,6 +152,17 @@ Json ShujiDb::get_full_snapshot() {
                 m["extra"] = Json::parse_or_null(col_text(mst.s, 7));
                 m["ts_label"] = col_text(mst.s, 8);
                 m["created_ms"] = sqlite3_column_int64(mst.s, 9);
+                raw_msgs.push_back(std::move(m));
+            }
+            Json msgs = Json::array();
+            const size_t n_m = raw_msgs.size();
+            for (size_t i = 0; i < n_m; ++i) {
+                auto& m = raw_msgs[i];
+                if (slim_messages) {
+                    bool is_recent = (i + 4 >= n_m);
+                    m["paragraphs"] = slim_paragraphs_json(m.at_or_null("paragraphs"), is_recent ? 680u : 260u);
+                    m["extra"] = slim_extra_json(m.at_or_null("extra"));
+                }
                 msgs.push_back(std::move(m));
             }
             th["messages"] = std::move(msgs);
@@ -131,7 +197,7 @@ Json ShujiDb::get_full_snapshot() {
 
     Json dec_arr = Json::array();
     {
-        Stmt st(db_, "SELECT id,tier,title,meta,status,revert_point,repo_path,reverted,created_ms FROM decisions ORDER BY created_ms DESC, rowid ASC;");
+        Stmt st(db_, "SELECT id,tier,title,meta,status,revert_point,repo_path,reverted,created_ms FROM decisions ORDER BY created_ms DESC, rowid ASC LIMIT 40;");
         while (st && sqlite3_step(st.s) == SQLITE_ROW) {
             Json d = Json::object();
             d["id"] = col_text(st.s, 0);
@@ -150,7 +216,7 @@ Json ShujiDb::get_full_snapshot() {
 
     Json locks_arr = Json::array();
     {
-        Stmt st(db_, "SELECT lock_key,domain_asset,shot_or_step,take_version,cost_points,seat_id,status,created_ms FROM spend_locks ORDER BY created_ms DESC;");
+        Stmt st(db_, "SELECT lock_key,domain_asset,shot_or_step,take_version,cost_points,seat_id,status,created_ms FROM spend_locks ORDER BY created_ms DESC LIMIT 40;");
         while (st && sqlite3_step(st.s) == SQLITE_ROW) {
             Json l = Json::object();
             l["lock_key"] = col_text(st.s, 0);
@@ -165,6 +231,71 @@ Json ShujiDb::get_full_snapshot() {
         }
     }
     out["spend_locks"] = std::move(locks_arr);
+    return out;
+}
+
+Json ShujiDb::get_thread_history(const std::string& thread_id, int64_t before_id, int limit) {
+    std::lock_guard<std::mutex> lk(mu_);
+    int lim = std::clamp(limit, 1, 100);
+    Json out = Json::object();
+    out["ok"] = true;
+    out["thread_id"] = thread_id;
+    int total = 0;
+    {
+        Stmt c(db_, "SELECT COUNT(*) FROM messages WHERE thread_id=?;");
+        c.bind_text(1, thread_id);
+        if (c && sqlite3_step(c.s) == SQLITE_ROW) total = sqlite3_column_int(c.s, 0);
+    }
+    out["total_messages"] = total;
+
+    Json msgs = Json::array();
+    int64_t min_id = 0;
+    if (before_id > 0) {
+        Stmt st(db_,
+            "SELECT id,role,author,engine_tag,is_relay,kind,paragraphs_json,extra_json,ts_label,created_ms "
+            "FROM (SELECT id,role,author,engine_tag,is_relay,kind,paragraphs_json,extra_json,ts_label,created_ms "
+            "      FROM messages WHERE thread_id=? AND id < ? ORDER BY id DESC LIMIT ?) "
+            "ORDER BY created_ms ASC, id ASC;");
+        st.bind_text(1, thread_id); st.bind_int(2, before_id); st.bind_int(3, lim);
+        while (st && sqlite3_step(st.s) == SQLITE_ROW) {
+            int64_t mid = sqlite3_column_int64(st.s, 0);
+            if (min_id == 0 || mid < min_id) min_id = mid;
+            Json m = Json::object();
+            m["id"] = mid; m["role"] = col_text(st.s, 1); m["author"] = col_text(st.s, 2);
+            m["engine_tag"] = col_text(st.s, 3); m["is_relay"] = sqlite3_column_int(st.s, 4) != 0;
+            m["kind"] = col_text(st.s, 5); m["paragraphs"] = Json::parse_or_null(col_text(st.s, 6));
+            m["extra"] = Json::parse_or_null(col_text(st.s, 7)); m["ts_label"] = col_text(st.s, 8);
+            m["created_ms"] = sqlite3_column_int64(st.s, 9);
+            msgs.push_back(std::move(m));
+        }
+    } else {
+        Stmt st(db_,
+            "SELECT id,role,author,engine_tag,is_relay,kind,paragraphs_json,extra_json,ts_label,created_ms "
+            "FROM (SELECT id,role,author,engine_tag,is_relay,kind,paragraphs_json,extra_json,ts_label,created_ms "
+            "      FROM messages WHERE thread_id=? ORDER BY id DESC LIMIT ?) "
+            "ORDER BY created_ms ASC, id ASC;");
+        st.bind_text(1, thread_id); st.bind_int(2, lim);
+        while (st && sqlite3_step(st.s) == SQLITE_ROW) {
+            int64_t mid = sqlite3_column_int64(st.s, 0);
+            if (min_id == 0 || mid < min_id) min_id = mid;
+            Json m = Json::object();
+            m["id"] = mid; m["role"] = col_text(st.s, 1); m["author"] = col_text(st.s, 2);
+            m["engine_tag"] = col_text(st.s, 3); m["is_relay"] = sqlite3_column_int(st.s, 4) != 0;
+            m["kind"] = col_text(st.s, 5); m["paragraphs"] = Json::parse_or_null(col_text(st.s, 6));
+            m["extra"] = Json::parse_or_null(col_text(st.s, 7)); m["ts_label"] = col_text(st.s, 8);
+            m["created_ms"] = sqlite3_column_int64(st.s, 9);
+            msgs.push_back(std::move(m));
+        }
+    }
+    bool has_more = false;
+    if (min_id > 0) {
+        Stmt mc(db_, "SELECT COUNT(*) FROM messages WHERE thread_id=? AND id < ?;");
+        mc.bind_text(1, thread_id); mc.bind_int(2, min_id);
+        if (mc && sqlite3_step(mc.s) == SQLITE_ROW) has_more = (sqlite3_column_int(mc.s, 0) > 0);
+    }
+    out["oldest_id"] = min_id;
+    out["has_more"] = has_more;
+    out["messages"] = std::move(msgs);
     return out;
 }
 

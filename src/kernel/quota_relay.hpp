@@ -1,6 +1,6 @@
 #pragma once
 // Live 3-Vendor (AGY / Codex / DSH) 5H+7D Dual-Pool Telemetry Relay + Cooldown Circuit Breaker
-// + Seat-Scoped ctx_vault Anchor + Real Git Worktree Isolation + Zero-Orphan Worker Session Relay (ShuJi v1.0.0)
+// + Seat-Scoped ctx_vault Anchor + Real Git Worktree Isolation + Zero-Orphan Worker Session Relay (ShuJi v1.1.0)
 #include <algorithm>
 #include <filesystem>
 #include <string>
@@ -220,7 +220,7 @@ public:
         int target_q = 0;
         for (const auto& t : tel) if (t.key == target) target_q = t.quota_5h_pct;
         db.attach_worker_session(seat_id, worker_sid, target + " 小时工 · 隔离续接", target_q);
-        if (from_engine == "Codex") db.set_engine_off("Codex", true);
+        if (from_engine == "Codex") db.set_engine_off("Codex", true, false);
 
         Json ho_extra = Json::object();
         ho_extra["worktree"] = wt;

@@ -1,5 +1,5 @@
 #pragma once
-// ShuJi Microkernel Core Class Declaration (ShuJi v1.0.0 modular split <= 500 lines)
+// ShuJi Microkernel Core Class Declaration (ShuJi v1.1.0 modular split <= 500 lines)
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -48,10 +48,18 @@ public:
 
     Json handle_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id = "");
     Json handle_v12_rpc(const std::string& method, const Json& params);
+    Json handle_mobile_and_ext_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id);
+    Json handle_mobile_media_rpc(const std::string& method, const Json& params);
     Json handle_mcp_tool(const std::string& tool, const Json& args, bool is_worker);
     void set_shutdown_cb(std::function<void()> cb) { on_shutdown_ = std::move(cb); }
 
 private:
+    int64_t bump_revision() { return snapshot_revision_.fetch_add(1) + 1; }
+    bool is_seat_running(const std::string& tid);
+    void flush_queued_messages_for_idle_seats();
+    static void stop_tide_companion_window();
+    static void trim_snapshot_budget(Json& snap, bool include_full);
+
     Json handle_send_message(const Json& params);
     void dispatch_to_seat_async(const std::string& target_id, const std::string& plat,
                                 const std::string& sid, const std::string& repo,
@@ -62,11 +70,11 @@ private:
 
     void refresh_plugins_cache();
     void refresh_slow_telemetry();
-    void sync_single_seat(const std::string& sid_key, const std::string& sname,
+    bool sync_single_seat(const std::string& sid_key, const std::string& sname,
                           const std::string& plat, const std::string& sess,
                           bool is_worker_relay, Json* out_exec_steps = nullptr);
     void refresh_fast_sessions();
-    Json build_full_snapshot();
+    Json build_full_snapshot(int64_t since_revision = 0, bool include_full = false);
 
     static bool is_transient_network_error(const std::string& err);
 
@@ -75,13 +83,19 @@ private:
     ReviewTriageManager triage_;
     std::vector<LiveEngineQuota> last_probed_tel_;
     std::atomic<bool> codex_disabled_{ false };
+    std::atomic<bool> codex_manual_disabled_{ false };
+    std::atomic<bool> codex_auto_disabled_{ false };
     std::atomic<int> guard_blocked_count_{ 0 };
+    std::atomic<int64_t> snapshot_revision_{ 1 };
+    std::atomic<bool> screen_privacy_on_{ false };
     std::atomic<bool> bg_stop_{ false };
     std::thread th_slow_;
     std::thread th_fast_;
     std::function<void()> on_shutdown_;
 
     std::mutex cache_mu_;
+    std::string cached_slow_hash_;
+    std::string cached_fast_hash_;
     Json cached_telemetry_;
     double cached_kv_hit_ = 0.0;
     Json cached_live_diffs_;
