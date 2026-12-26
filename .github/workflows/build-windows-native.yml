@@ -33,17 +33,19 @@ jobs:
         shell: pwsh
         run: |
           $testDir = Join-Path $env:RUNNER_TEMP "shuji-ci-install"
-          $setupExe = Join-Path $PWD "dist\ShuJi-Setup-v1.1.0-win64.exe"
+          $setupExe = Join-Path $PWD "dist\ShuJi-Setup-v1.3.1-win64.exe"
           Start-Process -FilePath $setupExe -ArgumentList "--silent", "--portable", "--no-shortcuts", "--no-registry", "--dir", $testDir -Wait -NoNewWindow
           & "$testDir\bin\shujid.exe" --version
           & "$testDir\bin\shujid.exe" --e2ee-selftest
           if ($LASTEXITCODE -ne 0) { throw "E2EE selftest failed" }
+          & "$testDir\bin\shuji-studio.exe" --selftest-blocker-toast "$testDir\toast_selftest.json"
+          if ($LASTEXITCODE -ne 0) { throw "Silent blocker toast selftest failed" }
 
       - name: Upload Native Offline Installer & Portable Archive
         uses: actions/upload-artifact@v4
         with:
-          name: ShuJi-v1.1.0-win64-Native
+          name: ShuJi-v1.3.1-win64-Native
           path: |
-            dist/ShuJi-Setup-v1.1.0-win64.exe
-            dist/ShuJi-Portable-v1.1.0-win64.zip
+            dist/ShuJi-Setup-v1.3.1-win64.exe
+            dist/ShuJi-Portable-v1.3.1-win64.zip
             dist/SHA256SUMS.txt

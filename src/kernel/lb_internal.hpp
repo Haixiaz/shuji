@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <regex>
 #include <set>
 #include <sstream>
 
@@ -258,6 +259,32 @@ inline std::string extract_first_existing_image(const std::string& text) {
     return {};
 }
 
+
+inline std::vector<std::string> extract_task_codes(const std::string& text) {
+    std::vector<std::string> out;
+    if (text.empty()) return out;
+    static const std::regex re_task_code(R"(\b(T-[0-9A-Fa-f]{4})\b)");
+    std::set<std::string> seen;
+    for (auto it = std::sregex_iterator(text.begin(), text.end(), re_task_code);
+         it != std::sregex_iterator(); ++it) {
+        std::string code = it->str(1);
+        if (seen.insert(code).second) out.push_back(std::move(code));
+    }
+    return out;
+}
+
+inline std::string winhttp_read_response_body(HINTERNET hReq, size_t max_bytes) {
+    std::string body;
+    DWORD avail = 0;
+    while (WinHttpQueryDataAvailable(hReq, &avail) && avail > 0 && body.size() < max_bytes) {
+        std::string chunk(avail, '\0');
+        DWORD got = 0;
+        if (!WinHttpReadData(hReq, chunk.data(), avail, &got) || got == 0) break;
+        chunk.resize(got);
+        body.append(chunk);
+    }
+    return body;
+}
 
 std::filesystem::path find_dsh_session_zstd(const std::string& session_id);
 std::vector<std::string> decode_dsh_zstd_tail_lines(const std::filesystem::path& zf, size_t max_tail_bytes = 2600000);

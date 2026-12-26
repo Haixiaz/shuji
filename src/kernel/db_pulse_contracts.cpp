@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 — SQLite Store for Pulse Sync (team_events, session_sync_cursors) & shared_contracts
+// 脉搏增量事件流（team_events）、会话同步游标（session_sync_cursors）与公共契约 SQLite 持久化层
 #include "db_internal.hpp"
 #include "../common/win_util.hpp"
 #include <algorithm>
@@ -56,6 +56,24 @@ int64_t ShujiDb::get_latest_team_event_seq() {
     return 0;
 }
 
+namespace {
+
+bool is_stale_or_closed_pulse_stage(const std::string& stage_raw) {
+    std::string lo = to_lower_ascii(stage_raw);
+    return lo.find("superseded") != std::string::npos ||
+           lo.find("approved") != std::string::npos ||
+           lo.find("done") != std::string::npos ||
+           lo.find("archived") != std::string::npos ||
+           lo.find("rejected") != std::string::npos ||
+           stage_raw.find("被替代") != std::string::npos ||
+           stage_raw.find("通过") != std::string::npos ||
+           stage_raw.find("已结") != std::string::npos ||
+           stage_raw.find("已阅归档") != std::string::npos ||
+           stage_raw.find("驳回") != std::string::npos;
+}
+
+} // namespace
+
 Json ShujiDb::pull_team_events_for_session(
     const std::string& session_id, const std::string& platform,
     const std::string& seat_id, int limit)
@@ -63,11 +81,16 @@ Json ShujiDb::pull_team_events_for_session(
     std::lock_guard<std::mutex> lk(mu_);
     int64_t now = now_epoch_ms();
     int64_t prev_seq = 0;
+    bool has_cursor = false;
     if (!session_id.empty()) {
         Stmt cq(db_, "SELECT last_seq FROM session_sync_cursors WHERE session_id=?;");
         cq.bind_text(1, session_id);
-        if (cq && sqlite3_step(cq.s) == SQLITE_ROW) prev_seq = sqlite3_column_int64(cq.s, 0);
+        if (cq && sqlite3_step(cq.s) == SQLITE_ROW) {
+            prev_seq = sqlite3_column_int64(cq.s, 0);
+            has_cursor = true;
+        }
     }
+    bool cold_start = !has_cursor;
     int64_t latest_seq = 0;
     {
         Stmt mq(db_, "SELECT COALESCE(MAX(seq), 0) FROM team_events;");
@@ -76,7 +99,8 @@ Json ShujiDb::pull_team_events_for_session(
 
     Json events = Json::array();
     if (latest_seq > prev_seq) {
-        int lim = std::clamp(limit, 1, 64);
+        int lim = cold_start ? 32 : std::clamp(limit, 1, 64);
+        int64_t cutoff_ms = now - 24LL * 3600LL * 1000LL;
         std::vector<Json> tmp;
         Stmt eq(db_,
             "SELECT seq,event_uid,actor_seat,actor_session_id,stage,task_code,room_id,"
@@ -85,12 +109,19 @@ Json ShujiDb::pull_team_events_for_session(
         eq.bind_int(1, prev_seq);
         eq.bind_int(2, lim);
         while (eq && sqlite3_step(eq.s) == SQLITE_ROW) {
+            std::string stage = col_text(eq.s, 4);
+            int64_t c_ms = static_cast<int64_t>(sqlite3_column_int64(eq.s, 11));
+            if (cold_start) {
+                // 新接入会话首次建游标时过滤已结/被替代与超过 24h 的陈旧流水，仅保留最近 <=3 条活跃未结动态
+                if (c_ms < cutoff_ms || is_stale_or_closed_pulse_stage(stage)) continue;
+                if (tmp.size() >= 3) break;
+            }
             Json e = Json::object();
             e["seq"] = static_cast<int64_t>(sqlite3_column_int64(eq.s, 0));
             e["event_uid"] = col_text(eq.s, 1);
             e["actor_seat"] = col_text(eq.s, 2);
             e["actor_session_id"] = col_text(eq.s, 3);
-            e["stage"] = col_text(eq.s, 4);
+            e["stage"] = stage;
             e["task_code"] = col_text(eq.s, 5);
             e["room_id"] = col_text(eq.s, 6);
             e["summary"] = col_text(eq.s, 7);
@@ -98,7 +129,7 @@ Json ShujiDb::pull_team_events_for_session(
             Json tm = Json::parse_or_null(col_text(eq.s, 9));
             e["target_mentions"] = tm.is_array() ? std::move(tm) : Json::array();
             e["ws_id"] = col_text(eq.s, 10);
-            e["created_ms"] = static_cast<int64_t>(sqlite3_column_int64(eq.s, 11));
+            e["created_ms"] = c_ms;
             tmp.push_back(std::move(e));
         }
         std::reverse(tmp.begin(), tmp.end());
@@ -123,6 +154,7 @@ Json ShujiDb::pull_team_events_for_session(
     Json out = Json::object();
     out["ok"] = true;
     out["session_id"] = session_id;
+    out["cold_start"] = cold_start;
     out["prev_seq"] = prev_seq;
     out["latest_seq"] = latest_seq;
     out["events"] = std::move(events);

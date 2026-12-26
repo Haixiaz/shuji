@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 — Built-In Zero-Friction Pulse Sync + Shared Contracts Extractor
+// 枢机内置无感脉搏增量同步引擎与跨席公共契约提取模块
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "shujid_kernel.hpp"
@@ -241,12 +241,10 @@ void ShujiKernel::ingest_external_pulse_sources(bool force) {
         }
     }
 
-    // 2. Read-only incremental ingestion of Codex 跨端工作台\运行\看板.json (NEVER writes to it!)
+    // 2. Optional read-only incremental ingestion of an external board JSON when explicitly configured
     if (!get_env_utf8(L"SHUJI_CODEX_BOARD_PATH_OVERRIDE").empty()) {
         std::string ov = get_env_utf8(L"SHUJI_CODEX_BOARD_PATH_OVERRIDE");
-        std::filesystem::path kp = !ov.empty()
-            ? std::filesystem::path(utf8_to_wide(ov))
-            : std::filesystem::path();
+        std::filesystem::path kp = std::filesystem::path(utf8_to_wide(ov));
         if (std::filesystem::exists(kp, ec)) {
             uint64_t sz = std::filesystem::file_size(kp, ec);
             auto mt = std::filesystem::last_write_time(kp, ec).time_since_epoch().count();
@@ -305,25 +303,43 @@ Json ShujiKernel::handle_hook_sync_pull(const Json& params) {
 
     Json pulled = db_.pull_team_events_for_session(sid, plat, seat, 24);
     const Json& events = pulled.at_or_null("events");
-    bool has_updates = events.is_array() && !events.as_array().empty();
-    Json contracts = has_updates ? db_.list_shared_contracts(ws, 12) : Json::array();
-    if (has_updates && contracts.as_array().empty() && !ws.empty()) {
+    bool cold_start = pulled.get_bool("cold_start", false);
+    bool has_events = events.is_array() && !events.as_array().empty();
+    Json contracts = (has_events || cold_start) ? db_.list_shared_contracts(ws, 12) : Json::array();
+    if ((has_events || cold_start) && contracts.as_array().empty() && !ws.empty()) {
         contracts = db_.list_shared_contracts("", 6);
     }
-    std::string text = has_updates
-        ? format_pulse_sync_block(pulled.get_int("prev_seq"), pulled.get_int("latest_seq"),
-                                  events, contracts, seat, sid, plat)
-        : std::string();
+    std::string text;
+    if (has_events) {
+        text = format_pulse_sync_block(pulled.get_int("prev_seq"), pulled.get_int("latest_seq"),
+                                       events, contracts, seat, sid, plat);
+    } else if (cold_start && contracts.is_array() && !contracts.as_array().empty()) {
+        text = "[枢机公共契约速查 · 已锚定游标 seq=" + std::to_string(pulled.get_int("latest_seq")) + "]\n";
+        int shown = 0;
+        for (const auto& sc : contracts.as_array()) {
+            if (shown >= 3) break;
+            std::string syms;
+            if (sc.at_or_null("exported_symbols").is_array()) {
+                for (const auto& s : sc.at_or_null("exported_symbols").as_array()) {
+                    if (!syms.empty()) syms += ", ";
+                    syms += s.as_string();
+                }
+            }
+            text += "- " + sc.get_str("module_path") + (syms.empty() ? "" : (" [" + syms + "]")) + "\n";
+            ++shown;
+        }
+    }
 
     Json out = Json::object();
     out["ok"] = true;
+    out["cold_start"] = cold_start;
     out["has_updates"] = !text.empty();
     out["session_id"] = sid;
     out["platform"] = plat;
     out["seat_id"] = seat;
     out["prev_seq"] = pulled.get_int("prev_seq");
     out["latest_seq"] = pulled.get_int("latest_seq");
-    out["event_count"] = has_updates ? static_cast<int>(events.as_array().size()) : 0;
+    out["event_count"] = has_events ? static_cast<int>(events.as_array().size()) : 0;
     out["contracts_count"] = contracts.is_array() ? static_cast<int>(contracts.as_array().size()) : 0;
     out["text"] = std::move(text);
     return out;

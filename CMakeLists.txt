@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 cmake_policy(SET CMP0091 NEW)
-project(ShuJiNative VERSION 1.3.0 LANGUAGES C CXX)
+project(ShuJiNative VERSION 1.3.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,10 +38,10 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/res/shuji.ico")
 endif()
 
 # ---------------------------------------------------------------------------
-# 1. shujid.exe v1.3.0 — Headless Native Microkernel + 5-Tool MCP + E2EE :18792 + ConPTY
+# 1. shujid.exe v1.3.1 — Headless Native Microkernel + 6-Tool MCP + E2EE :18792 + ConPTY
 # ---------------------------------------------------------------------------
 add_executable(shujid
-    src/third_party/zstddeclib.c
+    third_party/zstddeclib.c
     src/kernel/gatekeeper_code.cpp
     src/kernel/gatekeeper_media_art.cpp
     src/kernel/db_schema.cpp
@@ -78,16 +78,17 @@ add_executable(shujid
     ${SHUJI_ICON_RC}
 )
 if(MSVC)
-    set_source_files_properties(src/third_party/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/W0")
+    set_source_files_properties(third_party/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/W0")
 endif()
-target_include_directories(shujid PRIVATE ${SHUJI_COMMON_INC} "${CMAKE_SOURCE_DIR}/src/third_party")
+target_compile_definitions(shujid PRIVATE SHUJI_RC_TARGET_KERNEL=1)
+target_include_directories(shujid PRIVATE ${SHUJI_COMMON_INC} "${CMAKE_SOURCE_DIR}/third_party")
 target_link_libraries(shujid PRIVATE
     winsqlite3 bcrypt ws2_32 winhttp windowscodecs
     mfplat mfreadwrite mfuuid ole32 shell32 shlwapi advapi32
 )
 
 # ---------------------------------------------------------------------------
-# 2. shuji-studio.exe v1.3.0 — Pure Native D3D11/HLSL + Direct2D 1.3 + DirectComposition
+# 2. shuji-studio.exe v1.3.1 — Pure Native D3D11/HLSL + Direct2D 1.3 + DirectComposition
 # ---------------------------------------------------------------------------
 add_executable(shuji-studio WIN32
     src/studio/gpu_init.cpp
@@ -143,25 +144,27 @@ target_link_libraries(shuji-studio PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# 3. shuji-tide.exe v1.3.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
+# 3. shuji-tide.exe v1.3.1 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
 # ---------------------------------------------------------------------------
 add_executable(shuji-tide WIN32
     src/tide/tide_main.cpp
     ${SHUJI_ICON_RC}
 )
+target_compile_definitions(shuji-tide PRIVATE SHUJI_RC_TARGET_TIDE=1)
 target_include_directories(shuji-tide PRIVATE ${SHUJI_COMMON_INC})
 target_link_libraries(shuji-tide PRIVATE
     d3d11 dxgi d2d1 dcomp user32 shell32 ole32
 )
 
 # ---------------------------------------------------------------------------
-# 4. shuji-uninstall.exe v1.3.0 — Pure Native Win32 Uninstaller
+# 4. shuji-uninstall.exe v1.3.1 — Pure Native Win32 Uninstaller
 # ---------------------------------------------------------------------------
 if(EXISTS "${CMAKE_SOURCE_DIR}/installer/uninstall_main.cpp")
 add_executable(shuji-uninstall WIN32
     installer/uninstall_main.cpp
     ${SHUJI_ICON_RC}
 )
+target_compile_definitions(shuji-uninstall PRIVATE SHUJI_RC_TARGET_UNINSTALL=1)
 target_include_directories(shuji-uninstall PRIVATE ${SHUJI_COMMON_INC})
 target_link_libraries(shuji-uninstall PRIVATE
     user32 shell32 advapi32 ole32 shlwapi d2d1 dwrite
@@ -173,20 +176,21 @@ endif()
 # ---------------------------------------------------------------------------
 if(EXISTS "${CMAKE_SOURCE_DIR}/installer/setup_main.cpp" AND EXISTS "${CMAKE_BINARY_DIR}/generated/payload_embedded.hpp")
 add_executable(shuji-setup WIN32
-    src/third_party/zstddeclib.c
+    third_party/zstddeclib.c
     installer/setup_main.cpp
     ${SHUJI_ICON_RC}
 )
 if(MSVC)
-    set_source_files_properties(src/third_party/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/W0")
+    set_source_files_properties(third_party/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/W0")
 endif()
 target_include_directories(shuji-setup PRIVATE
     ${SHUJI_COMMON_INC}
-    "${CMAKE_SOURCE_DIR}/src/third_party"
+    "${CMAKE_SOURCE_DIR}/third_party"
     "${CMAKE_BINARY_DIR}/generated"
 )
 target_link_libraries(shuji-setup PRIVATE
     d2d1 dwrite dwmapi windowscodecs user32 gdi32 shell32 ole32 uuid advapi32 shlwapi comdlg32 bcrypt
 )
-set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.3.0-win64")
+target_compile_definitions(shuji-setup PRIVATE SHUJI_RC_TARGET_SETUP=1)
+set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.3.1-win64")
 endif()

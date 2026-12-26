@@ -1,5 +1,5 @@
 #pragma once
-// Single-Workspace Pure Isolation & Privacy Mask Engine (ShuJi v1.3.0, <= 500 lines)
+// Single-Workspace Pure Isolation & Privacy Mask Engine (ShuJi v1.3.1, <= 500 lines)
 // Keeps real Antigravity / Codex / DeepSeek execution 100% live while strictly scoping UI visibility
 // to a single bound project directory and dynamically masking OS username / host path prefixes.
 #include <algorithm>

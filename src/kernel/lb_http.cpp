@@ -15,7 +15,7 @@ LiveHttpResult LiveBridge::winhttp_post_json(
     LiveHttpResult res;
     if (port <= 0 || port > 65535) return res;
 
-    HINTERNET hSession = WinHttpOpen(L"ShuJiKernel/1.1", WINHTTP_ACCESS_TYPE_NO_PROXY,
+    HINTERNET hSession = WinHttpOpen(L"ShuJiKernel/1.3", WINHTTP_ACCESS_TYPE_NO_PROXY,
                                      WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession) return res;
     WinHttpSetTimeouts(hSession, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
@@ -45,18 +45,7 @@ LiveHttpResult LiveBridge::winhttp_post_json(
                             WINHTTP_HEADER_NAME_BY_INDEX, &status_code, &sz, WINHTTP_NO_HEADER_INDEX);
         res.status = static_cast<int>(status_code);
 
-        DWORD avail = 0;
-        while (WinHttpQueryDataAvailable(hReq, &avail) && avail > 0) {
-            std::string chunk(avail, '\0');
-            DWORD got = 0;
-            if (WinHttpReadData(hReq, chunk.data(), avail, &got) && got > 0) {
-                chunk.resize(got);
-                res.body.append(chunk);
-                if (res.body.size() > 4 * 1024 * 1024) break;
-            } else {
-                break;
-            }
-        }
+        res.body = winhttp_read_response_body(hReq, 4 * 1024 * 1024);
         res.ok = (res.status >= 200 && res.status < 300);
         if (!res.body.empty()) res.json = Json::parse_or_null(res.body);
     }

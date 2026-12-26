@@ -11,7 +11,7 @@
 - **CMake**: `>= 3.24` (bundled with VS 2022 Build Tools or standalone)
 - **Node.js**: `>= 22.15` / `24.x` (used only at build time by `installer/pack_payload.mjs` for Zstd Level-19 payload compression and `scripts/audit-cleanroom.mjs`)
 
-> **Zero Third-Party C++ Package Manager Needed**: ShuJi requires no `vcpkg`, no `Conan`, no Boost, no Qt, and no Chromium/WebView2 SDK. Every runtime dependency is part of the Windows OS + bundled BSD Zstd decompressor (`src/third_party/`).
+> **Zero Third-Party C++ Package Manager Needed**: ShuJi requires no `vcpkg`, no `Conan`, no Boost, no Qt, and no Chromium/WebView2 SDK. Every runtime dependency is part of the Windows OS + bundled BSD Zstd decompressor (`third_party/`).
 
 ## One-Command Release Build & Offline Installer Packaging
 
@@ -22,7 +22,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-release.ps1
 This single script performs:
 1. **Stage 1 CMake Release Build (`/O2 /MT /Brepro`)**: Compiles `shujid.exe`, `shuji-studio.exe`, `shuji-tide.exe`, and `shuji-uninstall.exe` with static CRT (zero `vcruntime140.dll` dependency on target PCs and zero `/DEBUG` PDB path leakage).
 2. **Zstd Offline Payload Archiving**: Runs `node installer/pack_payload.mjs` to pack binaries, icons, plugin templates, `LICENSE`, `NOTICE`, and `README.md` into `build/generated/payload_embedded.hpp` with an embedded SHA-256 digest.
-3. **Stage 2 Native Offline Installer Build**: Compiles `dist/ShuJi-Setup-v1.1.0-win64.exe` and creates `dist/ShuJi-Portable-v1.1.0-win64.zip` + `dist/SHA256SUMS.txt`.
+3. **Stage 2 Native Offline Installer Build**: Compiles `dist/ShuJi-Setup-v1.3.1-win64.exe` and creates `dist/ShuJi-Portable-v1.3.1-win64.zip` + `dist/SHA256SUMS.txt`.
 
 ## Running the Cleanroom Source & PE Binary Auditor
 

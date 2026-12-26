@@ -46,24 +46,6 @@ std::mutex g_sess_cache_mu;
 std::unordered_map<std::string, AgyTranscriptWatermark> g_agy_wm;
 std::unordered_map<std::string, CodexSessionCache> g_cdx_cache;
 
-int64_t file_mtime_ns(const std::filesystem::path& p) {
-    WIN32_FILE_ATTRIBUTE_DATA fad{};
-    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fad)) return 0;
-    ULARGE_INTEGER u{};
-    u.LowPart = fad.ftLastWriteTime.dwLowDateTime;
-    u.HighPart = fad.ftLastWriteTime.dwHighDateTime;
-    return static_cast<int64_t>(u.QuadPart) * 100LL;
-}
-
-uint64_t file_size_bytes(const std::filesystem::path& p) {
-    WIN32_FILE_ATTRIBUTE_DATA fad{};
-    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fad)) return 0;
-    ULARGE_INTEGER u{};
-    u.LowPart = fad.nFileSizeLow;
-    u.HighPart = fad.nFileSizeHigh;
-    return u.QuadPart;
-}
-
 void parse_agy_chunk_into_wm(AgyTranscriptWatermark& wm, const std::string& session_id, const std::string& chunk) {
     std::istringstream iss(chunk);
     std::string ln;

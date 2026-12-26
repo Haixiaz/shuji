@@ -21,15 +21,6 @@ struct RepoDiffCacheEntry {
 std::mutex g_repo_diff_mu;
 std::unordered_map<std::string, RepoDiffCacheEntry> g_repo_diff_cache;
 
-int64_t file_mtime_ns(const std::filesystem::path& p) {
-    WIN32_FILE_ATTRIBUTE_DATA fad{};
-    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fad)) return 0;
-    ULARGE_INTEGER u{};
-    u.LowPart = fad.ftLastWriteTime.dwLowDateTime;
-    u.HighPart = fad.ftLastWriteTime.dwHighDateTime;
-    return static_cast<int64_t>(u.QuadPart);
-}
-
 std::filesystem::path resolve_real_git_dir(const std::filesystem::path& wdir) {
     auto dot_git = wdir / L".git";
     std::error_code ec;

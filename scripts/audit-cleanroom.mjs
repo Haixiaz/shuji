@@ -21,6 +21,9 @@ function walk(dir, out = []) {
 }
 
 const errors = [];
+if (fs.existsSync(path.join(repoRoot, 'src', 'third_party'))) {
+  errors.push('SRC_THIRD_PARTY_NOT_ISOLATED: move third-party files out of src/ into root third_party/');
+}
 let checkedCpp = 0;
 
 for (const abs of walk(repoRoot)) {
@@ -44,7 +47,7 @@ for (const abs of walk(repoRoot)) {
     }
   }
 
-  if (/\.(cpp|hpp|h)$/.test(rel) && !rel.startsWith('src/third_party/') && !/shaders_embedded|vendor_icons_data/.test(rel)) {
+  if (/\.(cpp|hpp|h)$/.test(rel) && !rel.startsWith('third_party/') && !rel.startsWith('src/third_party/') && !/shaders_embedded|vendor_icons_data/.test(rel)) {
     checkedCpp++;
     const lines = txt.split('\n').length - (txt.endsWith('\n') ? 1 : 0);
     if (lines > 500) {

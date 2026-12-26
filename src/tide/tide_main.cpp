@@ -1,4 +1,4 @@
-// shuji-tide.exe v1.1.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
+// shuji-tide.exe v1.3.1 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
 // Pure Windows Native C++20 + Direct3D 11 + Direct2D 1.1 + DirectComposition (Zero Web/HTML/JS, <10MB RAM).
 // Dynamic 2~4 FPS (~3.0 FPS / 330ms) idle throttling + instant 30 FPS boost on cursor proximity!
 #include <windows.h>
@@ -315,7 +315,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
     DWORD ex_style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
                      WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
     HWND hwnd = CreateWindowExW(
-        ex_style, kTideWindowClass, L"ShuJi Tide Companion v1.1.0", WS_POPUP,
+        ex_style, kTideWindowClass, L"ShuJi Tide Companion v1.3.1", WS_POPUP,
         0, sh - bar_h, sw, bar_h, nullptr, nullptr, hInstance, nullptr);
     if (!hwnd) {
         if (mutex) CloseHandle(mutex);

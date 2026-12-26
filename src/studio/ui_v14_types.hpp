@@ -1,5 +1,5 @@
 #pragma once
-// ShuJi v1.3.0 Studio State Extensions: Dual-Section Collab Rooms, Blocker Alerts,
+// ShuJi v1.3.1 Studio State Extensions: Dual-Section Collab Rooms, Blocker Alerts,
 // Pulse Timeline, Multiline Composer Drafts, Quote Chips & Queue/Steer Mode.
 #include <d2d1_3.h>
 #include <cstdint>
@@ -76,12 +76,12 @@ struct QuoteChipUiItem {
 };
 
 struct StudioV14State {
-    // Module 1: Physical Dual-Section Switcher (0 = 单独对话 Solo Seats, 1 = 任务协同 Task & Rooms)
+    // 双板块物理隔离切换状态（0 = 单独对话席位，1 = 任务协同与协作讨论室）
     int left_section = 0;
     std::unordered_set<std::string> collapsed_room_groups;
     std::string active_room_id;
 
-    // Module 2: Collab Rooms & Blocker Alerts + Windows Toast State
+    // 内部协作讨论室、全局阻碍告警与 Windows 系统通知状态
     std::vector<CollabRoomUiItem> collab_rooms;
     CollabRoomUiItem active_room_detail;
     std::vector<CollabRoomMsgUiItem> active_room_msgs;
@@ -103,7 +103,7 @@ struct StudioV14State {
     textedit::CursorState cur_new_room_title;
     textedit::CursorState cur_new_room_topic;
 
-    // Module 3: Unified Best-of-3 Composer State
+    // 多行输入框、引用回复、图片附件与斜杠命令面板状态
     std::string send_mode = "queue"; // "queue" | "steer"
     std::vector<QuoteChipUiItem> quote_chips[2];
     float composer_box_h[2] = { 80.0f, 80.0f };
@@ -113,7 +113,7 @@ struct StudioV14State {
     bool drafts_loaded = false;
     std::vector<std::string> ws_recent_files;
 
-    // Module 4: Built-In Pulse Sync Timeline (Observatory Tab 5)
+    // 内置脉搏增量同步时间线与公共契约速查状态（观澜镜第 5 切面）
     std::vector<TeamEventUiItem> pulse_events;
     int64_t pulse_latest_seq = 0;
     int shared_contracts_count = 0;

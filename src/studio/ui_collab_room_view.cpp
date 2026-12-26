@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 — Native Collab Room Viewport (Multi-Speaker Stream, Consensus Card, Archive Action & Global Blocker Strip)
+// ShuJi v1.3.1 — Native Collab Room Viewport (Multi-Speaker Stream, Consensus Card, Archive Action & Global Blocker Strip)
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "ui_markdown.hpp"
@@ -145,7 +145,20 @@ void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D
     for (size_t i = 0; i < st.ov.v14.active_room_msgs.size(); ++i) {
         const auto& m = st.ov.v14.active_room_msgs[i];
         if (m.kind == "consensus_card") {
-            float ch = 72.0f + static_cast<float>(m.division.size()) * 22.0f;
+            const float inner_w = std::max(180.0f, col_w - 32.0f);
+            const D2D1_COLOR_F plan_col = rgba(238, 246, 255, 0.94f);
+            const D2D1_COLOR_F div_col = rgba(196, 226, 252, 0.88f);
+            std::string ptxt = m.plan_summary.empty() ? m.body_md : m.plan_summary;
+            float plan_h = std::max(22.0f, md::measure_markdown_height(gpu, dc, ptxt, inner_w, plan_col));
+            std::vector<std::pair<std::string, float>> div_rows;
+            float div_total_h = 0.0f;
+            for (const auto& [seat, task] : m.division) {
+                std::string line = "• **" + seat + "**  →  " + task;
+                float rh = std::max(20.0f, md::measure_markdown_height(gpu, dc, line, inner_w - 8.0f, div_col));
+                div_rows.push_back({ std::move(line), rh });
+                div_total_h += rh + 4.0f;
+            }
+            float ch = 48.0f + plan_h + (div_rows.empty() ? 8.0f : (10.0f + div_total_h));
             D2D1_RECT_F crc = D2D1::RectF(col_x0, y, col_x1, y + ch);
             gpu.draw_optical_glass_card(crc, 12.0f, 0.84f, 0.72f, 0.42f, true, true);
             gpu.draw_tracked_text(L"✦ 《讨论共识：最终实施方案与分工卡》", f.serif_act.Get(),
@@ -154,17 +167,11 @@ void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D
             gpu.draw_tracked_text(L"免拍板 · 组员已立即执行", f.mono_xs.Get(),
                                   D2D1::RectF(crc.right - 160, crc.top + 14, crc.right - 16, crc.top + 30),
                                   solid(dc, rgba(124, 232, 196, 0.92f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_TRAILING);
-            std::string ptxt = m.plan_summary.empty() ? m.body_md : m.plan_summary;
-            gpu.draw_tracked_text(utf8_w(ptxt), f.body_sub.Get(),
-                                  D2D1::RectF(crc.left + 16, crc.top + 38, crc.right - 16, crc.top + 60),
-                                  solid(dc, rgba(238, 246, 255, 0.94f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
-            float dy = crc.top + 64.0f;
-            for (const auto& [seat, task] : m.division) {
-                std::string line = "• " + seat + "  →  " + task;
-                gpu.draw_tracked_text(utf8_w(line), f.mono_xs.Get(),
-                                      D2D1::RectF(crc.left + 20, dy, crc.right - 16, dy + 19),
-                                      solid(dc, rgba(196, 226, 252, 0.88f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, true);
-                dy += 22.0f;
+            float dy = md::render_markdown_block(gpu, dc, ptxt, crc.left + 16, crc.right - 16, crc.top + 38, plan_col, msg_area.top, msg_area.bottom);
+            dy += 6.0f;
+            for (const auto& [line, rh] : div_rows) {
+                dy = md::render_markdown_block(gpu, dc, line, crc.left + 20, crc.right - 16, dy, div_col, msg_area.top, msg_area.bottom);
+                dy += 4.0f;
             }
             y += ch + 18.0f;
             continue;

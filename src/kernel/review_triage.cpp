@@ -193,7 +193,6 @@ Json ReviewTriageManager::enrich_dag_and_reviews(const Json& raw_dag, const Json
     // Causal Cross-Reference Inference (stored in separate `causal_links` field so authoritative `deps` stays 100% exact):
     // 1) Explicit T-XXXX mentions in title/full_title
     // 2) Upstream 2D (art2d) -> 3D asset (art3d) -> Runtime integration (in_progress) pipeline links among non-stale tasks
-    static const std::regex re_tid(R"(\b(T-[0-9A-Fa-f]{4})\b)");
     for (size_t i = 0; i < enriched.size(); ++i) {
         Json raw_deps = enriched[i].at_or_null("deps").is_array() ? enriched[i].at_or_null("deps") : Json::array();
         std::set<std::string> has_link;
@@ -202,8 +201,7 @@ Json ReviewTriageManager::enrich_dag_and_reviews(const Json& raw_dag, const Json
         Json causal = Json::array();
         std::string self_code = enriched[i].get_str("code");
         std::string title = enriched[i].get_str("full_title", enriched[i].get_str("label"));
-        for (auto it = std::sregex_iterator(title.begin(), title.end(), re_tid); it != std::sregex_iterator(); ++it) {
-            std::string ref = it->str(1);
+        for (const auto& ref : lb_detail::extract_task_codes(title)) {
             if (ref != self_code && all_codes.count(ref) && !has_link.count(ref)) {
                 has_link.insert(ref);
                 causal.push_back(ref);

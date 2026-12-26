@@ -66,12 +66,7 @@ Json extract_real_task_deps(const Json& t, const std::set<std::string>& known_id
         }
     }
     std::string up = t.get_str("upstreamContext");
-    if (!up.empty()) {
-        static const std::regex re_tid(R"(\b(T-[0-9A-Fa-f]{4})\b)");
-        auto begin = std::sregex_iterator(up.begin(), up.end(), re_tid);
-        auto end = std::sregex_iterator();
-        for (auto it = begin; it != end; ++it) add_dep(it->str(1));
-    }
+    for (const auto& code : extract_task_codes(up)) add_dep(code);
     return deps;
 }
 

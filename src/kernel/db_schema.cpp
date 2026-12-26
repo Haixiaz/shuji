@@ -291,7 +291,7 @@ void ShujiDb::run_migrations() {
 
     // Backfill primary_session_id from session_id if not yet populated
     exec_sql("UPDATE seats SET primary_session_id=session_id WHERE primary_session_id='' AND session_id!='';");
-    exec_sql("UPDATE threads SET title='枢机 v1.3.0 原生微内核与跨端底座维护' WHERE id='maint' AND (title LIKE '%枢机 v1.0%' OR title LIKE '%枢机原生微内核%');");
+    exec_sql("UPDATE threads SET title='枢机 v1.3.1 原生微内核与跨端底座维护' WHERE id='maint' AND (title LIKE '%枢机 v1.0%' OR title LIKE '%枢机原生微内核%');");
     exec_sql("DELETE FROM threads WHERE id LIKE 'seat_custom_%' AND id IN (SELECT id FROM seats WHERE session_id='' AND primary_session_id='');");
     exec_sql("DELETE FROM seats WHERE id LIKE 'seat_custom_%' AND session_id='' AND primary_session_id='';");
 }
@@ -372,7 +372,7 @@ void ShujiDb::seed_initial_state_if_empty() {
     ins_thread("art2d",    "ws_art",  "art2d",    "正交视觉概念设定与 WIC 像素体检", "Folder Workspace");
     ins_thread("art3d",    "ws_art",  "art3d",    "高模水密拓扑精修与 KTX2 纹理烘焙", "Folder Workspace");
     ins_thread("media",    "ws_reel", "media",    "24fps 分镜时间轴合成与 -14 LUFS 校音", "Independent Pipeline");
-    ins_thread("maint",    "ws_core", "maint",    "枢机 v1.3.0 原生微内核与跨端底座维护", "Git Worktree");
+    ins_thread("maint",    "ws_core", "maint",    "枢机 v1.3.1 原生微内核与跨端底座维护", "Git Worktree");
 
     exec_sql("COMMIT;");
 }

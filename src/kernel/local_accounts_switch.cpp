@@ -147,7 +147,7 @@ bool LocalAccountManager::probe_dsh_balance_api(
     bool is_https = (uc.nScheme == INTERNET_SCHEME_HTTPS);
     bool is_local = (std::wstring(host) == L"127.0.0.1" || std::wstring(host) == L"localhost");
     DWORD access_type = is_local ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY;
-    HINTERNET hSess = WinHttpOpen(L"ShuJiKernel/1.1", access_type,
+    HINTERNET hSess = WinHttpOpen(L"ShuJiKernel/1.3", access_type,
                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSess) { out_err = "winhttp_open_failed"; return false; }
     WinHttpSetTimeouts(hSess, 2500, 2500, 3000, 3500);
@@ -173,14 +173,7 @@ bool LocalAccountManager::probe_dsh_balance_api(
         WinHttpQueryHeaders(hReq, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                             WINHTTP_HEADER_NAME_BY_INDEX, &status, &ssz, WINHTTP_NO_HEADER_INDEX);
         out_http = static_cast<int>(status);
-        DWORD avail = 0;
-        while (WinHttpQueryDataAvailable(hReq, &avail) && avail > 0 && body.size() < 262144) {
-            std::string chunk(avail, '\0');
-            DWORD rd = 0;
-            if (!WinHttpReadData(hReq, chunk.data(), avail, &rd) || rd == 0) break;
-            chunk.resize(rd);
-            body.append(chunk);
-        }
+        body = lb_detail::winhttp_read_response_body(hReq, 262144);
         if (out_http >= 200 && out_http < 300) {
             Json j = Json::parse_or_null(body);
             if (j.is_object()) {

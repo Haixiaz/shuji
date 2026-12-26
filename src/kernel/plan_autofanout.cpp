@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 Modular Extension: hub_plan Auto-Dispatch Fan-Out & Idempotent Dispatch Locks
+// ShuJi v1.3.1 Modular Extension: hub_plan Auto-Dispatch Fan-Out & Idempotent Dispatch Locks
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "shujid_kernel.hpp"
@@ -19,7 +19,7 @@ std::string resolve_effective_workspace_dir(const std::string& explicit_dir, con
 }
 
 std::string poll_codex_thread_id_from_stream(const std::string& stream_id, const std::string& cwd, int max_wait_ms) {
-    static const std::regex re_tid(R"(\"thread_id\"\s*:\s*\"([0-9a-fA-F\-]{16,64})\")");
+    static const std::regex re_codex_thread_id(R"(\"thread_id\"\s*:\s*\"([0-9a-fA-F\-]{16,64})\")");
     int waited = 0;
     while (waited < max_wait_ms) {
         Json snaps = ConPtyHub::instance().snapshot_json(8, 30);
@@ -32,7 +32,7 @@ std::string poll_codex_thread_id_from_stream(const std::string& stream_id, const
                         if (!l.is_string()) continue;
                         std::smatch m;
                         std::string txt = l.as_string();
-                        if (std::regex_search(txt, m, re_tid)) return m.str(1);
+                        if (std::regex_search(txt, m, re_codex_thread_id)) return m.str(1);
                     }
                 }
                 if (!s.get_bool("running", true)) break;

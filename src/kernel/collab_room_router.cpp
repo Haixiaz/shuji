@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 — Agent-to-Agent Full-Context Collab Room Router & 4-Turn Hard Breaker
+// 枢机多席位全上下文内部协作讨论室路由器与四轮自动协商熔断控制模块
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "shujid_kernel.hpp"
@@ -161,10 +161,12 @@ Json ShujiKernel::handle_hub_collab(const Json& args) {
             members.push_back(std::move(m));
         };
         add_member(initiator);
-        if (args.at_or_null("participants").is_array()) {
-            for (const auto& p : args.at_or_null("participants").as_array()) {
-                if (p.is_string()) add_member(p.as_string());
-                else if (p.is_object()) add_member(p.get_str("seat_id", p.get_str("session_id")));
+        for (const char* mkey : { "participants", "members" }) {
+            if (args.at_or_null(mkey).is_array()) {
+                for (const auto& p : args.at_or_null(mkey).as_array()) {
+                    if (p.is_string()) add_member(p.as_string());
+                    else if (p.is_object()) add_member(p.get_str("seat_id", p.get_str("session_id")));
+                }
             }
         }
         if (!next_sp.empty()) add_member(next_sp);

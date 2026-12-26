@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 — Gatekeeper Anti-Reinvention & Contract Guard
+// 枢机静态安检门：全仓公共工具查重、契约比对与变更幅度防线实现
 // Enforces:
 //   1. DUPLICATE_UTIL_SYMBOL: blocks redefining workspace util/common/shared/base or shared_contracts symbols in business files
 //   2. WHOLESALE_REWRITE_SUSPECTED: flags non-initial commits with added>=800, deleted<=5 & >=3 overridden base methods without hub_collab consensus
@@ -236,7 +236,9 @@ std::vector<std::string> detect_changed_code_files(const std::string& repo_dir, 
             try {
                 out_added += std::stoi(sa);
                 out_deleted += std::stoi(sd);
-            } catch (...) {}
+            } catch (...) {
+                continue;
+            }
             std::string ext = to_lower_ascii(wide_to_utf8(std::filesystem::path(utf8_to_wide(fp)).extension().wstring()));
             if (is_code_file_ext(ext) && !seen.count(fp)) { seen.insert(fp); files.push_back(fp); }
         }
@@ -297,33 +299,46 @@ Json Gatekeeper::verify_anti_reinvention(
     std::set<std::string> target_norm_set;
     for (const auto& t : targets) target_norm_set.insert(norm_rel_slash(t));
 
-    int repo_scanned = 0;
+    static const std::set<std::string> kGenericEntry = {
+        "main", "init", "run", "get", "set", "toString", "valueOf"
+    };
+    std::vector<std::pair<std::filesystem::path, std::string>> util_candidates;
+    std::vector<std::pair<std::filesystem::path, std::string>> base_candidates;
     for (auto it = std::filesystem::recursive_directory_iterator(root, std::filesystem::directory_options::skip_permission_denied, ec);
-         it != std::filesystem::recursive_directory_iterator() && repo_scanned < 200; ++it) {
-        std::string fn = wide_to_utf8(it->path().filename().wstring());
+         it != std::filesystem::recursive_directory_iterator(); ++it) {
+        std::string fn = to_lower_ascii(wide_to_utf8(it->path().filename().wstring()));
         if (it->is_directory(ec)) {
-            if (fn == ".git" || fn == "node_modules" || fn == ".cache" || fn == "dist" || fn == "build" || fn == "bin") {
+            if (fn == ".git" || fn == "node_modules" || fn == ".cache" || fn == "dist" ||
+                fn == "build" || fn == "bin" || fn == "tests" || fn == "test" || fn == "third_party") {
                 it.disable_recursion_pending();
             }
             continue;
         }
-        if (it.depth() > 4 || !it->is_regular_file(ec)) continue;
+        if (it.depth() > 5 || !it->is_regular_file(ec)) continue;
         std::string ext = to_lower_ascii(wide_to_utf8(it->path().extension().wstring()));
         if (!is_code_file_ext(ext)) continue;
-        ++repo_scanned;
 
         std::string rel = wide_to_utf8(std::filesystem::relative(it->path(), root, ec).wstring());
         std::string rel_lo = norm_rel_slash(rel);
-        bool is_util = is_util_like_path(rel_lo);
-        bool is_base = (rel_lo.find("base") != std::string::npos || rel_lo.find("shell") != std::string::npos ||
-                        rel_lo.find("core") != std::string::npos || !target_norm_set.count(rel_lo));
-        if (!is_util && !is_base) continue;
+        if (is_util_like_path(rel_lo)) {
+            if (util_candidates.size() < 400) util_candidates.push_back({ it->path(), rel });
+        } else if (!target_norm_set.count(rel_lo)) {
+            if (base_candidates.size() < 800) base_candidates.push_back({ it->path(), rel });
+        }
+    }
 
-        std::string stripped = strip_comments_and_strings_preserve_lines(read_text_file(it->path(), 512 * 1024));
-        auto defs = extract_defined_functions_with_lines(stripped);
-        for (const auto& [sym, ln] : defs) {
-            if (is_util && !util_symbols.count(sym)) util_symbols[sym] = rel;
-            if (!target_norm_set.count(rel_lo)) base_methods.insert(sym);
+    // 第一遍优先完整扫描公共工具模块（util / common / shared / helper），防止大仓顺序截断漏扫
+    for (const auto& [fp, rel] : util_candidates) {
+        std::string stripped = strip_comments_and_strings_preserve_lines(read_text_file(fp, 512 * 1024));
+        for (const auto& [sym, ln] : extract_defined_functions_with_lines(stripped)) {
+            if (!kGenericEntry.count(sym) && !util_symbols.count(sym)) util_symbols[sym] = rel;
+        }
+    }
+    // 第二遍扫描常规基类文件建立既有方法索引，排除通用入口符号误报
+    for (const auto& [fp, rel] : base_candidates) {
+        std::string stripped = strip_comments_and_strings_preserve_lines(read_text_file(fp, 512 * 1024));
+        for (const auto& [sym, ln] : extract_defined_functions_with_lines(stripped)) {
+            if (!kGenericEntry.count(sym)) base_methods.insert(sym);
         }
     }
 

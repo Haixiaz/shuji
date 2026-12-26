@@ -114,9 +114,9 @@ const wchar_t* lookup_exact_core(const std::wstring& s) {
         { L"高模水密拓扑精修与 KTX2 纹理烘焙", L"Watertight Mesh Polish & KTX2 Baking" },
         { L"分镜合成与 -14 LUFS 校音", L"24fps Timeline & -14 LUFS Mastering" },
         { L"24fps 分镜时间轴合成与 -14 LUFS 校音", L"24fps Storyboard Cut & -14 LUFS Audio" },
-        { L"枢机 v1.0 与工具链维护", L"ShuJi v1.3.0 Core & Toolchain" },
-        { L"枢机 v1.3.0 与工具链维护", L"ShuJi v1.3.0 Core & Toolchain" },
-        { L"枢机 v1.3.0 原生微内核与跨端底座维护", L"ShuJi v1.3.0 Native Microkernel & Toolchain" },
+        { L"枢机 v1.0 与工具链维护", L"ShuJi v1.3.1 Core & Toolchain" },
+        { L"枢机 v1.3.1 与工具链维护", L"ShuJi v1.3.1 Core & Toolchain" },
+        { L"枢机 v1.3.1 原生微内核与跨端底座维护", L"ShuJi v1.3.1 Native Microkernel & Toolchain" },
         { L"枢机原生微内核与 MCP 工具链维护", L"ShuJi Native Microkernel & MCP Toolchain" },
         { L"等待 shujid 实机同步…", L"Awaiting shujid live sync…" },
         { L"正在连接本地微内核…", L"Connecting to local microkernel…" },
@@ -308,8 +308,8 @@ const wchar_t* lookup_exact_core(const std::wstring& s) {
         { L"该引擎下暂无本地会话记录", L"No local threads found for this vendor" },
         { L"正在扫描本机 Antigravity / Codex / DeepSeek 会话…", L"Scanning local Antigravity / Codex / DeepSeek threads…" },
         { L"已自动过滤子代理与碎片探测，仅列出 Antigravity / Codex / DeepSeek 原生顶层完整会话；接入后同步在「星海」生成小四芒星入口", L"Subagents filtered automatically; only top-level Antigravity / Codex / DeepSeek threads are shown." },
-        { L"SHUJI KERNEL V1.3.0 · 单击海面激发涟漪 · 双击激发双星潮汐 · 右上角或按 ESC 返座", L"SHUJI KERNEL V1.3.0 · Click for ripple · Double-click for tidal wave · ESC to return" },
-        { L"枢 机 v1.3.0 · 星 弧 海 澜 隐 性 交 互 蓝 图", L"SHUJI v1.3.0 · STAR-ARC X-RAY INTERACTION BLUEPRINT" },
+        { L"SHUJI KERNEL V1.3.1 · 单击海面激发涟漪 · 双击激发双星潮汐 · 右上角或按 ESC 返座", L"SHUJI KERNEL V1.3.1 · Click for ripple · Double-click for tidal wave · ESC to return" },
+        { L"枢 机 v1.3.1 · 星 弧 海 澜 隐 性 交 互 蓝 图", L"SHUJI v1.3.1 · STAR-ARC X-RAY INTERACTION BLUEPRINT" },
         { L"显性胶囊 0 · 多文件完整 Diff · 原生 ConPTY 终端切面 · 四缘四角无限热区", L"0 Clutter Pills · Full Multi-File Diff · Native ConPTY · Infinite Edge Hotzones" },
         { L"TL · 钉住/收起左轨星脉", L"TL · Pin / Fold Left Star Vein" },
         { L"W = ∞  顶缘无限热区 · 接棒 / 分屏 / 画廊 / 透视", L"W = ∞  Top Edge Hotzone · Handoff / Split / Gallery / X-Ray" },
@@ -317,7 +317,7 @@ const wchar_t* lookup_exact_core(const std::wstring& s) {
         { L"BL · 插件管理", L"BL · Plugins & Accounts" },
         { L"BR · 独立分屏", L"BR · Dual Split Stage" },
         { L"底缘对话地板（分屏双侧独立输入）+ 实时执行步骤卡片", L"Bottom Command Deck (Independent Split Composers) + Live Execution Steps" },
-        { L"SHUJID · V1.3.0 · LIVE  ·  三端实测通道已就绪", L"SHUJID · V1.3.0 · LIVE  ·  3-Vendor Channels Ready" }
+        { L"SHUJID · V1.3.1 · LIVE  ·  三端实测通道已就绪", L"SHUJID · V1.3.1 · LIVE  ·  3-Vendor Channels Ready" }
     };
     auto it = kMap.find(s);
     return (it != kMap.end()) ? it->second : nullptr;

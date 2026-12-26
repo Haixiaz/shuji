@@ -1,4 +1,4 @@
-// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.3.0
+// Offscreen D3D11/Direct2D Multi-Frame Render Verification Suite for shuji-studio.exe v1.3.1
 #include "studio_app.hpp"
 
 namespace shuji::studio_host {
@@ -297,7 +297,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.lens_tab = 4;
     all_ok &= render_and_save(L"22_right_conpty.png", 20.6f);
 
-    // 23. v1.3.0 Inline High-Risk Command Approval Card + 7D Fast Pacing Pill (Image 1)
+    // 23. v1.3.1 Inline High-Risk Command Approval Card + 7D Fast Pacing Pill (Image 1)
     reset_view();
     app.state.active_thread_id = "maint";
     app.state.ov.agy_pacing_fast = true;
@@ -313,7 +313,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     }};
     all_ok &= render_and_save(L"23_risk_approval_card.png", 21.2f);
 
-    // 24. v1.3.0 Collapsible Star Vein Workspace Groups + Adaptive Badges + Account Capsule (Images 2 & 3)
+    // 24. v1.3.1 Collapsible Star Vein Workspace Groups + Adaptive Badges + Account Capsule (Images 2 & 3)
     reset_view();
     app.state.active_thread_id = "pm";
     app.state.left_open = true;
@@ -321,7 +321,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.ov.collapsed_ws_ids.insert("ws_art");
     all_ok &= render_and_save(L"24_left_rail_collapsed_and_capsule.png", 21.8f);
 
-    // 25. v1.3.0 Floating Local 3-Vendor Account Switcher Popover (Images 4 & 6)
+    // 25. v1.3.1 Floating Local 3-Vendor Account Switcher Popover (Images 4 & 6)
     reset_view();
     app.state.active_thread_id = "pm";
     app.state.left_open = true;
@@ -389,7 +389,7 @@ int run_capture_verification(StudioApp& app, const std::wstring& out_dir) {
     app.state.ov.cur_conpty_cmd.move_to_end(app.state.ov.conpty_cmd_text);
     all_ok &= render_and_save(L"36_conpty_command_bar.png", 27.4f);
 
-    // 37..40: v1.3.0 Dual-Section Collab Rooms, Consensus+Blocker Room Stage, Best-of-3 Composer & Pulse Sync Timeline
+    // 37..40: v1.3.1 Dual-Section Collab Rooms, Consensus+Blocker Room Stage, Best-of-3 Composer & Pulse Sync Timeline
     reset_view();
     app.state.left_open = true;
     app.state.left_anim = 1.0f;

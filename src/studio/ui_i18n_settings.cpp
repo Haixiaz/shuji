@@ -324,7 +324,7 @@ std::wstring translate_en(const std::wstring& src) {
         { L"实时步骤同步（", L"Live Steps (" },
         { L"纯净隔离工作区已就绪 · ", L"Isolated Workspace Ready · " },
         { L"绑定纯净工作区", L"Bound Isolated Workspace" },
-        { L"枢机 v1.3.0 原生微内核与跨端底座维护", L"ShuJi v1.3.0 Native Microkernel & Toolchain" },
+        { L"枢机 v1.3.1 原生微内核与跨端底座维护", L"ShuJi v1.3.1 Native Microkernel & Toolchain" },
         { L" · 自动调用本地真实引擎创建独立会话", L" · Spawns live session via local engine" },
         { L"任务协同 · ", L"Collab · " },
         { L"⚠ 枢机阻碍提醒 · ", L"⚠ ShuJi Blocker · " },

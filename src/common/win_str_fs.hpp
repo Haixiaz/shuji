@@ -1,5 +1,5 @@
 #pragma once
-// Native Windows UTF-8/UTF-16, filesystem, atomic file IO, and ISO-8601 helpers for ShuJi v1.0.0
+// Native Windows UTF-8/UTF-16, filesystem, atomic file IO, and ISO-8601 helpers for ShuJi v1.3.1
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -166,6 +166,24 @@ inline std::filesystem::path resolve_cache_tmp_dir() {
     std::error_code ec;
     std::filesystem::create_directories(d, ec);
     return d;
+}
+
+inline int64_t file_mtime_ns(const std::filesystem::path& p) {
+    WIN32_FILE_ATTRIBUTE_DATA fad{};
+    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fad)) return 0;
+    ULARGE_INTEGER u{};
+    u.LowPart = fad.ftLastWriteTime.dwLowDateTime;
+    u.HighPart = fad.ftLastWriteTime.dwHighDateTime;
+    return static_cast<int64_t>(u.QuadPart) * 100LL;
+}
+
+inline uint64_t file_size_bytes(const std::filesystem::path& p) {
+    WIN32_FILE_ATTRIBUTE_DATA fad{};
+    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fad)) return 0;
+    ULARGE_INTEGER u{};
+    u.LowPart = fad.nFileSizeLow;
+    u.HighPart = fad.nFileSizeHigh;
+    return u.QuadPart;
 }
 
 inline bool write_text_file(const std::filesystem::path& path, const std::string& content) {

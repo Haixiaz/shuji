@@ -1,11 +1,28 @@
-// ShuJi Star-Arc Hailan Native Icon + Version Resource (v1.3.0)
+// ShuJi Native Icon & Windows PE Version Resource (v1.3.1)
+// Uses explicit UTF-16 escapes so Windows 11 notification headers render cleanly without truncation.
 #include <winver.h>
 
 1 ICON "shuji.ico"
 
+#ifndef SHUJI_RC_PRODUCT_NAME
+#define SHUJI_RC_PRODUCT_NAME L"ShuJi \x00B7 \x67A2\x673A"
+#endif
+
+#if defined(SHUJI_RC_TARGET_KERNEL)
+#define SHUJI_RC_FILE_DESC L"ShuJi Microkernel Daemon"
+#elif defined(SHUJI_RC_TARGET_TIDE)
+#define SHUJI_RC_FILE_DESC L"ShuJi Tide Companion"
+#elif defined(SHUJI_RC_TARGET_UNINSTALL)
+#define SHUJI_RC_FILE_DESC L"ShuJi Uninstaller"
+#elif defined(SHUJI_RC_TARGET_SETUP)
+#define SHUJI_RC_FILE_DESC L"ShuJi Native Offline Installer"
+#else
+#define SHUJI_RC_FILE_DESC L"ShuJi \x00B7 \x67A2\x673A"
+#endif
+
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,3,0,0
- PRODUCTVERSION 1,3,0,0
+ FILEVERSION 1,3,1,0
+ PRODUCTVERSION 1,3,1,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -17,11 +34,11 @@ BEGIN
         BLOCK "080404b0"
         BEGIN
             VALUE "CompanyName", "Haixiaz"
-            VALUE "FileDescription", "ShuJi Native Multi-Agent Microkernel & Star-Arc Workstation"
-            VALUE "FileVersion", "1.3.0.0"
+            VALUE "FileDescription", SHUJI_RC_FILE_DESC
+            VALUE "FileVersion", "1.3.1.0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Haixiaz. ShuJi Non-Commercial Share-Alike License v1.1."
-            VALUE "ProductName", "ShuJi"
-            VALUE "ProductVersion", "1.3.0.0"
+            VALUE "ProductName", SHUJI_RC_PRODUCT_NAME
+            VALUE "ProductVersion", "1.3.1.0"
         END
     END
     BLOCK "VarFileInfo"

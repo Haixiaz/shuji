@@ -2,6 +2,13 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.3.1] - 2026-12-26
+
+### Silent Blocker Toast Self-Test, Collab/Pulse Boundary Hardening, Behavior-Equivalent Dedup & First-Party `src/` Isolation
+- **Silent Self-Test & Per-Target PE Metadata (`studio_win_notify.cpp`, `studio_main.cpp`, `res/shuji.rc`)**: Added `--selftest-blocker-toast` (keeping `--test-blocker-toast` alias) to validate `NOTIFYICONDATAW` and `NIN_BALLOONUSERCLICK` room-jump routing in-process without triggering real OS desktop notifications (`os_desktop_notified: false`); updated PE `FileDescription` / `ProductName` resources with explicit UTF-16 per-target labels to eliminate Windows 11 notification header truncation.
+- **Collab Room, Pulse Cold-Start & Anti-Reinvention Gatekeeper Hardening (`collab_room_router.cpp`, `ui_collab_room_view.cpp`, `db_pulse_contracts.cpp`, `pulse_sync.cpp`, `gatekeeper_antireinvent.cpp`)**: `open_room` now accepts both `participants` and `members`; Consensus Plan Cards wrap multi-line summaries and divisions dynamically via DirectWrite Markdown layout; newly attached Pulse sessions anchor to `latest_seq` and filter closed/superseded/>24h history to `<= 3` unresolved events + `shared_contracts` (0-byte second pull); `Gatekeeper` runs a two-pass scan prioritizing `util/common/shared/helper` before base files while skipping `tests`/`test`/`third_party` and generic entrypoints.
+- **Behavior-Equivalent Deduplication & Physical Third-Party Isolation (`win_str_fs.hpp`, `lb_internal.hpp`, `gpu_internal.hpp`, `third_party/`)**: Converged `file_mtime_ns`/`file_size_bytes`, `extract_task_codes`, `winhttp_read_response_body`, and D3D11 constant-buffer/RT definitions; physically moved BSD Zstd (`zstd.h`, `zstddeclib.c`, noted in unchanged `LICENSE` Section 5) from `src/third_party/` to root `third_party/` so `src/` is 100% first-party original code; purified process-tracking comments.
+
 ## [1.3.0] - 2026-12-26
 
 ### Multi-Agent Collab Rooms, Best-of-3 Composer Engine, Built-In Pulse Sync & Anti-Reinvention Gatekeeper
