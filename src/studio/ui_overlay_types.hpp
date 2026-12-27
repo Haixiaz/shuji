@@ -9,6 +9,7 @@
 #include <vector>
 #include "ui_text_edit.hpp"
 #include "ui_v14_types.hpp"
+#include "ui_kb_types.hpp"
 
 namespace shuji {
 
@@ -205,6 +206,7 @@ struct StudioOverlayState {
     std::vector<std::wstring> conpty_cmd_history;
     int conpty_hist_idx = -1;
     StudioV14State v14;
+    StudioKbState kb;
 };
 
 } // namespace shuji

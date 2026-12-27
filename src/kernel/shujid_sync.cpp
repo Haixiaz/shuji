@@ -329,6 +329,7 @@ Json ShujiKernel::build_full_snapshot(int64_t since_revision, bool include_full)
     e2["port"] = e2ee_port;
     e2["devices"] = E2eeDeviceStore::list_public_devices();
     snap["e2ee"] = std::move(e2);
+    snap["kb_summary"] = KbGraphBridge::build_lightweight_summary();
     WorkspaceIsolation::filter_isolated_snapshot(snap);
     WorkspaceIsolation::apply_privacy_mask_to_snapshot(snap);
     trim_snapshot_budget(snap, include_full);

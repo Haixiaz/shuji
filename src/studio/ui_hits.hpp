@@ -169,7 +169,13 @@ enum class HitKind {
     ComposerSendModeToggle,
     PulseRefresh,
     PulseFilterSeat,
-    SaveVaultAnchor
+    SaveVaultAnchor,
+    KbFlashcardNav,
+    KbExpandNode,
+    KbResolveConflict,
+    KbToggleSuperseded,
+    KbQuickDropInput,
+    KbQuickDropSubmit
 };
 
 struct TurnAnchor {

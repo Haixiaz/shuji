@@ -2,6 +2,12 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.4.0] - 2026-12-27
+
+### Dual-Layer Knowledge Graph Network, 10-Second Review Cheat Sheets, Flashcards & Tier-S Conflict Hard Fuse
+- **Pure C++20 Knowledge Graph Microkernel (`kb_graph_bridge.hpp/.cpp`, `kb_graph_govern.cpp`, `kb_graph_rpc.cpp`)**: Added zero-Node SQLite knowledge graph querying (`kb_graph_locate`, 100% lossless `kb_expand_node`, `kb_get_envelope` with byte-identical `canonical_body_sha256` & mid-turn 0-byte prefix-cache safety, `kb_fenjue_preflight`, `kb_match_error`, `kb_review_cheatsheet`, `get_kb_flashcards`, `kb_quick_drop`, `kb_write_node` with `TIER_S_CONFLICT_FUSED` hard fuse, and `kb_resolve_conflict`).
+- **Direct2D Observatory Library & Review Cheat Sheet Strip (`ui_kb_types.hpp`, `ui_lens_kb_library.cpp`, `ui_lens_orbit_review.cpp`)**: Added 7th Observatory tab featuring interactive Knowledge Star-Graph with superseded dashed-edge toggle, 3-card flashcard carousel with WIC comparison thumbnails, Quick Drop input bar, pending Tier-S conflict binary decision cards, and inline 10-second review cheat sheet strips on expanded review tasks.
+
 ## [1.3.1] - 2026-12-26
 
 ### Silent Blocker Toast Self-Test, Collab/Pulse Boundary Hardening, Behavior-Equivalent Dedup & First-Party `src/` Isolation

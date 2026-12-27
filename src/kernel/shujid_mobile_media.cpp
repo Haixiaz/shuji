@@ -24,7 +24,8 @@ bool is_allowed_media_path(const std::filesystem::path& p) {
     for (char& c : lo) if (c == '/') c = '\\';
 
     std::vector<std::string> roots = {
-        to_lower_ascii(wide_to_utf8(resolve_dsh_root().wstring()))
+        to_lower_ascii(wide_to_utf8(resolve_dsh_root().wstring())),
+        to_lower_ascii(wide_to_utf8(KbGraphBridge::resolve_kb_root().wstring()))
     };
     auto pol_p = resolve_state_dir() / L"guard_policy.json";
     if (std::filesystem::exists(pol_p, ec)) {

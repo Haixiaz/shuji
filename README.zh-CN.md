@@ -10,7 +10,7 @@
 
 **源码公开 · 非商业使用免费 · 商业授权可申请**
 
-[![Release](https://img.shields.io/badge/Release-v1.3.1_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.3.1)
+[![Release](https://img.shields.io/badge/Release-v1.4.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.4.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-1d4ed8?style=flat-square)](#windows-原生离线安装包部署)
 [![Language](https://img.shields.io/badge/C%2B%2B20-MSVC_Static_CRT_(%2FMT)-0284c7?style=flat-square)](./docs/BUILDING_FROM_SOURCE.md)
 [![Localization](https://img.shields.io/badge/原生双语-简体中文_%E2%86%94_English-38bdf8?style=flat-square)](#实机视界画廊)
@@ -20,7 +20,7 @@
 
 **[English](./README.md)** | **简体中文**
 
-[下载离线安装包](https://github.com/Haixiaz/shuji/releases/tag/v1.3.1) · [v1.3.1 升级亮点](#v131-核心升级亮点) · [核心特性矩阵](#核心特性矩阵为什么选择纯原生枢机) · [实机视界画廊](#实机视界画廊) · [系统架构拓扑](#纯原生三进程微内核架构) · [5 大 MCP 协同接口](#五大统一高频-mcp-协同接口) · [从源码构建](#从源码编译与净室审计) · [许可与商业授权](#许可与商业授权)
+[下载离线安装包](https://github.com/Haixiaz/shuji/releases/tag/v1.4.0) · [v1.4.0 升级亮点](#v140-核心升级亮点) · [核心特性矩阵](#核心特性矩阵为什么选择纯原生枢机) · [实机视界画廊](#实机视界画廊) · [系统架构拓扑](#纯原生三进程微内核架构) · [5 大 MCP 协同接口](#五大统一高频-mcp-协同接口) · [从源码构建](#从源码编译与净室审计) · [许可与商业授权](#许可与商业授权)
 
 </div>
 
@@ -43,8 +43,10 @@
 
 ---
 
-## v1.3.1 核心升级亮点
+## v1.4.0 核心升级亮点
 
+- **零冗余本地知识图谱网络与反惰性图书馆底座（`kb_graph_bridge` / `ui_lens_kb_library`）**：内置纯 C++20 `winsqlite3` 双层知识图谱（外层索引壳毫秒检索 + 内层原貌核 `kb_expand_node` 一次性 100% 无损全展开）、四触点主动触发（`kb_fenjue_preflight`、`hub_pull` 必遵节点挂载、`kb_match_error` 报错特征拍脸）及三端同源单一权威正文信封。
+- **观澜镜第 7 切面「图谱」与 10 秒验收小抄**：待审卡片展开时自动伴随「10 秒验收小抄」（3 句大白话判据 + 错/正例图对比与一键无损全展开），「图谱」切面集成交互式知识星图（支持折叠/显示 `superseded` 虚线旧规）、闲时 3 张图文闪卡流、随手丢离线归架与 `Tier-S` 冲突硬熔断二选一裁决卡。
 - **静默阻碍通知自测与防截断 PE 版本资源**：新增 `--selftest-blocker-toast`（兼容 `--test-blocker-toast`）进程内静默验证 `NOTIFYICONDATAW` 与 `NIN_BALLOONUSERCLICK` 一键跳转（`os_desktop_notified: false`，自动化回归测试零桌面气泡打扰）；改用显式 UTF-16 分目标 `FileDescription`，消除 Windows 11 通知顶栏截断。
 - **协同房间、脉搏冷启与安检门边界加固**：`hub_collab(open_room)` 同时兼容 `participants` 与 `members` 字段；《讨论共识：最终实施方案与分工卡》改用动态多行 Markdown 折行布局（零省略截断）；`--hook-sync` 新会话冷启自动锚定最新游标并过滤已结/被替代及超过 24 小时流水（最多摘要 3 条未结动态 + 公共契约，二次拉取 0 字节）；`Gatekeeper` 升级为两遍优先扫描 `util/common/shared/helper` 目录并跳过测试与第三方目录。
 - **全仓等价重复簇收敛与 100% 纯自研 `src/` 目录**：统一收敛 `file_mtime_ns`/`file_size_bytes`、`extract_task_codes`、`winhttp_read_response_body` 与 D3D11 常量缓冲/RT 公共头（`gpu_internal.hpp`）；将 BSD 许可 Zstd（`zstd.h`/`zstddeclib.c`）物理迁出 `src/` 至根目录 `third_party/`，并提纯全仓技术注释。
@@ -63,7 +65,7 @@
 
 ## 核心特性矩阵：为什么选择纯原生枢机？
 
-| 维度 | 传统 Electron / WebView 壳协同面板 | 枢机 (ShuJi v1.3.1) 纯 Windows 原生底座 |
+| 维度 | 传统 Electron / WebView 壳协同面板 | 枢机 (ShuJi v1.4.0) 纯 Windows 原生底座 |
 | :--- | :--- | :--- |
 | **UI 与渲染技术栈** | Chromium + HTML/CSS/JS（多进程） | **纯 C++20 + D3D11 HLSL SM5.0 + Direct2D 1.3 + DirectComposition** |
 | **原生双语与字体栈** | 网页固定字体、切换需刷新重载 | **设置中心 / 账号浮窗 / 离线安装器一键热切 `简体中文 ↔ English`**，同步重建原生 DirectWrite 字体栈（`Noto Serif/Sans SC` ↔ `Georgia + Segoe UI Variable + Cascadia Mono`） |
@@ -79,7 +81,7 @@
 
 ## 实机视界画廊
 
-> 以下全部画面均由净室编译版 `shuji-studio.exe` 与 `ShuJi-Setup-v1.3.1-win64.exe` 在本机 Direct3D 11 / Direct2D 硬件管线直出采集（`1440 × 900`）。软件内置 **简体中文 / English 实时热切换**（含独立原生 DirectWrite 英文字体栈，可在「设置 → 通用与视界布局」或左下角星籍浮窗中免重启切换；英文界面实拍图集详见 [English README](./README.md)）。
+> 以下全部画面均由净室编译版 `shuji-studio.exe` 与 `ShuJi-Setup-v1.4.0-win64.exe` 在本机 Direct3D 11 / Direct2D 硬件管线直出采集（`1440 × 900`）。软件内置 **简体中文 / English 实时热切换**（含独立原生 DirectWrite 英文字体栈，可在「设置 → 通用与视界布局」或左下角星籍浮窗中免重启切换；英文界面实拍图集详见 [English README](./README.md)）。
 
 ### 1. 司天主座 (Stage) & 双席并排实时 Diff 协同
 ![司天主座与双席分屏协同](./assets/screenshots/01_stage_main.png)
@@ -95,29 +97,29 @@
 | :---: | :---: |
 | ![司天仪枢台设置中心](./assets/screenshots/05_settings_observatory.png) | ![高危确认卡与终端流](./assets/screenshots/06_risk_approval_conpty.png) |
 
-### 3. 纯原生双语 Direct2D 离线安装向导 (`ShuJi-Setup-v1.3.1-win64.exe`)
+### 3. 纯原生双语 Direct2D 离线安装向导 (`ShuJi-Setup-v1.4.0-win64.exe`)
 ![Windows 原生离线安装向导](./assets/screenshots/07_native_offline_installer.png)
 
 ---
 
 ## Windows 原生离线安装包部署
 
-前往 **[GitHub Releases (`v1.3.1`)](https://github.com/Haixiaz/shuji/releases/tag/v1.3.1)** 下载预编译原生离线分发包（附带 `SHA256SUMS.txt`）：
+前往 **[GitHub Releases (`v1.4.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.4.0)** 下载预编译原生离线分发包（附带 `SHA256SUMS.txt`）：
 
 | 发行资产文件名 | 类型 | 适用场景 |
 | :--- | :--- | :--- |
-| **`ShuJi-Setup-v1.3.1-win64.exe`** | **纯原生双语图形化/静默离线安装包** | **推荐**。内置 Zstd Level-19 压缩载荷与 Windows CNG SHA-256 完整性自检，右上角支持 **`[EN / 中文]`** 即时切换并自动同步客户端初始语言。**默认优先部署至 `D:\ShuJi`（零 C 盘数据与缓存占用，仅在单 C 盘设备上自动回退至 `%LOCALAPPDATA%\Programs\ShuJi`）**，自动配置桌面/开始菜单快捷方式、系统「已安装应用」卸载项及本地 MCP 插件。 |
-| **`ShuJi-Portable-v1.3.1-win64.zip`** | **零写入注册表免安装便携包** | 解压即用（内置 `portable.flag`），所有 SQLite WAL 状态库、密钥与缓存 100% 锁定在解压目录内部，适合移动固态盘或沙盒环境。 |
+| **`ShuJi-Setup-v1.4.0-win64.exe`** | **纯原生双语图形化/静默离线安装包** | **推荐**。内置 Zstd Level-19 压缩载荷与 Windows CNG SHA-256 完整性自检，右上角支持 **`[EN / 中文]`** 即时切换并自动同步客户端初始语言。**默认优先部署至 `D:\ShuJi`（零 C 盘数据与缓存占用，仅在单 C 盘设备上自动回退至 `%LOCALAPPDATA%\Programs\ShuJi`）**，自动配置桌面/开始菜单快捷方式、系统「已安装应用」卸载项及本地 MCP 插件。 |
+| **`ShuJi-Portable-v1.4.0-win64.zip`** | **零写入注册表免安装便携包** | 解压即用（内置 `portable.flag`），所有 SQLite WAL 状态库、密钥与缓存 100% 锁定在解压目录内部，适合移动固态盘或沙盒环境。 |
 | **`SHA256SUMS.txt`** | **SHA-256 校验清单** | 用于离线核验安装包二进制完整性。 |
 
 ### 命令行静默离线部署与卸载（适合自动化脚本）
 
 ```powershell
 # 1. 静默离线安装至智能默认目录（存在 D 盘时默认安装至 D:\ShuJi；仅单 C 盘设备回退至 %LOCALAPPDATA%\Programs\ShuJi）
-.\ShuJi-Setup-v1.3.1-win64.exe --silent --lang zh
+.\ShuJi-Setup-v1.4.0-win64.exe --silent --lang zh
 
 # 2. 静默离线安装为自定义便携目录（不写注册表、不建快捷方式）
-.\ShuJi-Setup-v1.3.1-win64.exe --silent --portable --no-shortcuts --no-registry --lang zh --dir "D:\Tools\ShuJi"
+.\ShuJi-Setup-v1.4.0-win64.exe --silent --portable --no-shortcuts --no-registry --lang zh --dir "D:\Tools\ShuJi"
 
 # 3. 静默干净卸载（默认保留用户状态库；附加 --purge-data 可一并清除状态目录）
 & "D:\ShuJi\bin\shuji-uninstall.exe" --silent

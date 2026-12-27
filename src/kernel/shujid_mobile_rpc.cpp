@@ -293,7 +293,11 @@ Json ShujiKernel::handle_mobile_and_ext_rpc(
         Json out = Json::object(); out["ok"] = true; out["id"] = id; out["status"] = st;
         return out;
     }
-    if (method == "kb_query" || method == "kb_read") {
+    if (method.rfind("kb_", 0) == 0 || method == "get_kb_flashcards") {
+        Json kr = handle_kb_rpc(method, params);
+        if (!kr.is_null()) return kr;
+    }
+    if (false && (method == "kb_query" || method == "kb_read")) {
         std::string kb_env = get_env_utf8(L"SHUJI_KB_ROOT");
         std::filesystem::path kb_root = !kb_env.empty() ? std::filesystem::path(utf8_to_wide(kb_env)) : (resolve_dsh_root() / L"knowledge_base");
         if (method == "kb_read") {

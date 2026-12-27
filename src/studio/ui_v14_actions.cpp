@@ -1,4 +1,4 @@
-// ShuJi v1.3.0 — Snapshot Sync, Collab Room Actions, Pulse Fetch & Mouse/Key Input Dispatch
+// ShuJi v1.4.0 — Snapshot Sync, Collab Room Actions, Pulse Fetch & Mouse/Key Input Dispatch
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -65,6 +65,8 @@ void apply_v14_snapshot_fields(StudioState& st, const Json& snap) {
     }
     if (snap.contains("pulse_latest_seq")) st.ov.v14.pulse_latest_seq = snap.get_int("pulse_latest_seq", st.ov.v14.pulse_latest_seq);
     if (snap.contains("shared_contracts_count")) st.ov.v14.shared_contracts_count = static_cast<int>(snap.get_int("shared_contracts_count", 0));
+    extern void apply_kb_snapshot_fields(StudioState& st, const Json& snap);
+    apply_kb_snapshot_fields(st, snap);
 }
 
 void StudioChrome::refresh_active_room_detail(StudioState& st) {
@@ -267,6 +269,7 @@ void StudioChrome::execute_v14_slash_command(StudioState& st, int pane_idx, cons
             handle_v14_mouse_down(st, vh);
         }
     } else if (cmd == "pulse") { st.lens_tab = 5; st.right_open = true; refresh_pulse_events(st); }
+    else if (cmd == "kb") { st.lens_tab = 6; st.right_open = true; refresh_kb_library(st); }
     else if (cmd == "relay") trigger_handoff(st);
     else if (cmd == "split") st.split_open = !st.split_open;
     else if (cmd == "settings") open_settings_modal(st, 2);
@@ -366,11 +369,12 @@ bool StudioChrome::handle_v14_mouse_down(StudioState& st, const HitRect& hr) {
             return true;
         }
         default:
-            return false;
+            return handle_kb_mouse_down(st, hr);
     }
 }
 
 bool StudioChrome::handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
+    if (handle_kb_key_input(st, vk, shift, ctrl)) return true;
     if (st.ov.v14.new_room_open) {
         if (vk == VK_ESCAPE) { st.ov.v14.new_room_open = false; st.focus = StudioState::FocusTarget::Composer; return true; }
         auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.new_room_topic : &st.ov.v14.new_room_title;
@@ -401,6 +405,7 @@ bool StudioChrome::handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, b
 }
 
 bool StudioChrome::handle_v14_char(StudioState& st, wchar_t ch) {
+    if (handle_kb_char(st, ch)) return true;
     if (!st.ov.v14.new_room_open || ch < 32) return false;
     auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.new_room_topic : &st.ov.v14.new_room_title;
     auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.cur_new_room_topic : &st.ov.v14.cur_new_room_title;
@@ -409,6 +414,7 @@ bool StudioChrome::handle_v14_char(StudioState& st, wchar_t ch) {
 }
 
 bool StudioChrome::handle_v14_ime(StudioState& st, const std::wstring& comp, bool finalized) {
+    if (handle_kb_ime(st, comp, finalized)) return true;
     if (!st.ov.v14.new_room_open) return false;
     if (!finalized) { st.ime_comp = comp; return true; }
     st.ime_comp.clear();

@@ -44,11 +44,11 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
     add_hit(st, lp_rc, HitKind::LensPure);
 
     // 6 Bare Serif Tabs (星轨 / 席位 / 星历 / 插件 / 终端 / 脉搏)
-    const wchar_t* tabs[6] = { L"星轨", L"席位", L"星历", L"插件", L"终端", L"脉搏" };
-    float tw = cw / 6.0f;
+    const wchar_t* tabs[7] = { L"星轨", L"席位", L"星历", L"插件", L"终端", L"脉搏", L"图谱" };
+    float tw = cw / 7.0f;
     float nav_y = 54.0f;
     dc->DrawLine({ pad_l, nav_y + 34.0f }, { pad_r, nav_y + 34.0f }, solid(dc, rgba(168, 210, 244, 0.10f)).Get(), 1.0f);
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 7; ++i) {
         D2D1_RECT_F trc = D2D1::RectF(pad_l + tw * i, nav_y, pad_l + tw * (i + 1), nav_y + 34.0f);
         bool act = (st.lens_tab == i);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, trc);
@@ -316,6 +316,8 @@ void StudioChrome::render_right_lens(GpuRenderer& gpu, StudioState& st, float W,
         }
     } else if (st.lens_tab == 5) {
         render_lens_pulse_timeline(gpu, st, pad_l, pad_r, y, t);
+    } else if (st.lens_tab == 6) {
+        render_lens_kb_library(gpu, st, pad_l, pad_r, y, t);
     } else {
         // TAB 4: 原生 CreatePseudoConsole (ConPTY) 实时终端流检视切面!
         gpu.draw_tracked_text(L"原生 ConPTY 实时终端流", f.serif_sec.Get(), D2D1::RectF(pad_l, y, pad_r - 92, y + 22), solid(dc, rgba(224, 240, 255, 0.90f)).Get(), 0.14f);

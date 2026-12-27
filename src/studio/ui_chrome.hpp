@@ -163,6 +163,14 @@ private:
                                    float x0, float x1, float y_bottom, float t);
     void render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F pane_rc, int pane_idx, float t);
     void render_left_veil(GpuRenderer& gpu, StudioState& st, float W, float H);
+    void refresh_kb_library(StudioState& st);
+    void refresh_review_cheatsheet(StudioState& st, const std::string& code, const std::string& title);
+    void render_review_cheatsheet_strip(GpuRenderer& gpu, StudioState& st, float x0, float x1, float& y);
+    void render_lens_kb_library(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t);
+    bool handle_kb_mouse_down(StudioState& st, const HitRect& hr);
+    bool handle_kb_key_input(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+    bool handle_kb_char(StudioState& st, wchar_t ch);
+    bool handle_kb_ime(StudioState& st, const std::wstring& comp, bool finalized);
     void render_right_lens(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
     void render_dag_astrolabe(GpuRenderer& gpu, StudioState& st, float ox, float oy, float w, float t);
     void render_four_horizon_tide(GpuRenderer& gpu, const StudioState& st, float ox, float oy, float w, float t);

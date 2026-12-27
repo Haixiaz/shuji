@@ -27,6 +27,7 @@
 #include "review_triage.hpp"
 #include "skill_doc.hpp"
 #include "workspace_filter.hpp"
+#include "kb_graph_bridge.hpp"
 
 namespace shuji {
 
@@ -51,6 +52,7 @@ public:
     Json handle_v12_rpc(const std::string& method, const Json& params);
     Json handle_v14_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id = "");
     Json handle_v14_util_rpc(const std::string& method, const Json& params);
+    Json handle_kb_rpc(const std::string& method, const Json& params);
     Json handle_mobile_and_ext_rpc(const std::string& method, const Json& params, const std::string& e2ee_dev_id);
     Json handle_mobile_media_rpc(const std::string& method, const Json& params);
     Json handle_mcp_tool(const std::string& tool, const Json& args, bool is_worker);

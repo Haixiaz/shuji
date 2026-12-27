@@ -364,7 +364,7 @@ struct StudioState {
         ApprovalInput, SettingsSearch, SettingsProfileField,
         SettingsAddAccName, SettingsAddAccEmail, SettingsAddAccTier,
         ReviewNote, ConPtyInput, NewSeatName, NewSeatPrompt,
-        NewRoomTitle, NewRoomTopic
+        NewRoomTitle, NewRoomTopic, KbQuickDrop
     };
     FocusTarget focus = FocusTarget::Composer;
     std::wstring composer_text[2];
