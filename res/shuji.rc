@@ -1,4 +1,4 @@
-// ShuJi Native Icon & Windows PE Version Resource (v1.4.0)
+// ShuJi Native Icon & Windows PE Version Resource (v1.4.1)
 // Uses explicit UTF-16 escapes so Windows 11 notification headers render cleanly without truncation.
 #include <winver.h>
 
@@ -21,8 +21,8 @@
 #endif
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,4,0,0
- PRODUCTVERSION 1,4,0,0
+ FILEVERSION 1,4,1,0
+ PRODUCTVERSION 1,4,1,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -35,10 +35,10 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Haixiaz"
             VALUE "FileDescription", SHUJI_RC_FILE_DESC
-            VALUE "FileVersion", "1.4.0.0"
+            VALUE "FileVersion", "1.4.1.0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Haixiaz. ShuJi Non-Commercial Share-Alike License v1.1."
             VALUE "ProductName", SHUJI_RC_PRODUCT_NAME
-            VALUE "ProductVersion", "1.4.0.0"
+            VALUE "ProductVersion", "1.4.1.0"
         END
     END
     BLOCK "VarFileInfo"

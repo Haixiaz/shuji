@@ -214,7 +214,8 @@ void StudioChrome::render_lens_orbit_and_reviews(
             bool show_cs = is_exp && st.ov.kb.cheat_sheet.loaded && st.ov.kb.cheat_sheet.target_code == n->code;
             bool is_rev = (n->status == "review");
             bool is_run = (n->status == "in_progress" || n->status == "running");
-            float card_h = is_exp ? (show_cs ? 330.0f : 220.0f) : 58.0f;
+            bool has_cs_imgs = show_cs && (!st.ov.kb.cheat_sheet.wrong_img.empty() || !st.ov.kb.cheat_sheet.right_img.empty());
+            float card_h = is_exp ? (show_cs ? (has_cs_imgs ? 350.0f : 296.0f) : 220.0f) : 58.0f;
             D2D1_RECT_F crc = D2D1::RectF(pad_l - 3.0f, y, pad_r + 3.0f, y + card_h);
             bool chov = pt_in_rect(st.cursor_x, st.cursor_y, D2D1::RectF(crc.left, crc.top, crc.right, crc.top + 58.0f));
             if (chov) st.hovered_dag = n->code;

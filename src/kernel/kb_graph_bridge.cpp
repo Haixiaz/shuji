@@ -1,5 +1,6 @@
 // Pure C++20 Knowledge Graph v3.0 Read / Locate / Lossless Expand / Envelope Engine (<= 480 lines)
 #include "kb_graph_bridge.hpp"
+#include "kb_title_clean.hpp"
 #include "../common/win_util.hpp"
 #include "guard_hook.hpp"
 #include <algorithm>
@@ -77,15 +78,15 @@ Json hydrate_row(sqlite3_stmt* s, const std::filesystem::path& kb_root) {
     Json n = Json::object();
     std::string rel = col_s(s, 1);
     std::filesystem::path abs_p = kb_root / utf8_to_wide(rel);
-    n["id"] = col_s(s, 0);
-    n["relPath"] = rel;
-    n["absPath"] = wide_to_utf8(abs_p.wstring());
-    n["title"] = col_s(s, 2);
-    n["category"] = col_s(s, 3);
-    n["noteType"] = col_s(s, 4);
-    n["tier"] = col_s(s, 5);
-    n["depthLayer"] = col_s(s, 6);
-    n["status"] = col_s(s, 7);
+    std::string raw_title = col_s(s, 2);
+    std::string cat = col_s(s, 3);
+    std::string tier = col_s(s, 5);
+    n["id"] = col_s(s, 0); n["relPath"] = rel; n["absPath"] = wide_to_utf8(abs_p.wstring());
+    n["title"] = raw_title;
+    n["displayTitle"] = kb_clean::clean_human_title(raw_title);
+    n["shortTitle"] = kb_clean::make_short_constellation_title(raw_title, 10);
+    n["category"] = cat; n["shelfName"] = kb_clean::map_shelf_name(cat, tier);
+    n["noteType"] = col_s(s, 4); n["tier"] = tier; n["depthLayer"] = col_s(s, 6); n["status"] = col_s(s, 7);
     n["searchable"] = sqlite3_column_int(s, 8) != 0;
     n["rawCoreOnly"] = sqlite3_column_int(s, 9) != 0;
     n["roleScopes"] = Json::parse_or_null(col_s(s, 10));
@@ -215,7 +216,7 @@ Json KbGraphBridge::locate_nodes(const std::string& query, const std::string& ro
             sc += tr * 80 + dr * 14;
 
             Json card = Json::object();
-            for (const char* k : { "id", "relPath", "absPath", "title", "category", "noteType", "tier", "depthLayer", "status", "roleScopes", "tags", "painPoints", "errorSignatures", "placard3Lines", "wrongVsRight", "codexVerifyCmd", "canonicalBodySha256", "updatedAt" }) {
+            for (const char* k : { "id", "relPath", "absPath", "title", "displayTitle", "shortTitle", "category", "shelfName", "noteType", "tier", "depthLayer", "status", "roleScopes", "tags", "painPoints", "errorSignatures", "placard3Lines", "wrongVsRight", "codexVerifyCmd", "canonicalBodySha256", "updatedAt" }) {
                 card[k] = n.at_or_null(k);
             }
             card["score"] = sc;

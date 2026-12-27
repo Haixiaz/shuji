@@ -51,7 +51,8 @@ enum TrayCmd : UINT {
     kTrayReplayIntro = 40006,
     kTraySyncNow     = 40007,
     kTrayExit        = 40008,
-    kTraySettings    = 40009
+    kTraySettings    = 40009,
+    kTrayModeCodex   = 40010
 };
 
 struct StudioApp {
@@ -140,7 +141,7 @@ inline void save_studio_prefs(const StudioState& st) {
     Json cws = Json::array();
     for (const auto& id : st.ov.collapsed_ws_ids) cws.push_back(id);
     j["collapsed_ws_ids"] = std::move(cws);
-    j["version"] = "1.4.0";
+    j["version"] = "1.4.1";
     write_text_file(studio_prefs_path(), j.dump());
 }
 

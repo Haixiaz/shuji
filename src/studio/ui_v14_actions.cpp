@@ -1,4 +1,4 @@
-// ShuJi v1.4.0 — Snapshot Sync, Collab Room Actions, Pulse Fetch & Mouse/Key Input Dispatch
+// ShuJi v1.4.1 — Snapshot Sync, Collab Room Actions, Pulse Fetch & Mouse/Key Input Dispatch
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -109,6 +109,7 @@ void StudioChrome::jump_to_collab_room(StudioState& st, const std::string& room_
     st.view_mode = kViewStage;
     st.sea_anim = 0.0f;
     st.orbit_anim = 0.0f;
+    st.codex_anim = 0.0f;
     st.ov.v14.left_section = 1;
     st.ov.v14.active_room_id = room_id;
     for (const auto& r : st.ov.v14.collab_rooms) {

@@ -332,6 +332,7 @@ struct StudioState {
     int view_mode = kViewStage;
     float sea_anim = 0.0f;
     float orbit_anim = 0.0f;
+    float codex_anim = 0.0f;
     uint32_t sea_seed = 0x5A17C0DEu;
     bool onboarded = true;
     bool prefs_dirty = false;
@@ -364,7 +365,7 @@ struct StudioState {
         ApprovalInput, SettingsSearch, SettingsProfileField,
         SettingsAddAccName, SettingsAddAccEmail, SettingsAddAccTier,
         ReviewNote, ConPtyInput, NewSeatName, NewSeatPrompt,
-        NewRoomTitle, NewRoomTopic, KbQuickDrop
+        NewRoomTitle, NewRoomTopic, KbQuickDrop, CodexSearch
     };
     FocusTarget focus = FocusTarget::Composer;
     std::wstring composer_text[2];

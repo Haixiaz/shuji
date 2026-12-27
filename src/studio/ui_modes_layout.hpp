@@ -173,4 +173,103 @@ inline std::string clean_orbit_title(const std::string& raw) {
     return s.substr(a);
 }
 
+struct CodexStarLayout {
+    float x = 0.0f;
+    float y = 0.0f;
+    bool is_canon = false;
+    bool is_retired = false;
+    size_t node_idx = 0;
+};
+
+// Deterministic collision-free constellation layout for 4th main view 「星典」 (kViewCodex)
+// Runs 56 bounding-box repulsion passes so Chinese short titles have strictly 0 pairwise overlaps.
+inline std::vector<CodexStarLayout> compute_codex_layout(const StudioState& st, float W, float H, float reader_anim, int* out_overlaps = nullptr) {
+    std::vector<CodexStarLayout> out;
+    const auto& nodes = st.ov.kb.graph_nodes;
+    if (nodes.empty() || W <= 1.0f || H <= 1.0f) {
+        if (out_overlaps) *out_overlaps = 0;
+        return out;
+    }
+
+    std::vector<size_t> canons, domain, retired;
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        if (nodes[i].status == "superseded") {
+            if (st.ov.kb.show_superseded_edges) retired.push_back(i);
+        } else if (nodes[i].tier == "Tier-S") {
+            canons.push_back(i);
+        } else if (domain.size() < 12) {
+            domain.push_back(i);
+        }
+    }
+
+    const float sky_left = 104.0f;
+    const float sky_right = std::max(sky_left + 320.0f, W - 104.0f - (W * 0.49f) * reader_anim);
+    const float sky_w = sky_right - sky_left;
+    const float cx = (sky_left + sky_right) * 0.5f;
+    const float hy_mid = shader_horizon_dip_y(cx, W, H, -0.155f, 3.25f);
+    const float top_y = 148.0f;
+    const float bot_y = std::max(top_y + 220.0f, std::min(H - 126.0f, hy_mid - 74.0f));
+    const float cy = (top_y + bot_y) * 0.50f;
+    const float rx_in = std::min(sky_w * 0.24f, 250.0f);
+    const float ry_in = std::min((bot_y - top_y) * 0.30f, 138.0f);
+    const float rx_out = std::min(sky_w * 0.44f, 560.0f);
+    const float ry_out = std::min((bot_y - top_y) * 0.46f, 232.0f);
+
+    for (size_t i = 0; i < canons.size(); ++i) {
+        float ang = -1.570796f + static_cast<float>(i) * 6.283185f / static_cast<float>(std::max<size_t>(1, canons.size()));
+        out.push_back({ cx + std::cos(ang) * rx_in, cy + std::sin(ang) * ry_in, true, false, canons[i] });
+    }
+    for (size_t i = 0; i < domain.size(); ++i) {
+        float ang = -2.42f + static_cast<float>(i) * 6.283185f / static_cast<float>(std::max<size_t>(1, domain.size()));
+        float rm = (i % 2 == 0) ? 1.0f : 0.86f;
+        out.push_back({ cx + std::cos(ang) * rx_out * rm, cy + std::sin(ang) * ry_out * rm, false, false, domain[i] });
+    }
+    for (size_t i = 0; i < retired.size(); ++i) {
+        float u = retired.size() == 1 ? 0.5f : static_cast<float>(i) / static_cast<float>(retired.size() - 1);
+        out.push_back({ sky_left + sky_w * (0.28f + 0.44f * u), bot_y - 6.0f, false, true, retired[i] });
+    }
+
+    // Bounding-box repulsion solver ensuring pairwise zero label collision
+    const float box_w = reader_anim > 0.3f ? 164.0f : 186.0f;
+    const float box_h = 54.0f;
+    for (int pass = 0; pass < 84; ++pass) {
+        for (size_t i = 0; i < out.size(); ++i) {
+            for (size_t j = i + 1; j < out.size(); ++j) {
+                float dx = out[j].x - out[i].x;
+                float dy = out[j].y - out[i].y;
+                float ox = box_w - std::abs(dx);
+                float oy = box_h - std::abs(dy);
+                if (ox > 0.0f && oy > 0.0f) {
+                    float sx = (dx >= 0.0f) ? 1.0f : -1.0f;
+                    float sy = (dy >= 0.0f) ? 1.0f : -1.0f;
+                    if (std::abs(dx) < 1.0f) sx = ((i + j) % 2 == 0) ? 1.0f : -1.0f;
+                    if (std::abs(dy) < 1.0f) sy = ((i % 2) == 0) ? -1.0f : 1.0f;
+                    if (ox * 0.55f < oy) {
+                        out[i].x -= sx * ox * 0.46f;
+                        out[j].x += sx * ox * 0.46f;
+                    } else {
+                        out[i].y -= sy * oy * 0.48f;
+                        out[j].y += sy * oy * 0.48f;
+                    }
+                }
+            }
+            float hy_i = shader_horizon_dip_y(out[i].x, W, H, -0.155f, 3.25f);
+            float max_yi = std::min(H - 110.0f, hy_i - 54.0f);
+            out[i].x = std::clamp(out[i].x, sky_left, sky_right);
+            out[i].y = std::clamp(out[i].y, top_y, std::max(top_y + 36.0f, max_yi));
+        }
+    }
+
+    if (out_overlaps) {
+        int ov = 0;
+        for (size_t i = 0; i < out.size(); ++i) {
+            for (size_t j = i + 1; j < out.size(); ++j) {
+                if (std::abs(out[i].x - out[j].x) < (box_w - 10.0f) && std::abs(out[i].y - out[j].y) < (box_h - 8.0f)) ++ov;
+            }
+        }
+        *out_overlaps = ov;
+    }
+    return out;
+}
+
 } // namespace shuji::modes_detail

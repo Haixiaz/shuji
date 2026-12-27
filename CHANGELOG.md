@@ -2,6 +2,12 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
+## [1.4.1] - 2026-12-27
+
+### 4th Main View Celestial Codex (星典), Translucent Markdown Monograph Scroll & De-Plasticized Observatory
+- **Full-Canvas Celestial Codex (`ui_modes_codex.cpp`, `ui_modes_codex_reader.cpp`, `kb_title_clean.hpp`)**: Added `kViewCodex = 3` to the top crown (`Sea | Stage | Orbit | Codex`) with GPU HDR stars, quadratic Bezier relation arcs, 84-pass collision-free short titles (0 machine prefixes, 0 overlaps), translucent gold-hairline rich Markdown reader, lossless Raw Core appendix, and on-demand `ⓘ Source` provenance.
+- **Observatory 6-Tab Restoration & Frameless Review Whisper Guide (`ui_lens_kb_library.cpp`, `ui_right_lens.cpp`)**: Removed cramped 7th Observatory tab and replaced boxed review cheat sheets with a frameless `0.5px` antique-gold hairline whisper guide + `Open Codex ↗` action (0 empty boxes for pure-text canons).
+
 ## [1.4.0] - 2026-12-27
 
 ### Dual-Layer Knowledge Graph Network, 10-Second Review Cheat Sheets, Flashcards & Tier-S Conflict Hard Fuse

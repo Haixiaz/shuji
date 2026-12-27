@@ -70,6 +70,10 @@ void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta
         return;
     }
     if (st.pure_canvas || st.xray_on()) return;
+    if (st.view_mode == kViewCodex && st.ov.kb.reader_open && x > w * 0.48f) {
+        st.ov.kb.reader_scroll = std::clamp(st.ov.kb.reader_scroll - delta * 82.0f, 0.0f, st.ov.kb.reader_max_scroll);
+        return;
+    }
 
     float step = -delta * 86.0f;
     float left_pad = st.rail_pinned ? (312.0f * st.left_anim) : 0.0f;

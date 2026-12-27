@@ -9,7 +9,7 @@ using namespace uidraw;
 using namespace modes_detail;
 
 void StudioChrome::set_view_mode(StudioState& st, int mode) {
-    mode = std::clamp(mode, 0, 2);
+    mode = std::clamp(mode, 0, 3);
     if (st.view_mode == mode) return;
     st.view_mode = mode;
     st.prefs_dirty = true;
@@ -21,6 +21,9 @@ void StudioChrome::set_view_mode(StudioState& st, int mode) {
     if (mode != kViewStage) {
         st.left_open = st.rail_pinned;
         st.right_open = false;
+    }
+    if (mode == kViewCodex) {
+        if (!st.ov.kb.graph_loaded) refresh_kb_library(st);
     }
 }
 
@@ -101,6 +104,26 @@ void StudioChrome::populate_gpu_stars(const StudioState& st, float W, float H, f
         }
     }
 
+    if (st.codex_anim > 0.01f && !st.ov.kb.graph_nodes.empty() && (!st.intro_active || ip > 0.52f)) {
+        auto cstars = compute_codex_layout(st, W, H, st.ov.kb.reader_anim);
+        for (size_t i = 0; i < cstars.size() && idx < 16; ++i) {
+            const auto& cs = cstars[i];
+            const auto& nd = st.ov.kb.graph_nodes[cs.node_idx];
+            bool sel = (st.ov.kb.reader_open && st.ov.kb.expanded_node_id == nd.id);
+            float dx = st.cursor_x - cs.x, dy = st.cursor_y - cs.y;
+            bool hov = !st.intro_active && (dx * dx + dy * dy < 32.0f * 32.0f);
+            auto& g = out_sp.stars[idx++];
+            g.u = cs.x / W;
+            g.v = cs.y / H;
+            g.intensity = (hov || sel) ? 1.48f : (cs.is_canon ? 1.12f : (cs.is_retired ? 0.44f : 0.78f));
+            g.hue = cs.is_canon ? 1.0f : 0.0f;
+            g.breath = (cs.is_canon || sel) ? 0.55f : 0.0f;
+            g.phase = static_cast<float>(i) * 0.92f;
+            g.binary = 0.0f;
+            g.opacity = st.codex_anim * (cs.is_retired ? 0.50f : 0.94f);
+        }
+    }
+
     out_sp.star_count = idx;
 }
 
@@ -109,10 +132,10 @@ void StudioChrome::render_mode_switcher(GpuRenderer& gpu, StudioState& st, float
     const auto& f = gpu.fonts();
     if (alpha < 0.02f) return;
 
-    const wchar_t* labels[3] = { L"星海", L"主座", L"星轨" };
-    const float cell = 66.0f;
-    const float gap = 20.0f;
-    const float total = cell * 3.0f + gap * 2.0f;
+    const wchar_t* labels[4] = { L"星海", L"主座", L"星轨", L"星典" };
+    const float cell = 62.0f;
+    const float gap = 16.0f;
+    const float total = cell * 4.0f + gap * 3.0f;
     const float cx = W * 0.5f;
     float x = cx - total * 0.5f;
 
@@ -122,7 +145,7 @@ void StudioChrome::render_mode_switcher(GpuRenderer& gpu, StudioState& st, float
         draw_horiz_fade_line(dc, x + total + 10.0f, x + total + 52.0f, 25.5f, rgba(162, 214, 255, 0.30f * wing_a), 1.0f);
     }
 
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         D2D1_RECT_F rc = D2D1::RectF(x, 6.0f, x + cell, 46.0f);
         bool act = (st.view_mode == i);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, rc);
@@ -137,7 +160,7 @@ void StudioChrome::render_mode_switcher(GpuRenderer& gpu, StudioState& st, float
             draw_horiz_fade_line(dc, rc.left + 18.0f, rc.right - 18.0f, 40.5f, rgba(150, 220, 255, 0.55f * alpha), 1.0f);
         }
         add_hit(st, rc, HitKind::ViewModeSwitch, "", i);
-        if (i < 2) {
+        if (i < 3) {
             auto dot = solid(dc, rgba(176, 216, 248, 0.32f * alpha));
             float sx = rc.right + gap * 0.5f;
             dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(sx, 26.0f), 1.0f, 1.0f), dot.Get());

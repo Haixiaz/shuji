@@ -131,6 +131,8 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     spring_to(st.top_anim, (st.top_engaged && !st.pure_canvas && !st.xray_on() && !modal_open) ? 1.0f : 0.0f, 16.0f);
     spring_to(st.sea_anim, (st.view_mode == kViewSea && !st.pure_canvas) ? 1.0f : 0.0f, 9.5f);
     spring_to(st.orbit_anim, (st.view_mode == kViewOrbit && !st.pure_canvas) ? 1.0f : 0.0f, 9.5f);
+    spring_to(st.codex_anim, (st.view_mode == kViewCodex && !st.pure_canvas) ? 1.0f : 0.0f, 9.5f);
+    spring_to(st.ov.kb.reader_anim, (st.view_mode == kViewCodex && st.ov.kb.reader_open && !st.pure_canvas) ? 1.0f : 0.0f, 12.5f);
     spring_to(st.ov.account_popover_anim, (st.ov.account_popover_open && !modal_open) ? 1.0f : 0.0f, 20.0f);
     spring_to(st.ov.settings_anim, st.ov.settings_open ? 1.0f : 0.0f, 19.0f);
     st.ov.settings_scroll_target = std::clamp(st.ov.settings_scroll_target, 0.0f, st.ov.settings_max_scroll);

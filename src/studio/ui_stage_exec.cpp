@@ -63,6 +63,9 @@ void StudioChrome::render(GpuRenderer& gpu, MediaScrubber& media, StudioState& s
     if (st.orbit_anim > 0.02f && (!st.intro_active || intro_p > 0.50f)) {
         render_orbit_mode(gpu, st, W, H, elapsed_s);
     }
+    if (st.codex_anim > 0.02f && (!st.intro_active || intro_p > 0.50f)) {
+        render_codex_mode(gpu, st, W, H, elapsed_s);
+    }
 
     if (stage_reveal > 0.01f) {
         const bool wrap_v = (stage_reveal < 0.998f);
@@ -131,7 +134,7 @@ void StudioChrome::render_top_spectrum(GpuRenderer& gpu, const StudioState& st, 
 
 void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioState& st, float W, float H, float t) {
     auto* dc = gpu.d2d();
-    float stage_opacity = (1.0f - st.pure_anim) * (1.0f - st.sea_anim) * (1.0f - st.orbit_anim);
+    float stage_opacity = (1.0f - st.pure_anim) * (1.0f - st.sea_anim) * (1.0f - st.orbit_anim) * (1.0f - st.codex_anim);
     if (st.xray_anim > 0.01f) stage_opacity *= (1.0f - 0.985f * st.xray_anim);
     if (!st.rail_pinned && st.left_anim > 0.01f) stage_opacity *= (1.0f - 0.44f * st.left_anim);
     if (st.right_anim > 0.01f) stage_opacity *= (1.0f - 0.38f * st.right_anim);

@@ -175,7 +175,15 @@ enum class HitKind {
     KbResolveConflict,
     KbToggleSuperseded,
     KbQuickDropInput,
-    KbQuickDropSubmit
+    KbQuickDropSubmit,
+    CodexStar,
+    CodexCloseReader,
+    CodexToggleRawCore,
+    CodexToggleProvenance,
+    CodexToggleSearch,
+    CodexSearchInput,
+    CodexToggleConflicts,
+    CodexJumpFromReview
 };
 
 struct TurnAnchor {
@@ -189,7 +197,8 @@ struct TurnAnchor {
 enum ViewMode : int {
     kViewSea = 0,
     kViewStage = 1,
-    kViewOrbit = 2
+    kViewOrbit = 2,
+    kViewCodex = 3
 };
 
 struct HitRect {

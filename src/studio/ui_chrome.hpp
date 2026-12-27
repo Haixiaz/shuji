@@ -164,9 +164,12 @@ private:
     void render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F pane_rc, int pane_idx, float t);
     void render_left_veil(GpuRenderer& gpu, StudioState& st, float W, float H);
     void refresh_kb_library(StudioState& st);
+    void open_codex_monograph(StudioState& st, const std::string& node_id);
+    float measure_review_cheatsheet_height(GpuRenderer& gpu, const StudioState& st);
+    void render_codex_mode(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
+    void render_codex_reader(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
     void refresh_review_cheatsheet(StudioState& st, const std::string& code, const std::string& title);
     void render_review_cheatsheet_strip(GpuRenderer& gpu, StudioState& st, float x0, float x1, float& y);
-    void render_lens_kb_library(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t);
     bool handle_kb_mouse_down(StudioState& st, const HitRect& hr);
     bool handle_kb_key_input(StudioState& st, WPARAM vk, bool shift, bool ctrl);
     bool handle_kb_char(StudioState& st, wchar_t ch);

@@ -121,7 +121,7 @@ Json KbGraphBridge::get_flashcards(int limit) {
         for (const auto& h : loc.at_or_null("hits").as_array()) {
             if (static_cast<int>(cards.as_array().size()) >= cap) break;
             Json c = Json::object();
-            for (const char* k : { "id", "relPath", "title", "tier", "depthLayer", "roleScopes", "placard3Lines", "wrongVsRight", "painPoints" }) {
+            for (const char* k : { "id", "relPath", "title", "displayTitle", "shortTitle", "category", "shelfName", "tier", "depthLayer", "roleScopes", "placard3Lines", "wrongVsRight", "painPoints" }) {
                 c[k] = h.at_or_null(k);
             }
             cards.push_back(std::move(c));

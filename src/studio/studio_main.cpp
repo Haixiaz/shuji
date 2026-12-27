@@ -1,4 +1,4 @@
-// shuji-studio.exe v1.4.0 — Pure Windows Native C++20 Workstation Entrypoint
+// shuji-studio.exe v1.4.1 — Pure Windows Native C++20 Workstation Entrypoint
 // Zero Web/HTML/JS/WebView2/Electron. D3D11/HLSL + Direct2D 1.3 + DirectWrite 3 + DirectComposition + Media Foundation + IME.
 #include "studio_app.hpp"
 
@@ -120,7 +120,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     std::wstring init_title = shuji::WorkspaceIsolation::is_active()
         ? (init_en ? (L"ShuJi · " + shuji::utf8_to_wide(shuji::WorkspaceIsolation::workspace_basename()) + L" (Isolated)")
                    : (L"枢机 · " + shuji::utf8_to_wide(shuji::WorkspaceIsolation::workspace_basename()) + L" (纯净工作区)"))
-        : (init_en ? L"ShuJi · Star-Arc Hailan v1.4.0" : L"枢机 · 星弧海澜 v1.4.0");
+        : (init_en ? L"ShuJi · Star-Arc Hailan v1.4.1" : L"枢机 · 星弧海澜 v1.4.1");
     app.hwnd = CreateWindowExW(
         ex_style, wnd_class.c_str(), init_title.c_str(), style,
         init_x, init_y, init_w, init_h, nullptr, nullptr, hInstance, nullptr);
@@ -307,7 +307,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                 bool want_en = (app.state.ov.ui_language == "en-US");
                 if (app.gpu.is_english_ui() != want_en) {
                     app.gpu.set_ui_language(want_en);
-                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.4.0" : L"枢机 · 星弧海澜 v1.4.0");
+                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.4.1" : L"枢机 · 星弧海澜 v1.4.1");
                 }
             }
 
