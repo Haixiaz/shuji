@@ -8,7 +8,7 @@
 
 namespace shuji {
 
-Json ShujiKernel::handle_v14_util_rpc(const std::string& method, const Json& params) {
+Json ShujiKernel::handle_graph_util_rpc(const std::string& method, const Json& params) {
     if (method == "list_team_events") {
         ingest_external_pulse_sources(false);
         return db_.list_team_events(

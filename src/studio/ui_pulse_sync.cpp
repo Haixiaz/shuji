@@ -159,7 +159,7 @@ std::string format_vendor_seat_badge(
     return buf;
 }
 
-void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
+void apply_pulse_snapshot_fields(StudioState& st, const Json& snap) {
     if (snap.contains("workspace_only_active")) {
         st.ov.workspace_only_active = snap.get_bool("workspace_only_active", st.ov.workspace_only_active);
         if (!snap.get_str("workspace_only_name").empty()) st.ov.workspace_only_name = snap.get_str("workspace_only_name");
@@ -287,7 +287,7 @@ void apply_v12_snapshot_fields(StudioState& st, const Json& snap) {
             st.ov.approval_redirect_text.clear();
         }
     }
-    apply_v14_snapshot_fields(st, snap);
+    apply_collab_snapshot_fields(st, snap);
 }
 
 void StudioChrome::push_kernel_setting(StudioState& st, const std::string& key, const Json& val) {

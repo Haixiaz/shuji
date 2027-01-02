@@ -2,17 +2,12 @@
 
 All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this file.
 
-## [1.4.1] - 2026-12-27
+## [1.5.0] - 2027-01-02
 
-### 4th Main View Celestial Codex (星典), Translucent Markdown Monograph Scroll & De-Plasticized Observatory
-- **Full-Canvas Celestial Codex (`ui_modes_codex.cpp`, `ui_modes_codex_reader.cpp`, `kb_title_clean.hpp`)**: Added `kViewCodex = 3` to the top crown (`Sea | Stage | Orbit | Codex`) with GPU HDR stars, quadratic Bezier relation arcs, 84-pass collision-free short titles (0 machine prefixes, 0 overlaps), translucent gold-hairline rich Markdown reader, lossless Raw Core appendix, and on-demand `ⓘ Source` provenance.
-- **Observatory 6-Tab Restoration & Frameless Review Whisper Guide (`ui_lens_kb_library.cpp`, `ui_right_lens.cpp`)**: Removed cramped 7th Observatory tab and replaced boxed review cheat sheets with a frameless `0.5px` antique-gold hairline whisper guide + `Open Codex ↗` action (0 empty boxes for pure-text canons).
-
-## [1.4.0] - 2026-12-27
-
-### Dual-Layer Knowledge Graph Network, 10-Second Review Cheat Sheets, Flashcards & Tier-S Conflict Hard Fuse
-- **Pure C++20 Knowledge Graph Microkernel (`kb_graph_bridge.hpp/.cpp`, `kb_graph_govern.cpp`, `kb_graph_rpc.cpp`)**: Added zero-Node SQLite knowledge graph querying (`kb_graph_locate`, 100% lossless `kb_expand_node`, `kb_get_envelope` with byte-identical `canonical_body_sha256` & mid-turn 0-byte prefix-cache safety, `kb_fenjue_preflight`, `kb_match_error`, `kb_review_cheatsheet`, `get_kb_flashcards`, `kb_quick_drop`, `kb_write_node` with `TIER_S_CONFLICT_FUSED` hard fuse, and `kb_resolve_conflict`).
-- **Direct2D Observatory Library & Review Cheat Sheet Strip (`ui_kb_types.hpp`, `ui_lens_kb_library.cpp`, `ui_lens_orbit_review.cpp`)**: Added 7th Observatory tab featuring interactive Knowledge Star-Graph with superseded dashed-edge toggle, 3-card flashcard carousel with WIC comparison thumbnails, Quick Drop input bar, pending Tier-S conflict binary decision cards, and inline 10-second review cheat sheet strips on expanded review tasks.
+### Star-Arc 3D HDR Orbit, 3-View Crown Refinement & Cleanroom Modularization
+- **Streamlined 3-View Crown (`Sea | Stage | Orbit`) & GPU Linear HDR 3D Constellation**: Rebuilt Orbital Canopy with `0.0px`-locked HDR diffraction stars, Zenith Hub, dual frameless star-rails on the blue planet horizon, `[safe_left, safe_right]` safe-viewport centering, feathered smoked-glass side veils, and unified dual-track segmented progress filaments across 4 generic partitions (`Engine Core / Native UI / Plugin & Toolchain / Docs & Release`).
+- **Mainseat Horizontal Popover, Observatory 36-Tick Astrolabe & Full Bilingual Support**: Added Stage topbar frameless quick-overview popover, `+14%` expanded 36-tick RA astrolabe with `>=22.5px` vertical label relaxation, native English localization (`ui_i18n_orbit.cpp`), and C++ `U+FFFD` sanitizer.
+- **Full-Repo Cleanroom Modularization (`<= 500` Lines Including HLSL)**: Split `ps_xinghu_hailan.hlsl` into 3 modular HLSL units (`ps_xinghu_math.hlsl`, `ps_xinghu_optics.hlsl`, `ps_xinghu_hailan.hlsl`), renamed transitional RPC/UI files to semantic module names (`shujid_collab_rpc.cpp`, `shujid_graph_rpc.cpp`, `ui_pulse_sync.cpp`, `ui_graph_actions.cpp`, `ui_graph_types.hpp`), and expanded `audit-cleanroom.mjs` to enforce `<= 500` lines across all handwritten C++, HLSL, and MJS files.
 
 ## [1.3.1] - 2026-12-26
 
@@ -25,7 +20,7 @@ All notable changes to **ShuJi (枢机 · 星弧海澜)** are documented in this
 
 ### Multi-Agent Collab Rooms, Best-of-3 Composer Engine, Built-In Pulse Sync & Anti-Reinvention Gatekeeper
 - **Dual-Section Isolation & `hub_collab` Collab Rooms (`db_collab_pulse.cpp`, `collab_room_router.cpp`, `ui_left_collab_rooms.cpp`, `ui_collab_room_view.cpp`, `studio_win_notify.cpp`)**: Physically separated Solo Chats from Multi-Agent Collab Rooms (`task_long` / `temp_discuss` / `ARCHIVED`), added 4-turn hard circuit breaker (`COLLAB_AUTO_TURN_LIMIT`) with Windows native `Shell_NotifyIconW` (`NIF_INFO`) bottom-right toast and click-to-jump (`NIN_BALLOONUSERCLICK`), zero-wait Consensus Plan Cards, and lossless Archive.
-- **Best-of-3 Native Composer Engine (`ui_composer_editor.cpp`, `ui_v14_actions.cpp`, `shujid_v14_rpc.cpp`)**: Added auto-growing 1–7 line DirectWrite input, WIC `Ctrl+V` clipboard PNG save, Explorer `WM_DROPFILES`, removable `@[Quote]` & attachment chips, `[Queue]`/`[Steer]` mode toggle, unified `@` (Seats + Workspace Files + Tasks) & `/` command palette, per-target draft persistence, and single-message Save to Vault.
+- **Best-of-3 Native Composer Engine (`ui_composer_editor.cpp`, `ui_graph_actions.cpp`, `shujid_graph_rpc.cpp`)**: Added auto-growing 1–7 line DirectWrite input, WIC `Ctrl+V` clipboard PNG save, Explorer `WM_DROPFILES`, removable `@[Quote]` & attachment chips, `[Queue]`/`[Steer]` mode toggle, unified `@` (Seats + Workspace Files + Tasks) & `/` command palette, per-target draft persistence, and single-message Save to Vault.
 - **Built-In Pulse Sync & Anti-Reinvention Gatekeeper (`db_pulse_contracts.cpp`, `pulse_sync.cpp`, `gatekeeper_antireinvent.cpp`, `ui_lens_pulse.cpp`)**: Added `shujid.exe --hook-sync` per-session incremental sync with 0-byte idle hot path, Observatory Tab 6 (`Pulse`), `shared_contracts` auto-extraction, and static checks for `DUPLICATE_UTIL_SYMBOL`, `WHOLESALE_REWRITE_SUSPECTED`, and `SILENT_FALLBACK_MASKING`.
 
 ## [1.2.0] - 2026-12-26

@@ -131,8 +131,6 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     spring_to(st.top_anim, (st.top_engaged && !st.pure_canvas && !st.xray_on() && !modal_open) ? 1.0f : 0.0f, 16.0f);
     spring_to(st.sea_anim, (st.view_mode == kViewSea && !st.pure_canvas) ? 1.0f : 0.0f, 9.5f);
     spring_to(st.orbit_anim, (st.view_mode == kViewOrbit && !st.pure_canvas) ? 1.0f : 0.0f, 9.5f);
-    spring_to(st.codex_anim, (st.view_mode == kViewCodex && !st.pure_canvas) ? 1.0f : 0.0f, 9.5f);
-    spring_to(st.ov.kb.reader_anim, (st.view_mode == kViewCodex && st.ov.kb.reader_open && !st.pure_canvas) ? 1.0f : 0.0f, 12.5f);
     spring_to(st.ov.account_popover_anim, (st.ov.account_popover_open && !modal_open) ? 1.0f : 0.0f, 20.0f);
     spring_to(st.ov.settings_anim, st.ov.settings_open ? 1.0f : 0.0f, 19.0f);
     st.ov.settings_scroll_target = std::clamp(st.ov.settings_scroll_target, 0.0f, st.ov.settings_max_scroll);
@@ -143,7 +141,7 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     st.rail_scroll_target = std::clamp(st.rail_scroll_target, 0.0f, st.rail_max_scroll);
     st.lens_scroll_target = std::clamp(st.lens_scroll_target, 0.0f, st.lens_max_scroll);
     st.conv_picker_scroll_target = std::clamp(st.conv_picker_scroll_target, 0.0f, st.conv_picker_max_scroll);
-    st.ov.v14.room_scroll_target = std::clamp(st.ov.v14.room_scroll_target, 0.0f, st.ov.v14.room_max_scroll);
+    st.ov.collab.room_scroll_target = std::clamp(st.ov.collab.room_scroll_target, 0.0f, st.ov.collab.room_max_scroll);
 
     if (st.dragging_scrollbar_pane == 0) st.msg_scroll_target = st.msg_scroll;
     else spring_to(st.msg_scroll, st.msg_scroll_target, 18.0f, 0.25f);
@@ -152,7 +150,7 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     spring_to(st.rail_scroll, st.rail_scroll_target, 20.0f, 0.25f);
     spring_to(st.lens_scroll, st.lens_scroll_target, 20.0f, 0.25f);
     spring_to(st.conv_picker_scroll, st.conv_picker_scroll_target, 20.0f, 0.25f);
-    spring_to(st.ov.v14.room_scroll, st.ov.v14.room_scroll_target, 18.0f, 0.25f);
+    spring_to(st.ov.collab.room_scroll, st.ov.collab.room_scroll_target, 18.0f, 0.25f);
 
     spring_to(st.drag_lift_anim, st.dragging_thread_id.empty() ? 0.0f : 1.0f, 22.0f);
     if (!st.dragging_thread_id.empty()) {
@@ -189,6 +187,7 @@ void StudioChrome::tick(StudioState& st, float dt, float elapsed_s) {
     if (st.toast_timer > 0.0f) {
         st.toast_timer = std::max(0.0f, st.toast_timer - dt);
     }
+    tick_orbit_ultra(st, dt, elapsed_s);
 }
 
 void StudioChrome::draw_airy_star(ID2D1DeviceContext2* dc, float x, float y, float scale, bool warm, float alpha) {

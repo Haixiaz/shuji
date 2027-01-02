@@ -8,8 +8,8 @@
 #include <unordered_set>
 #include <vector>
 #include "ui_text_edit.hpp"
-#include "ui_v14_types.hpp"
-#include "ui_kb_types.hpp"
+#include "ui_graph_types.hpp"
+#include "ui_orbit_ultra.hpp"
 
 namespace shuji {
 
@@ -205,8 +205,8 @@ struct StudioOverlayState {
     textedit::CursorState cur_conpty_cmd;
     std::vector<std::wstring> conpty_cmd_history;
     int conpty_hist_idx = -1;
-    StudioV14State v14;
-    StudioKbState kb;
+    StudioCollabState collab;
+    StudioOrbitUltraState ultra;
 };
 
 } // namespace shuji

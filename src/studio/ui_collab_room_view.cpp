@@ -13,11 +13,11 @@ using namespace uidraw;
 void StudioChrome::render_global_blocker_strip(GpuRenderer& gpu, StudioState& st, float W, float left_pad) {
     if (st.pure_canvas || st.xray_on() || st.intro_active) return;
     const CollabRoomUiItem* blocked_room = nullptr;
-    for (const auto& r : st.ov.v14.collab_rooms) {
+    for (const auto& r : st.ov.collab.collab_rooms) {
         if (r.status == "BLOCKED_ALERT") { blocked_room = &r; break; }
     }
     if (!blocked_room) return;
-    if (st.ov.v14.left_section == 1 && st.ov.v14.active_room_id == blocked_room->room_id && st.view_mode == kViewStage) return;
+    if (st.ov.collab.left_section == 1 && st.ov.collab.active_room_id == blocked_room->room_id && st.view_mode == kViewStage) return;
 
     auto* dc = gpu.d2d();
     const auto& f = gpu.fonts();
@@ -50,7 +50,7 @@ void StudioChrome::render_global_blocker_strip(GpuRenderer& gpu, StudioState& st
 void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F stage_rc, float t) {
     auto* dc = gpu.d2d();
     const auto& f = gpu.fonts();
-    const auto& rm = st.ov.v14.active_room_detail;
+    const auto& rm = st.ov.collab.active_room_detail;
     const float lens_inset = st.right_anim * 380.0f;
     const float vis_r = std::max(stage_rc.left + 360.0f, stage_rc.right - lens_inset);
     const float pw = vis_r - stage_rc.left;
@@ -58,8 +58,8 @@ void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D
     const float col_x0 = stage_rc.left + (pw - col_w) * 0.5f;
     const float col_x1 = col_x0 + col_w;
     const float top_bar_h = 44.0f;
-    const float floor_h = std::max(128.0f, st.ov.v14.composer_box_h[0] + 48.0f);
-    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.v14.new_room_open);
+    const float floor_h = std::max(128.0f, st.ov.collab.composer_box_h[0] + 48.0f);
+    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.collab.new_room_open);
 
     // Smoked readability column veil
     {
@@ -123,7 +123,7 @@ void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D
                                        std::max(stage_rc.top + top_bar_h + 120.0f, stage_rc.bottom - floor_h));
     dc->PushAxisAlignedClip(msg_area, D2D1_ANTIALIAS_MODE_ALIASED);
 
-    float y = msg_area.top + 16.0f - st.ov.v14.room_scroll;
+    float y = msg_area.top + 16.0f - st.ov.collab.room_scroll;
     const float y0 = y;
 
     // 2. Room Blocker Alert Banner inside room
@@ -142,8 +142,8 @@ void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D
     }
 
     // 3. Room Messages (100% lossless full history)
-    for (size_t i = 0; i < st.ov.v14.active_room_msgs.size(); ++i) {
-        const auto& m = st.ov.v14.active_room_msgs[i];
+    for (size_t i = 0; i < st.ov.collab.active_room_msgs.size(); ++i) {
+        const auto& m = st.ov.collab.active_room_msgs[i];
         if (m.kind == "consensus_card") {
             const float inner_w = std::max(180.0f, col_w - 32.0f);
             const D2D1_COLOR_F plan_col = rgba(238, 246, 255, 0.94f);
@@ -206,8 +206,8 @@ void StudioChrome::render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D
     }
 
     float view_h = std::max(1.0f, msg_area.bottom - msg_area.top);
-    st.ov.v14.room_max_scroll = std::max(0.0f, (y - y0) + 32.0f - view_h);
-    st.ov.v14.room_scroll = std::clamp(st.ov.v14.room_scroll, 0.0f, st.ov.v14.room_max_scroll);
+    st.ov.collab.room_max_scroll = std::max(0.0f, (y - y0) + 32.0f - view_h);
+    st.ov.collab.room_scroll = std::clamp(st.ov.collab.room_scroll, 0.0f, st.ov.collab.room_max_scroll);
     dc->PopAxisAlignedClip();
 
     render_composer_floor(gpu, st, D2D1::RectF(stage_rc.left, stage_rc.top, vis_r, stage_rc.bottom), 0, t);

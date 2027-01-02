@@ -9,6 +9,9 @@ using namespace uidraw;
 using namespace modes_detail;
 
 void StudioChrome::render_orbit_mode(GpuRenderer& gpu, StudioState& st, float W, float H, float t) {
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+    if (mandate_view_) { render_orbit_ultra(gpu, st, W, H, t); return; }
+#endif
     auto* dc = gpu.d2d();
     const auto& f = gpu.fonts();
     const float veil_dim = (1.0f - 0.56f * st.left_anim) * (1.0f - 0.45f * st.right_anim);

@@ -7,6 +7,7 @@
 namespace shuji {
 
 void StudioChrome::on_mouse_up(StudioState& st) {
+    if (handle_ultra_mouse_up(st)) return;
     if (!st.dragging_thread_id.empty()) {
         std::string tid = st.dragging_thread_id;
         std::string target_ws = st.drag_hover_ws_id;
@@ -31,6 +32,7 @@ void StudioChrome::on_mouse_up(StudioState& st) {
 }
 
 void StudioChrome::on_double_click(StudioState& st, float x, float y, float /*w*/, float /*h*/) {
+    if (handle_ultra_double_click(st, x, y)) return;
     if (st.pure_canvas) {
         st.ripple_active = false;
         st.ripple_age = 0.0f;
@@ -51,7 +53,8 @@ void StudioChrome::on_double_click(StudioState& st, float x, float y, float /*w*
     }
 }
 
-void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta, float w, float /*h*/) {
+void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta, float w, float h) {
+    if (handle_ultra_mouse_wheel(st, x, y, delta, w, h)) return;
     if (st.ov.new_seat_open) return;
     if (st.ov.settings_open) {
         st.ov.settings_scroll_target = std::clamp(st.ov.settings_scroll_target - delta * 86.0f, 0.0f, st.ov.settings_max_scroll);
@@ -70,10 +73,6 @@ void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta
         return;
     }
     if (st.pure_canvas || st.xray_on()) return;
-    if (st.view_mode == kViewCodex && st.ov.kb.reader_open && x > w * 0.48f) {
-        st.ov.kb.reader_scroll = std::clamp(st.ov.kb.reader_scroll - delta * 82.0f, 0.0f, st.ov.kb.reader_max_scroll);
-        return;
-    }
 
     float step = -delta * 86.0f;
     float left_pad = st.rail_pinned ? (312.0f * st.left_anim) : 0.0f;
@@ -81,14 +80,14 @@ void StudioChrome::on_mouse_wheel(StudioState& st, float x, float y, float delta
 
     if (st.left_anim > 0.5f && x < 312.0f) st.rail_scroll_target = std::clamp(st.rail_scroll_target + step, 0.0f, st.rail_max_scroll);
     else if (st.right_anim > 0.5f && x > w - 378.0f) st.lens_scroll_target = std::clamp(st.lens_scroll_target + step, 0.0f, st.lens_max_scroll);
-    else if (st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty()) st.ov.v14.room_scroll_target = std::clamp(st.ov.v14.room_scroll_target + step, 0.0f, st.ov.v14.room_max_scroll);
+    else if (st.ov.collab.left_section == 1 && !st.ov.collab.active_room_id.empty()) st.ov.collab.room_scroll_target = std::clamp(st.ov.collab.room_scroll_target + step, 0.0f, st.ov.collab.room_max_scroll);
     else if (st.split_open && x >= split_mid) st.split_scroll_target = std::clamp(st.split_scroll_target + step, 0.0f, st.split_max_scroll);
     else st.msg_scroll_target = std::clamp(st.msg_scroll_target + step, 0.0f, st.msg_max_scroll);
 }
 
 void StudioChrome::on_char(StudioState& st, wchar_t ch) {
     if (ch < 32 || st.lightbox_open || st.conv_picker_open) return;
-    if (handle_v12_char(st, ch)) return;
+    if (handle_ultra_char(st, ch) || handle_workspace_char(st, ch)) return;
     int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
     if (st.focus == StudioState::FocusTarget::WsRename && !st.editing_ws_id.empty()) {
         textedit::insert_char(st.ws_edit_text, st.ov.cur_ws_edit, ch, 28);
@@ -108,7 +107,7 @@ void StudioChrome::on_ime_composition(StudioState& st, const std::wstring& comp,
         st.ime_comp.clear();
         return;
     }
-    if (handle_v12_ime(st, comp, finalized)) return;
+    if (handle_ultra_ime(st, comp, finalized) || handle_workspace_ime(st, comp, finalized)) return;
     int p_idx = (st.split_open && st.active_pane == 1) ? 1 : 0;
     if (finalized) {
         st.ime_comp.clear();
@@ -131,7 +130,7 @@ void StudioChrome::on_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl
         st.intro_speed = 5.5f;
         return;
     }
-    if (handle_v12_key_down(st, vk, shift, ctrl)) return;
+    if (handle_ultra_key_down(st, vk, shift, ctrl) || handle_workspace_key_down(st, vk, shift, ctrl)) return;
     if (vk == VK_MENU) { st.xray_alt_held = true; return; }
     if (vk == VK_ESCAPE) {
         if (st.lightbox_open) { st.lightbox_open = false; st.shot_playing = false; return; }
@@ -208,6 +207,7 @@ void StudioChrome::on_key_up(StudioState& st, WPARAM vk) {
 }
 
 HCURSOR StudioChrome::get_cursor(const StudioState& st) const {
+    if (HCURSOR uc = get_ultra_cursor(st)) return uc;
     if (!st.dragging_thread_id.empty()) return LoadCursorW(nullptr, IDC_SIZEALL);
     if (st.scrubbing) return LoadCursorW(nullptr, IDC_SIZEWE);
     if (st.dragging_scrollbar_pane >= 0) return LoadCursorW(nullptr, IDC_SIZENS);

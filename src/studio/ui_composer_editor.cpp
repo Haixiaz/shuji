@@ -23,19 +23,19 @@ std::filesystem::path composer_drafts_path() {
 } // namespace
 
 void StudioChrome::load_composer_drafts(StudioState& st) {
-    if (st.ov.v14.drafts_loaded) return;
-    st.ov.v14.drafts_loaded = true;
+    if (st.ov.collab.drafts_loaded) return;
+    st.ov.collab.drafts_loaded = true;
     std::string raw = read_text_file(composer_drafts_path(), 512 * 1024);
     Json j = Json::parse_or_null(raw);
     if (!j.is_object()) return;
     for (const auto& [k, v] : j.as_object()) {
-        if (v.is_string() && !v.as_string().empty()) st.ov.v14.drafts_by_target[k] = utf8_to_wide(v.as_string());
+        if (v.is_string() && !v.as_string().empty()) st.ov.collab.drafts_by_target[k] = utf8_to_wide(v.as_string());
     }
 }
 
 void StudioChrome::save_composer_drafts(StudioState& st) {
     Json j = Json::object();
-    for (const auto& [k, v] : st.ov.v14.drafts_by_target) {
+    for (const auto& [k, v] : st.ov.collab.drafts_by_target) {
         if (!v.empty()) j[k] = wide_to_utf8(v);
     }
     write_text_file(composer_drafts_path(), j.dump());
@@ -44,27 +44,27 @@ void StudioChrome::save_composer_drafts(StudioState& st) {
 void StudioChrome::sync_composer_draft_target(StudioState& st, int pane_idx, const std::string& next_key) {
     if (pane_idx < 0 || pane_idx > 1) return;
     load_composer_drafts(st);
-    std::string& cur_key = st.ov.v14.draft_target_key[pane_idx];
+    std::string& cur_key = st.ov.collab.draft_target_key[pane_idx];
     if (cur_key == next_key) return;
     if (!cur_key.empty()) {
-        if (st.composer_text[pane_idx].empty()) st.ov.v14.drafts_by_target.erase(cur_key);
-        else st.ov.v14.drafts_by_target[cur_key] = st.composer_text[pane_idx];
+        if (st.composer_text[pane_idx].empty()) st.ov.collab.drafts_by_target.erase(cur_key);
+        else st.ov.collab.drafts_by_target[cur_key] = st.composer_text[pane_idx];
     }
     cur_key = next_key;
-    auto it = st.ov.v14.drafts_by_target.find(next_key);
-    st.composer_text[pane_idx] = (it != st.ov.v14.drafts_by_target.end()) ? it->second : std::wstring();
+    auto it = st.ov.collab.drafts_by_target.find(next_key);
+    st.composer_text[pane_idx] = (it != st.ov.collab.drafts_by_target.end()) ? it->second : std::wstring();
     st.ov.cur_composer[pane_idx].move_to_end(st.composer_text[pane_idx]);
     save_composer_drafts(st);
 }
 
 void StudioChrome::persist_active_composer_draft(StudioState& st, int pane_idx) {
     if (pane_idx < 0 || pane_idx > 1) return;
-    std::string key = (pane_idx == 0 && st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty())
-        ? ("room:" + st.ov.v14.active_room_id)
+    std::string key = (pane_idx == 0 && st.ov.collab.left_section == 1 && !st.ov.collab.active_room_id.empty())
+        ? ("room:" + st.ov.collab.active_room_id)
         : ("thread:" + (pane_idx == 1 ? st.split_thread_id : st.active_thread_id));
-    st.ov.v14.draft_target_key[pane_idx] = key;
-    if (st.composer_text[pane_idx].empty()) st.ov.v14.drafts_by_target.erase(key);
-    else st.ov.v14.drafts_by_target[key] = st.composer_text[pane_idx];
+    st.ov.collab.draft_target_key[pane_idx] = key;
+    if (st.composer_text[pane_idx].empty()) st.ov.collab.drafts_by_target.erase(key);
+    else st.ov.collab.drafts_by_target[key] = st.composer_text[pane_idx];
     save_composer_drafts(st);
 }
 
@@ -82,9 +82,9 @@ float StudioChrome::measure_composer_box_height(GpuRenderer& gpu, StudioState& s
     }
     const float max_7_lines = line_h * 7.0f + 4.0f;
     float vis_text_h = std::clamp(text_h, 28.0f, max_7_lines);
-    float chip_h = (!st.ov.v14.quote_chips[pane_idx].empty() || !st.pending_annotations[pane_idx].empty() || !st.composer_attachments.empty()) ? 24.0f : 0.0f;
+    float chip_h = (!st.ov.collab.quote_chips[pane_idx].empty() || !st.pending_annotations[pane_idx].empty() || !st.composer_attachments.empty()) ? 24.0f : 0.0f;
     float box_h = std::clamp(vis_text_h + chip_h + 44.0f, 80.0f, 224.0f);
-    st.ov.v14.composer_box_h[pane_idx] = box_h;
+    st.ov.collab.composer_box_h[pane_idx] = box_h;
     return box_h;
 }
 
@@ -145,7 +145,7 @@ void StudioChrome::handle_dropped_files(StudioState& st, HDROP hdrop) {
     if (added > 0) show_toast(st, "已拖入 " + std::to_string(added) + " 个本地文件至发令框");
 }
 
-void StudioChrome::render_v14_composer_chips_and_controls(
+void StudioChrome::render_collab_composer_chips(
     GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box,
     int pane_idx, bool interactive, float& iy)
 {
@@ -153,7 +153,7 @@ void StudioChrome::render_v14_composer_chips_and_controls(
     const auto& f = gpu.fonts();
     const float col_w = box.right - box.left;
 
-    auto& quotes = st.ov.v14.quote_chips[pane_idx];
+    auto& quotes = st.ov.collab.quote_chips[pane_idx];
     auto& annots = st.pending_annotations[pane_idx];
     if (!quotes.empty() || !annots.empty() || !st.composer_attachments.empty()) {
         float ax = box.left + 14.0f;
@@ -193,7 +193,7 @@ void StudioChrome::render_v14_composer_chips_and_controls(
 
     // Running-seat [排队 Queue] vs [插话 Steer] toggle pill beside mode selector
     float bar_y = box.bottom - 29.0f;
-    bool is_steer = (st.ov.v14.send_mode == "steer");
+    bool is_steer = (st.ov.collab.send_mode == "steer");
     D2D1_RECT_F qrc = D2D1::RectF(box.right - 180.0f, bar_y, box.right - 114.0f, box.bottom - 5.0f);
     bool qh = interactive && pt_in_rect(st.cursor_x, st.cursor_y, qrc);
     dc->FillRoundedRectangle(D2D1::RoundedRect(qrc, 6.0f, 6.0f),
@@ -205,7 +205,7 @@ void StudioChrome::render_v14_composer_chips_and_controls(
     if (interactive) add_hit(st, qrc, HitKind::ComposerSendModeToggle, "", pane_idx);
 }
 
-void StudioChrome::render_v14_intent_popover(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx) {
+void StudioChrome::render_collab_intent_popover(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx) {
     auto* dc = gpu.d2d();
     const auto& f = gpu.fonts();
     struct DynItem { std::wstring label; std::wstring sub; std::string arg; icons::VendorKind vk; bool has_icon; };
@@ -224,8 +224,8 @@ void StudioChrome::render_v14_intent_popover(GpuRenderer& gpu, StudioState& st, 
             });
             if (items.size() >= 5) break;
         }
-        for (size_t i = 0; i < st.ov.v14.ws_recent_files.size() && i < 3; ++i) {
-            const auto& rf = st.ov.v14.ws_recent_files[i];
+        for (size_t i = 0; i < st.ov.collab.ws_recent_files.size() && i < 3; ++i) {
+            const auto& rf = st.ov.collab.ws_recent_files[i];
             items.push_back({ L"@" + utf8_w(rf), L"工作区文件", "@" + rf + " ", icons::VendorKind::Agy, false });
         }
         for (size_t i = 0; i < st.all_dag_tasks.size() && i < 3; ++i) {

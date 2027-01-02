@@ -30,7 +30,7 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
 
     bool is_active_pane = (!st.split_open) || (st.active_pane == pane_idx);
     bool focused = (st.focus == StudioState::FocusTarget::Composer && is_active_pane);
-    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open && !st.ov.v14.new_room_open);
+    const bool interactive = (!st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open && !st.ov.collab.new_room_open);
     const auto* th = st.pane_thread(pane_idx);
 
     D2D1_RECT_F box = D2D1::RectF(col_x0, fl.top + 8.0f, col_x1, fl.top + 8.0f + box_h);
@@ -38,7 +38,7 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
 
     float iy = box.top + 10.0f;
     auto& annots = st.pending_annotations[pane_idx];
-    render_v14_composer_chips_and_controls(gpu, st, box, pane_idx, interactive, iy);
+    render_collab_composer_chips(gpu, st, box, pane_idx, interactive, iy);
 
     auto& cur = st.ov.cur_composer[pane_idx];
     cur.clamp(st.composer_text[pane_idx]);
@@ -48,7 +48,7 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
     st.composer_rect[pane_idx] = in_rc;
 
     if (display.empty()) {
-        std::wstring ph_txt = (pane_idx == 0 && st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty())
+        std::wstring ph_txt = (pane_idx == 0 && st.ov.collab.left_section == 1 && !st.ov.collab.active_room_id.empty())
             ? L"以总监身份插话裁决（发送后自动广播房内席位并重置自动轮次 0/4）…"
             : (st.split_open && th
                 ? (L"向「" + utf8_w(th->seat) + L"」独立发令（" + utf8_w(ui_platform_full_name(th->platform)) + L" · " + utf8_w(st.exec_mode) + L" 模式）…")
@@ -62,7 +62,7 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
             dc->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(std::min(sx0, in_rc.right), in_rc.top + 2.0f, std::min(sx1, in_rc.right), in_rc.top + 22.0f), 3.0f, 3.0f),
                                      solid(dc, rgba(118, 198, 255, 0.24f)).Get());
         }
-        D2D1_RECT_F text_rc = D2D1::RectF(in_rc.left, in_rc.top - st.ov.v14.composer_scroll_y[pane_idx], in_rc.right, in_rc.bottom + 2000.0f);
+        D2D1_RECT_F text_rc = D2D1::RectF(in_rc.left, in_rc.top - st.ov.collab.composer_scroll_y[pane_idx], in_rc.right, in_rc.bottom + 2000.0f);
         gpu.draw_tracked_text(display, f.body_prose.Get(), text_rc, solid(dc, rgba(243, 249, 255, 0.96f)).Get(), 0.0f, DWRITE_TEXT_ALIGNMENT_LEADING, false, false);
         dc->PopAxisAlignedClip();
     }
@@ -189,7 +189,7 @@ void StudioChrome::render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1
 
     // v1.4.0 Unified '@' Autocomplete (Seats + Workspace Files + Tasks) & '/' Command Palette
     if (st.intent_menu_open && st.intent_pane == pane_idx && interactive) {
-        render_v14_intent_popover(gpu, st, box, pane_idx);
+        render_collab_intent_popover(gpu, st, box, pane_idx);
     }
 }
 
@@ -283,7 +283,8 @@ void StudioChrome::render_crown_and_corners(GpuRenderer& gpu, StudioState& st, f
         }
     }
 
-    if (st.left_anim < 0.25f) {
+    const bool orbit_ultra_active = (st.view_mode == kViewOrbit && mandate_view_ != nullptr);
+    if (!orbit_ultra_active && st.left_anim < 0.25f) {
         float pa = st.left_prox * work_a * (1.0f - st.left_anim);
         D2D1_GRADIENT_STOP lgs[2] = { { 0.0f, rgba(132, 206, 255, 0.14f * pa) }, { 1.0f, rgba(132, 206, 255, 0.00f) } };
         Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> lsc;
@@ -296,14 +297,14 @@ void StudioChrome::render_crown_and_corners(GpuRenderer& gpu, StudioState& st, f
         dc->FillRectangle(D2D1::RectF(0.0f, H * 0.22f, 2.0f, H * 0.78f), lbr.Get());
         add_hit(st, D2D1::RectF(0.0f, 52.0f, 46.0f, H - 52.0f), HitKind::EdgeLeft);
     }
-    if (st.right_anim < 0.25f) {
+    if (!orbit_ultra_active && st.right_anim < 0.25f) {
         float pa = st.right_prox * work_a * (1.0f - st.right_anim);
         auto rbr = make_vgrad(dc, H * 0.22f, H * 0.78f, rgba(244, 214, 182, 0), rgba(244, 214, 182, pa * 0.85f), rgba(244, 214, 182, 0));
         dc->FillRectangle(D2D1::RectF(W - 2.0f, H * 0.22f, W, H * 0.78f), rbr.Get());
         add_hit(st, D2D1::RectF(W - 34.0f, 52.0f, W, H - 52.0f), HitKind::EdgeRight);
     }
 
-    if (st.left_anim < 0.4f && !st.split_open) {
+    if (!orbit_ultra_active && st.left_anim < 0.4f && !st.split_open) {
         float ba = (1.0f - st.left_anim) * work_a;
         D2D1_RECT_F bl = D2D1::RectF(0.0f, H - 46.0f, 134.0f, H);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, bl);

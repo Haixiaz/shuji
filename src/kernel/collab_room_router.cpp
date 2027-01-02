@@ -10,7 +10,7 @@ namespace shuji {
 
 namespace {
 
-std::string normalize_plat_v14(const std::string& raw) {
+std::string normalize_plat_code(const std::string& raw) {
     std::string lo = to_lower_ascii(raw);
     if (lo == "agy" || lo == "antigravity") return "AGY";
     if (lo == "codex") return "Codex";
@@ -30,7 +30,7 @@ Json resolve_member_info(const std::vector<Json>& bound_seats, const std::string
             (!sess.empty() && to_lower_ascii(sess) == lo) ||
             (!aw.empty() && to_lower_ascii(aw) == lo)) {
             m["seat_id"] = sid;
-            m["platform"] = normalize_plat_v14(s.get_str("platform", "AGY"));
+            m["platform"] = normalize_plat_code(s.get_str("platform", "AGY"));
             m["session_id"] = !aw.empty() ? aw : sess;
             m["role_label"] = nm.empty() ? sid : nm;
             m["repo_path"] = s.get_str("repo_path");
@@ -50,7 +50,7 @@ Json dispatch_room_prompt_to_member(
     bool dry_run, bool codex_disabled)
 {
     Json r = Json::object();
-    std::string plat = normalize_plat_v14(member.get_str("platform", "AGY"));
+    std::string plat = normalize_plat_code(member.get_str("platform", "AGY"));
     std::string sid = member.get_str("session_id");
     std::string repo = member.get_str("repo_path");
     std::string label = member.get_str("role_label", member.get_str("seat_id"));
@@ -332,7 +332,7 @@ Json ShujiKernel::handle_hub_collab(const Json& args) {
     Json e = Json::object(); e["ok"] = false; e["error"] = "unknown hub_collab action: " + action; return e;
 }
 
-Json ShujiKernel::handle_v14_rpc(const std::string& method, const Json& params, const std::string& /*e2ee_dev_id*/) {
+Json ShujiKernel::handle_graph_rpc(const std::string& method, const Json& params, const std::string& /*e2ee_dev_id*/) {
     if (method == "hub_collab") return handle_hub_collab(params);
     if (method == "list_collab_rooms") {
         Json out = Json::object(); out["ok"] = true;
@@ -392,7 +392,7 @@ Json ShujiKernel::handle_v14_rpc(const std::string& method, const Json& params, 
         if (r.get_bool("ok")) bump_revision();
         return r;
     }
-    return handle_v14_util_rpc(method, params);
+    return handle_graph_util_rpc(method, params);
 }
 
 } // namespace shuji

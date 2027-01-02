@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 cmake_policy(SET CMP0091 NEW)
-project(ShuJiNative VERSION 1.4.1 LANGUAGES C CXX)
+project(ShuJiNative VERSION 1.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,7 +38,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/res/shuji.ico")
 endif()
 
 # ---------------------------------------------------------------------------
-# 1. shujid.exe v1.4.1 — Headless Native Microkernel + 6-Tool MCP + E2EE :18792 + ConPTY
+# 1. shujid.exe v1.5.0 — Headless Native Microkernel + 6-Tool MCP + E2EE :18792 + ConPTY
 # ---------------------------------------------------------------------------
 add_executable(shujid
     third_party/zstddeclib.c
@@ -62,20 +62,17 @@ add_executable(shujid
     src/kernel/local_approvals.cpp
     src/kernel/review_triage.cpp
     src/kernel/shujid_rpc.cpp
-    src/kernel/shujid_v12_rpc.cpp
+    src/kernel/shujid_collab_rpc.cpp
     src/kernel/shujid_sync.cpp
     src/kernel/shujid_mobile_media.cpp
     src/kernel/shujid_mobile_rpc.cpp
     src/kernel/db_collab_pulse.cpp
     src/kernel/db_pulse_contracts.cpp
     src/kernel/collab_room_router.cpp
-    src/kernel/shujid_v14_rpc.cpp
+    src/kernel/shujid_graph_rpc.cpp
     src/kernel/pulse_sync.cpp
     src/kernel/gatekeeper_antireinvent.cpp
     src/kernel/plan_autofanout.cpp
-    src/kernel/kb_graph_bridge.cpp
-    src/kernel/kb_graph_govern.cpp
-    src/kernel/kb_graph_rpc.cpp
     src/kernel/seat_conpty_rpc.cpp
     src/kernel/shujid_main.cpp
     ${SHUJI_ICON_RC}
@@ -91,7 +88,7 @@ target_link_libraries(shujid PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# 2. shuji-studio.exe v1.4.1 — Pure Native D3D11/HLSL + Direct2D 1.3 + DirectComposition
+# 2. shuji-studio.exe v1.5.0 — Pure Native D3D11/HLSL + Direct2D 1.3 + DirectComposition
 # ---------------------------------------------------------------------------
 add_executable(shuji-studio WIN32
     src/studio/gpu_init.cpp
@@ -110,9 +107,10 @@ add_executable(shuji-studio WIN32
     src/studio/ui_right_lens.cpp
     src/studio/ui_lens_orbit_review.cpp
     src/studio/ui_astrolabe_tide.cpp
-    src/studio/ui_v12_sync.cpp
+    src/studio/ui_pulse_sync.cpp
     src/studio/ui_i18n_core.cpp
     src/studio/ui_i18n_settings.cpp
+    src/studio/ui_i18n_orbit.cpp
     src/studio/ui_risk_approval.cpp
     src/studio/ui_account_popover.cpp
     src/studio/ui_settings_modal.cpp
@@ -131,10 +129,21 @@ add_executable(shuji-studio WIN32
     src/studio/ui_collab_room_view.cpp
     src/studio/ui_composer_editor.cpp
     src/studio/ui_lens_pulse.cpp
-    src/studio/ui_v14_actions.cpp
-    src/studio/ui_lens_kb_library.cpp
-    src/studio/ui_modes_codex.cpp
-    src/studio/ui_modes_codex_reader.cpp
+    src/studio/ui_graph_actions.cpp
+    src/mandate_core/mandate_db.cpp
+    src/mandate_core/mandate_sync_bus.cpp
+    src/mandate_ui/mandate_board_view.cpp
+    src/mandate_ui/studio_mandate_bridge.cpp
+    src/studio/ui_celestial_mandate.cpp
+    src/studio/ui_celestial_rows.cpp
+    src/studio/ui_orbit_hdr_layout.cpp
+    src/studio/ui_orbit_3d_constellation.cpp
+    src/studio/ui_orbit_planet_holo.cpp
+    src/studio/ui_orbit_right_scroll.cpp
+    src/studio/ui_orbit_ultra.cpp
+    src/studio/ui_orbit_ultra_input.cpp
+    src/studio/ui_mainseat_mandate_pop.cpp
+    src/studio/ui_lens_orbit_mandate.cpp
     src/studio/studio_win_notify.cpp
     src/studio/icon_export.cpp
     src/studio/studio_wndproc.cpp
@@ -142,15 +151,17 @@ add_executable(shuji-studio WIN32
     src/studio/studio_main.cpp
     ${SHUJI_ICON_RC}
 )
+target_compile_definitions(shuji-studio PRIVATE SHUJI_ENABLE_MANDATE_TAB=1)
 target_include_directories(shuji-studio PRIVATE ${SHUJI_COMMON_INC})
 target_link_libraries(shuji-studio PRIVATE
+    winsqlite3
     d3d11 dxgi d3dcompiler d2d1 dwrite dcomp dwmapi dxguid
     mfplat mfreadwrite mfuuid windowscodecs bcrypt imm32 comdlg32
     ole32 shell32 shlwapi user32 gdi32
 )
 
 # ---------------------------------------------------------------------------
-# 3. shuji-tide.exe v1.4.1 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
+# 3. shuji-tide.exe v1.5.0 — Minimalist 4px Bottom-Edge Click-Through Star-Arc Companion
 # ---------------------------------------------------------------------------
 add_executable(shuji-tide WIN32
     src/tide/tide_main.cpp
@@ -163,7 +174,7 @@ target_link_libraries(shuji-tide PRIVATE
 )
 
 # ---------------------------------------------------------------------------
-# 4. shuji-uninstall.exe v1.4.1 — Pure Native Win32 Uninstaller
+# 4. shuji-uninstall.exe v1.5.0 — Pure Native Win32 Uninstaller
 # ---------------------------------------------------------------------------
 if(EXISTS "${CMAKE_SOURCE_DIR}/installer/uninstall_main.cpp")
 add_executable(shuji-uninstall WIN32
@@ -198,5 +209,5 @@ target_link_libraries(shuji-setup PRIVATE
     d2d1 dwrite dwmapi windowscodecs user32 gdi32 shell32 ole32 uuid advapi32 shlwapi comdlg32 bcrypt
 )
 target_compile_definitions(shuji-setup PRIVATE SHUJI_RC_TARGET_SETUP=1)
-set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.4.1-win64")
+set_target_properties(shuji-setup PROPERTIES OUTPUT_NAME "ShuJi-Setup-v1.5.0-win64")
 endif()

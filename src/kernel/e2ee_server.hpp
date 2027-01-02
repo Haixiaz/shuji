@@ -99,7 +99,7 @@ public:
         return out;
     }
 
-    // Lossless migration import from legacy :18790 pairing store (zero QR rescan!)
+    // Lossless migration import from prior :18790 pairing store (zero QR rescan!)
     static Json import_device(const std::string& dev_id, const std::string& name,
                               const std::string& master_key_b64, const std::string& paired_at = "",
                               const std::string& migrated_from = ":18790") {

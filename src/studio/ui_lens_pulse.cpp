@@ -23,7 +23,7 @@ void StudioChrome::render_lens_pulse_timeline(GpuRenderer& gpu, StudioState& st,
 
     wchar_t meta[96];
     std::swprintf(meta, 96, L"独立游标无感同步 · seq #%lld · 公共契约 %d 项",
-                  st.ov.v14.pulse_latest_seq, st.ov.v14.shared_contracts_count);
+                  st.ov.collab.pulse_latest_seq, st.ov.collab.shared_contracts_count);
     gpu.draw_tracked_text(meta, f.mono_xs.Get(), D2D1::RectF(pad_l, y, pad_r, y + 18),
                           solid(dc, rgba(146, 194, 232, 0.74f)).Get());
     y += 22.0f;
@@ -37,7 +37,7 @@ void StudioChrome::render_lens_pulse_timeline(GpuRenderer& gpu, StudioState& st,
     for (int i = 0; i < 5; ++i) {
         float cw = 54.0f;
         D2D1_RECT_F crc = D2D1::RectF(fx, y, fx + cw, y + 22.0f);
-        bool act = (st.ov.v14.pulse_filter_seat == chips[i].key);
+        bool act = (st.ov.collab.pulse_filter_seat == chips[i].key);
         dc->FillRoundedRectangle(D2D1::RoundedRect(crc, 6.0f, 6.0f),
                                  solid(dc, act ? rgba(132, 206, 255, 0.22f) : rgba(132, 206, 255, 0.06f)).Get());
         gpu.draw_tracked_text(chips[i].lbl, f.serif_micro.Get(), D2D1::RectF(crc.left, crc.top + 3, crc.right, crc.bottom),
@@ -49,7 +49,7 @@ void StudioChrome::render_lens_pulse_timeline(GpuRenderer& gpu, StudioState& st,
     draw_horiz_fade_line(dc, pad_l, pad_r, y, rgba(162, 214, 255, 0.16f), 1.0f);
     y += 12.0f;
 
-    if (st.ov.v14.pulse_events.empty()) {
+    if (st.ov.collab.pulse_events.empty()) {
         D2D1_RECT_F erc = D2D1::RectF(pad_l, y, pad_r, y + 76.0f);
         gpu.draw_frosted_block(erc, 0.62f, 0.46f);
         gpu.draw_tracked_text(L"暂无团队脉搏事件", f.serif_small.Get(),
@@ -60,7 +60,7 @@ void StudioChrome::render_lens_pulse_timeline(GpuRenderer& gpu, StudioState& st,
         return;
     }
 
-    for (const auto& ev : st.ov.v14.pulse_events) {
+    for (const auto& ev : st.ov.collab.pulse_events) {
         bool is_blk = (ev.stage.find("阻碍") != std::string::npos);
         bool is_con = (ev.stage.find("共识") != std::string::npos || ev.stage.find("通过") != std::string::npos);
         float ch = ev.next_step.empty() ? 58.0f : 74.0f;

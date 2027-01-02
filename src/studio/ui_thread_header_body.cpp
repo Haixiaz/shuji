@@ -53,7 +53,7 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
     const PendingApprovalUiItem* appr = active_pane_approval(st, pane_idx);
     const float appr_h = appr ? (measure_risk_approval_height(gpu, st, pane_idx, col_w) + 6.0f) : 0.0f;
     const float top_bar_h = 38.0f;
-    const float floor_h = std::max(128.0f, st.ov.v14.composer_box_h[pane_idx] + 48.0f);
+    const float floor_h = std::max(128.0f, st.ov.collab.composer_box_h[pane_idx] + 48.0f);
     D2D1_RECT_F msg_area = D2D1::RectF(pane_rc.left, pane_rc.top + top_bar_h, pane_rc.right,
                                        std::max(pane_rc.top + top_bar_h + 110.0f, pane_rc.bottom - floor_h - exec_h - appr_h));
 
@@ -135,6 +135,7 @@ void StudioChrome::render_thread_pane(GpuRenderer& gpu, MediaScrubber& media, St
                 rx -= w_btn + 6.0f;
             };
             draw_top_btn(28.0f, L"◫", HitKind::ToggleRightLens);
+            render_mainseat_mandate_icon(gpu, st, rx, hbar.top, interactive, t);
             draw_top_btn(62.0f, L"打开目录", HitKind::OpenRepoDir, th.repo_path);
             draw_top_btn(48.0f, L">_ CLI", HitKind::OpenCli, th.repo_path);
 

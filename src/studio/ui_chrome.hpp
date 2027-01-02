@@ -9,6 +9,15 @@
 #include <unordered_map>
 
 namespace shuji {
+namespace mandate {
+class MandateSyncBus;
+struct MandateSnapshot;
+struct MandateTask;
+}
+namespace mandate_ui {
+class MandateBoardView;
+struct MandateUiState;
+}
 
 class StudioChrome {
 public:
@@ -17,6 +26,11 @@ public:
     StudioChrome() = default;
 
     void set_pipe_callback(PipeCallFn fn) { pipe_call_ = std::move(fn); }
+    void set_mandate_bridge(mandate_ui::MandateBoardView* view, mandate::MandateSyncBus* bus) {
+        mandate_view_ = view;
+        mandate_bus_ = bus;
+    }
+    mandate_ui::MandateBoardView* mandate_view() const { return mandate_view_; }
     void set_window_callbacks(std::function<void()> on_min, std::function<void()> on_max, std::function<void()> on_close) {
         on_min_ = std::move(on_min);
         on_max_ = std::move(on_max);
@@ -85,10 +99,10 @@ public:
     void render_settings_modal(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
     void render_settings_page_content(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F body_rc, float& y, float t);
     void render_settings_guard_pages(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F body_rc, float& y, float t);
-    bool handle_v12_mouse_down(StudioState& st, const HitRect& hr, float x, float y);
-    bool handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
-    bool handle_v12_char(StudioState& st, wchar_t ch);
-    bool handle_v12_ime(StudioState& st, const std::wstring& comp, bool finalized);
+    bool handle_workspace_mouse_down(StudioState& st, const HitRect& hr, float x, float y);
+    bool handle_workspace_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+    bool handle_workspace_char(StudioState& st, wchar_t ch);
+    bool handle_workspace_ime(StudioState& st, const std::wstring& comp, bool finalized);
     void submit_risk_approval(StudioState& st, const std::string& approval_id, const std::string& decision);
     void push_kernel_setting(StudioState& st, const std::string& key, const Json& val);
     void open_settings_modal(StudioState& st, int tab = 0);
@@ -114,8 +128,8 @@ public:
     void render_collab_room_stage(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F stage_rc, float t);
     void render_lens_pulse_timeline(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t);
     float measure_composer_box_height(GpuRenderer& gpu, StudioState& st, int pane_idx, float inner_w);
-    void render_v14_composer_chips_and_controls(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx, bool interactive, float& iy);
-    void render_v14_intent_popover(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx);
+    void render_collab_composer_chips(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx, bool interactive, float& iy);
+    void render_collab_intent_popover(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F box, int pane_idx);
     void load_composer_drafts(StudioState& st);
     void save_composer_drafts(StudioState& st);
     void sync_composer_draft_target(StudioState& st, int pane_idx, const std::string& next_key);
@@ -129,11 +143,26 @@ public:
     void refresh_workspace_files_cache(StudioState& st);
     void submit_new_collab_room(StudioState& st);
     bool try_send_collab_room_message(StudioState& st, int pane_idx);
-    void execute_v14_slash_command(StudioState& st, int pane_idx, const std::string& cmd);
-    bool handle_v14_mouse_down(StudioState& st, const HitRect& hr);
-    bool handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
-    bool handle_v14_char(StudioState& st, wchar_t ch);
-    bool handle_v14_ime(StudioState& st, const std::wstring& comp, bool finalized);
+    void execute_collab_slash_command(StudioState& st, int pane_idx, const std::string& cmd);
+    bool handle_collab_mouse_down(StudioState& st, const HitRect& hr);
+    bool handle_collab_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+    bool handle_collab_char(StudioState& st, wchar_t ch);
+    bool handle_collab_ime(StudioState& st, const std::wstring& comp, bool finalized);
+
+    // v1.5.0 Star-Arc Orbit Ultra, Mainseat Popover & Observatory Astrolabe
+    void tick_orbit_ultra(StudioState& st, float dt, float elapsed_s);
+    void open_mandate_in_orbit(StudioState& st, const std::string& mandate_id);
+    void jump_to_mandate_actor(StudioState& st, const std::string& actor, const std::string& mandate_id);
+    bool handle_ultra_mouse_move(StudioState& st, float x, float y, float w, float h);
+    bool handle_ultra_mouse_down(StudioState& st, float x, float y, float w, float h, bool right_btn, bool shift);
+    bool handle_ultra_mouse_up(StudioState& st);
+    bool handle_ultra_double_click(StudioState& st, float x, float y);
+    bool handle_ultra_mouse_wheel(StudioState& st, float x, float y, float delta, float w, float h);
+    bool handle_ultra_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl);
+    bool handle_ultra_char(StudioState& st, wchar_t ch);
+    bool handle_ultra_ime(StudioState& st, const std::wstring& comp, bool finalized);
+    bool handle_ultra_hit(StudioState& st, const HitRect& hr);
+    HCURSOR get_ultra_cursor(const StudioState& st) const;
 
 private:
     // Native Windows WIC image decoder & GPU bitmap cache
@@ -163,17 +192,18 @@ private:
                                    float x0, float x1, float y_bottom, float t);
     void render_composer_floor(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F pane_rc, int pane_idx, float t);
     void render_left_veil(GpuRenderer& gpu, StudioState& st, float W, float H);
-    void refresh_kb_library(StudioState& st);
-    void open_codex_monograph(StudioState& st, const std::string& node_id);
-    float measure_review_cheatsheet_height(GpuRenderer& gpu, const StudioState& st);
-    void render_codex_mode(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
-    void render_codex_reader(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
-    void refresh_review_cheatsheet(StudioState& st, const std::string& code, const std::string& title);
-    void render_review_cheatsheet_strip(GpuRenderer& gpu, StudioState& st, float x0, float x1, float& y);
-    bool handle_kb_mouse_down(StudioState& st, const HitRect& hr);
-    bool handle_kb_key_input(StudioState& st, WPARAM vk, bool shift, bool ctrl);
-    bool handle_kb_char(StudioState& st, wchar_t ch);
-    bool handle_kb_ime(StudioState& st, const std::wstring& comp, bool finalized);
+    void render_orbit_ultra(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
+    void render_orbit_3d_constellation(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F sky_rc,
+                                       const mandate::MandateSnapshot& snap, const mandate::MandateTask* cur,
+                                       mandate_ui::MandateUiState& uis, float t);
+    void render_orbit_planet_holo(GpuRenderer& gpu, StudioState& st, D2D1_RECT_F bounds,
+                                  const mandate::MandateTask& task, float t);
+    void render_orbit_right_scroll(GpuRenderer& gpu, StudioState& st, float W, float H, float rw,
+                                   const mandate::MandateSnapshot& snap, const mandate::MandateTask* cur,
+                                   mandate_ui::MandateUiState& uis, float t);
+    void render_mainseat_mandate_icon(GpuRenderer& gpu, StudioState& st, float& rx, float bar_top, bool interactive, float t);
+    void render_mainseat_mandate_popover(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
+    bool render_lens_orbit_mandate(GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t);
     void render_right_lens(GpuRenderer& gpu, StudioState& st, float W, float H, float t);
     void render_dag_astrolabe(GpuRenderer& gpu, StudioState& st, float ox, float oy, float w, float t);
     void render_four_horizon_tide(GpuRenderer& gpu, const StudioState& st, float ox, float oy, float w, float t);
@@ -198,6 +228,8 @@ private:
     void refresh_snapshot_now(StudioState& st);
 
     PipeCallFn pipe_call_;
+    mandate_ui::MandateBoardView* mandate_view_ = nullptr;
+    mandate::MandateSyncBus* mandate_bus_ = nullptr;
     std::function<void()> on_min_, on_max_, on_close_;
     Microsoft::WRL::ComPtr<IWICImagingFactory> wic_factory_;
     std::unordered_map<std::wstring, Microsoft::WRL::ComPtr<ID2D1Bitmap1>> wic_cache_;

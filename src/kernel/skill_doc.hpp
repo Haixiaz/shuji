@@ -1,20 +1,20 @@
 #pragma once
-// Binary-Locked Skill Definition for ShuJi Kernel v1.4.1 (`shujid.exe --skill-doc`)
+// Binary-Locked Skill Definition for ShuJi Kernel v1.5.0 (`shujid.exe --skill-doc`)
 #include <string>
 
 namespace shuji {
 
-inline constexpr const char* kShujiVersion = "1.4.1";
+inline constexpr const char* kShujiVersion = "1.5.0";
 
 inline std::string build_embedded_skill_doc() {
     return std::string(R"MD(---
 name: shuji
-description: Use the ShuJi Kernel v1.4.1 pure compiled Windows C++20 multi-agent orchestration microkernel (shujid.exe) with 6 unified MCP tools (hub_pull / hub_ask / hub_submit / hub_plan / hub_adopt / hub_collab), dual-section Solo vs Collab Room physical isolation, 4-turn hard circuit breaker + silent-selftest native Windows blocker toast, cold-start anchored Pulse Sync (--hook-sync), two-pass Shared Contracts & Anti-Reinvention Gatekeeper, single-workspace pure isolation, and the Star-Arc Hailan bilingual workstation.
+description: Use the ShuJi Kernel v1.5.0 pure compiled Windows C++20 multi-agent orchestration microkernel (shujid.exe) with 6 unified MCP tools (hub_pull / hub_ask / hub_submit / hub_plan / hub_adopt / hub_collab), dual-section Solo vs Collab Room physical isolation, 4-turn hard circuit breaker + silent-selftest native Windows blocker toast, cold-start anchored Pulse Sync (--hook-sync), two-pass Shared Contracts & Anti-Reinvention Gatekeeper, single-workspace pure isolation, and the Star-Arc Hailan bilingual workstation.
 ---
 
-# ShuJi Kernel v1.4.1 · Pure Windows Native Multi-Agent Microkernel Guide
+# ShuJi Kernel v1.5.0 · Pure Windows Native Multi-Agent Microkernel Guide
 
-- **Kernel Version**: `1.4.1` (exported directly by `shujid.exe --skill-doc`, byte-locked to binary)
+- **Kernel Version**: `1.5.0` (exported directly by `shujid.exe --skill-doc`, byte-locked to binary)
 
 ## 1. Six Unified MCP Orchestration Tools (`shujid.exe --mcp`)
 

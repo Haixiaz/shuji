@@ -63,11 +63,9 @@ void StudioChrome::render(GpuRenderer& gpu, MediaScrubber& media, StudioState& s
     if (st.orbit_anim > 0.02f && (!st.intro_active || intro_p > 0.50f)) {
         render_orbit_mode(gpu, st, W, H, elapsed_s);
     }
-    if (st.codex_anim > 0.02f && (!st.intro_active || intro_p > 0.50f)) {
-        render_codex_mode(gpu, st, W, H, elapsed_s);
-    }
 
     if (stage_reveal > 0.01f) {
+        bool hide_std_drawers = (st.view_mode == kViewOrbit && st.orbit_anim > 0.5f && mandate_view_ != nullptr);
         const bool wrap_v = (stage_reveal < 0.998f);
         if (wrap_v) {
             D2D1_LAYER_PARAMETERS1 lp = D2D1::LayerParameters1(
@@ -75,8 +73,8 @@ void StudioChrome::render(GpuRenderer& gpu, MediaScrubber& media, StudioState& s
                 D2D1::Matrix3x2F::Identity(), stage_reveal);
             dc->PushLayer(lp, nullptr);
         }
-        if (st.left_anim > 0.005f) render_left_veil(gpu, st, W, H);
-        if (st.right_anim > 0.005f) render_right_lens(gpu, st, W, H, elapsed_s);
+        if (!hide_std_drawers && st.left_anim > 0.005f) render_left_veil(gpu, st, W, H);
+        if (!hide_std_drawers && st.right_anim > 0.005f) render_right_lens(gpu, st, W, H, elapsed_s);
         if (wrap_v) dc->PopLayer();
     }
 
@@ -99,9 +97,10 @@ void StudioChrome::render(GpuRenderer& gpu, MediaScrubber& media, StudioState& s
     if (st.xray_anim > 0.02f && !st.intro_active) render_xray_astrolabe(gpu, st, W, H);
 
     if (st.ov.account_popover_anim > 0.01f && !st.intro_active) render_account_switcher_popover(gpu, st, W, H);
+    if (st.ov.ultra.mainseat_pop_anim > 0.01f && !st.intro_active) render_mainseat_mandate_popover(gpu, st, W, H, elapsed_s);
     if (st.conv_picker_open && !st.intro_active) render_conv_picker_modal(gpu, st, W, H);
     if (st.ov.new_seat_open && !st.intro_active) render_new_seat_modal(gpu, st, W, H, elapsed_s);
-    if (st.ov.v14.new_room_open && !st.intro_active) render_new_room_modal(gpu, st, W, H, elapsed_s);
+    if (st.ov.collab.new_room_open && !st.intro_active) render_new_room_modal(gpu, st, W, H, elapsed_s);
     if (st.lightbox_open && !st.intro_active) render_lightbox_modal(gpu, media, st, W, H, elapsed_s);
     if (st.ov.settings_anim > 0.01f && !st.intro_active) render_settings_modal(gpu, st, W, H, elapsed_s);
 
@@ -134,7 +133,7 @@ void StudioChrome::render_top_spectrum(GpuRenderer& gpu, const StudioState& st, 
 
 void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioState& st, float W, float H, float t) {
     auto* dc = gpu.d2d();
-    float stage_opacity = (1.0f - st.pure_anim) * (1.0f - st.sea_anim) * (1.0f - st.orbit_anim) * (1.0f - st.codex_anim);
+    float stage_opacity = (1.0f - st.pure_anim) * (1.0f - st.sea_anim) * (1.0f - st.orbit_anim);
     if (st.xray_anim > 0.01f) stage_opacity *= (1.0f - 0.985f * st.xray_anim);
     if (!st.rail_pinned && st.left_anim > 0.01f) stage_opacity *= (1.0f - 0.44f * st.left_anim);
     if (st.right_anim > 0.01f) stage_opacity *= (1.0f - 0.38f * st.right_anim);
@@ -147,9 +146,9 @@ void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioSt
     float left_pad = st.rail_pinned ? (312.0f * st.left_anim) : 0.0f;
     bool has_blocker_banner = false;
     if (!st.pure_canvas && !st.xray_on() && !st.intro_active) {
-        for (const auto& r : st.ov.v14.collab_rooms) {
+        for (const auto& r : st.ov.collab.collab_rooms) {
             if (r.status == "BLOCKED_ALERT") {
-                if (!(st.ov.v14.left_section == 1 && st.ov.v14.active_room_id == r.room_id && st.view_mode == kViewStage)) {
+                if (!(st.ov.collab.left_section == 1 && st.ov.collab.active_room_id == r.room_id && st.view_mode == kViewStage)) {
                     has_blocker_banner = true;
                 }
                 break;
@@ -162,7 +161,7 @@ void StudioChrome::render_stage(GpuRenderer& gpu, MediaScrubber& media, StudioSt
                                                         D2D1::Matrix3x2F::Identity(), stage_opacity);
     dc->PushLayer(lp, nullptr);
 
-    if (st.ov.v14.left_section == 1 && !st.ov.v14.active_room_id.empty()) {
+    if (st.ov.collab.left_section == 1 && !st.ov.collab.active_room_id.empty()) {
         st.active_pane = 0;
         render_collab_room_stage(gpu, st, stage_rc, t);
     } else if (st.threads.empty()) {

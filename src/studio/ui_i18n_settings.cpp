@@ -187,6 +187,7 @@ std::wstring translate_en(const std::wstring& src) {
     if (src.empty()) return src;
     if (const wchar_t* hit = lookup_exact_core(src)) return hit;
     if (const wchar_t* hit = lookup_exact_settings(src)) return hit;
+    if (const wchar_t* hit = lookup_exact_orbit(src)) return hit;
 
     // Fast skip if purely ASCII (zero overhead for code, URLs, numbers)
     bool has_cjk = false;
@@ -324,7 +325,7 @@ std::wstring translate_en(const std::wstring& src) {
         { L"实时步骤同步（", L"Live Steps (" },
         { L"纯净隔离工作区已就绪 · ", L"Isolated Workspace Ready · " },
         { L"绑定纯净工作区", L"Bound Isolated Workspace" },
-        { L"枢机 v1.4.1 原生微内核与跨端底座维护", L"ShuJi v1.4.1 Native Microkernel & Toolchain" },
+        { L"枢机 v1.5.0 原生微内核与跨端底座维护", L"ShuJi v1.5.0 Native Microkernel & Toolchain" },
         { L" · 自动调用本地真实引擎创建独立会话", L" · Spawns live session via local engine" },
         { L"任务协同 · ", L"Collab · " },
         { L"⚠ 枢机阻碍提醒 · ", L"⚠ ShuJi Blocker · " },
@@ -348,6 +349,7 @@ std::wstring translate_en(const std::wstring& src) {
     for (const auto& [k, v] : kPhrases) {
         if (out.find(k) != std::wstring::npos) replace_all_w(out, k, v);
     }
+    translate_orbit_phrases(out);
     return out;
 }
 

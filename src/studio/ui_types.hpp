@@ -332,7 +332,6 @@ struct StudioState {
     int view_mode = kViewStage;
     float sea_anim = 0.0f;
     float orbit_anim = 0.0f;
-    float codex_anim = 0.0f;
     uint32_t sea_seed = 0x5A17C0DEu;
     bool onboarded = true;
     bool prefs_dirty = false;
@@ -365,7 +364,7 @@ struct StudioState {
         ApprovalInput, SettingsSearch, SettingsProfileField,
         SettingsAddAccName, SettingsAddAccEmail, SettingsAddAccTier,
         ReviewNote, ConPtyInput, NewSeatName, NewSeatPrompt,
-        NewRoomTitle, NewRoomTopic, KbQuickDrop, CodexSearch
+        NewRoomTitle, NewRoomTopic
     };
     FocusTarget focus = FocusTarget::Composer;
     std::wstring composer_text[2];
@@ -485,8 +484,8 @@ struct StudioState {
 
 void init_default_studio_state(StudioState& st);
 void apply_daemon_snapshot(StudioState& st, const Json& snap);
-void apply_v12_snapshot_fields(StudioState& st, const Json& snap);
-void apply_v14_snapshot_fields(StudioState& st, const Json& snap);
+void apply_pulse_snapshot_fields(StudioState& st, const Json& snap);
+void apply_collab_snapshot_fields(StudioState& st, const Json& snap);
 void layout_dag_astrolabe(std::vector<DagNode>& nodes, std::vector<DagEdge>& edges,
                           std::vector<DagNode>& all_tasks, const Json& dag_arr);
 std::string format_vendor_seat_badge(const StudioState& st, const std::string& platform,

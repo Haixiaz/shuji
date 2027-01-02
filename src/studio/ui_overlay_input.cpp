@@ -8,7 +8,7 @@ namespace shuji {
 
 using namespace uidraw;
 
-bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, float /*x*/, float /*y*/) {
+bool StudioChrome::handle_workspace_mouse_down(StudioState& st, const HitRect& hr, float /*x*/, float /*y*/) {
     switch (hr.kind) {
         case HitKind::WsToggleCollapse:
             if (st.ov.collapsed_ws_ids.count(hr.str_arg)) st.ov.collapsed_ws_ids.erase(hr.str_arg);
@@ -366,7 +366,7 @@ bool StudioChrome::handle_v12_mouse_down(StudioState& st, const HitRect& hr, flo
             return true;
         }
         default:
-            return handle_v132_mouse_down(st, hr) || handle_v14_mouse_down(st, hr);
+            return handle_v132_mouse_down(st, hr) || handle_collab_mouse_down(st, hr);
     }
 }
 
@@ -391,8 +391,8 @@ OverlayFieldRef resolve_overlay_field(StudioState& st) {
 }
 } // namespace
 
-bool StudioChrome::handle_v12_char(StudioState& st, wchar_t ch) {
-    if (handle_v14_char(st, ch)) return true;
+bool StudioChrome::handle_workspace_char(StudioState& st, wchar_t ch) {
+    if (handle_collab_char(st, ch)) return true;
     if (ch < 32) return false;
     auto fld = resolve_overlay_field(st);
     if (fld.buf) {
@@ -412,8 +412,8 @@ bool StudioChrome::handle_v12_char(StudioState& st, wchar_t ch) {
     return false;
 }
 
-bool StudioChrome::handle_v12_ime(StudioState& st, const std::wstring& comp, bool finalized) {
-    if (handle_v14_ime(st, comp, finalized)) return true;
+bool StudioChrome::handle_workspace_ime(StudioState& st, const std::wstring& comp, bool finalized) {
+    if (handle_collab_ime(st, comp, finalized)) return true;
     auto fld = resolve_overlay_field(st);
     if (!fld.buf) return false;
     if (!finalized) { st.ime_comp = comp; return true; }
@@ -424,8 +424,8 @@ bool StudioChrome::handle_v12_ime(StudioState& st, const std::wstring& comp, boo
     return true;
 }
 
-bool StudioChrome::handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
-    if (handle_v14_key_down(st, vk, shift, ctrl)) return true;
+bool StudioChrome::handle_workspace_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
+    if (handle_collab_key_down(st, vk, shift, ctrl)) return true;
     if (handle_v132_key_down(st, vk, shift, ctrl)) return true;
     if (ctrl && (vk == VK_OEM_COMMA || vk == 188)) {
         if (st.ov.settings_open) { st.ov.settings_open = false; st.focus = StudioState::FocusTarget::Composer; }
@@ -452,9 +452,9 @@ bool StudioChrome::handle_v12_key_down(StudioState& st, WPARAM vk, bool shift, b
             if (st.ov.settings_open) {
                 HitRect dummy{};
                 if (st.focus == StudioState::FocusTarget::SettingsProfileField && !st.ov.editing_profile_key.empty()) {
-                    dummy.kind = HitKind::SettingsCommitProfileField; handle_v12_mouse_down(st, dummy, 0, 0);
+                    dummy.kind = HitKind::SettingsCommitProfileField; handle_workspace_mouse_down(st, dummy, 0, 0);
                 } else if (st.ov.add_account_form_open) {
-                    dummy.kind = HitKind::SettingsAddAccountSubmit; handle_v12_mouse_down(st, dummy, 0, 0);
+                    dummy.kind = HitKind::SettingsAddAccountSubmit; handle_workspace_mouse_down(st, dummy, 0, 0);
                 }
             } else if (st.focus == StudioState::FocusTarget::ReviewNote && !st.ov.expanded_review_code.empty()) {
                 execute_review_triage(st, st.ov.expanded_review_code, "request_changes", wide_to_utf8(st.ov.review_note_text));

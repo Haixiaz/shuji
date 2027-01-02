@@ -1,5 +1,8 @@
-// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.4.1)
+// Win32 Borderless Window Procedure, System Tray Sleep & Inline DirectWrite IME Handler (shuji-studio.exe v1.5.0)
 #include "studio_app.hpp"
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+#include "../mandate_ui/studio_mandate_bridge.hpp"
+#endif
 
 namespace shuji::studio_host {
 
@@ -19,7 +22,7 @@ void add_tray_icon(StudioApp* app) {
     nid.uCallbackMessage = WM_SHUJI_TRAY;
     nid.hIcon = app->tray_hicon;
     const bool en_tip = (app->state.ov.ui_language == "en-US");
-    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.4.1" : L"枢机 · 星弧海澜 v1.4.1", _TRUNCATE);
+    wcsncpy_s(nid.szTip, en_tip ? L"ShuJi · Star-Arc Hailan v1.5.0" : L"枢机 · 星弧海澜 v1.5.0", _TRUNCATE);
     if (Shell_NotifyIconW(NIM_ADD, &nid)) {
         nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid);
@@ -113,7 +116,6 @@ void show_tray_menu(StudioApp* app) {
     AppendMenuW(menu, MF_STRING | ((!app->state.pure_canvas && app->state.view_mode == kViewSea) ? MF_CHECKED : 0),   kTrayModeSea,    en ? L"Star Sea" : L"星海模式");
     AppendMenuW(menu, MF_STRING | ((!app->state.pure_canvas && app->state.view_mode == kViewStage) ? MF_CHECKED : 0), kTrayModeStage,  en ? L"Command Stage" : L"主座对话");
     AppendMenuW(menu, MF_STRING | ((!app->state.pure_canvas && app->state.view_mode == kViewOrbit) ? MF_CHECKED : 0), kTrayModeOrbit,  en ? L"Orbital Canopy" : L"星轨全景");
-    AppendMenuW(menu, MF_STRING | ((!app->state.pure_canvas && app->state.view_mode == kViewCodex) ? MF_CHECKED : 0), kTrayModeCodex,  en ? L"Celestial Codex" : L"星典藏书阁");
     AppendMenuW(menu, MF_STRING | (app->state.pure_canvas ? MF_CHECKED : 0), kTrayPureCanvas, en ? L"Pure Zen Canvas" : L"纯净观澜");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kTraySettings,    en ? L"Observatory · Settings (Ctrl+,)" : L"司天仪枢台 · 全局设置 (Ctrl+,)");
@@ -133,6 +135,10 @@ void show_tray_menu(StudioApp* app) {
 LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     StudioApp* app = g_app;
     if (!app) return DefWindowProcW(hwnd, msg, wParam, lParam);
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+    LRESULT mandate_lr = 0;
+    if (handle_studio_mandate_msg(app, hwnd, msg, wParam, lParam, mandate_lr)) return mandate_lr;
+#endif
 
     switch (msg) {
     case WM_NCCALCSIZE: {
@@ -262,11 +268,6 @@ LRESULT CALLBACK StudioWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
                 return 0;
             case kTrayModeOrbit:
                 app->chrome.set_view_mode(app->state, kViewOrbit);
-                save_studio_prefs(app->state);
-                restore_from_tray(app, false);
-                return 0;
-            case kTrayModeCodex:
-                app->chrome.set_view_mode(app->state, kViewCodex);
                 save_studio_prefs(app->state);
                 restore_from_tray(app, false);
                 return 0;

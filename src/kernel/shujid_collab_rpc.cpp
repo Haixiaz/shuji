@@ -125,7 +125,7 @@ void ShujiKernel::dispatch_to_seat_async(
     }).detach();
 }
 
-Json ShujiKernel::handle_v12_rpc(const std::string& method, const Json& params) {
+Json ShujiKernel::handle_collab_rpc(const std::string& method, const Json& params) {
     if (method == "list_accounts") {
         Json out = Json::object();
         out["ok"] = true;

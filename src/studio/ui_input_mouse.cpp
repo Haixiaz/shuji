@@ -26,6 +26,7 @@ void StudioChrome::on_mouse_move(StudioState& st, float x, float y, float w, flo
     st.cursor_y = y;
     st.target_mx = (x / std::max(1.0f, w) - 0.5f) * 2.0f;
     st.target_my = (0.5f - y / std::max(1.0f, h)) * 2.0f;
+    if (handle_ultra_mouse_move(st, x, y, w, h)) return;
 
     if (st.dragging_scrollbar_pane >= 0) {
         apply_scrollbar_y(st, st.dragging_scrollbar_pane, y);
@@ -89,6 +90,7 @@ void StudioChrome::on_mouse_move(StudioState& st, float x, float y, float w, flo
 
     if (y <= 26.0f && x > 220.0f && x < w - 210.0f) st.top_engaged = true;
     else if (y > 62.0f) st.top_engaged = false;
+    if (st.view_mode == kViewOrbit && mandate_view_) return;
 
     if (x <= 46.0f && y > 52.0f && y < h - 52.0f) st.left_open = true;
     else if (!st.rail_pinned && !st.ov.account_popover_open && st.left_open && st.editing_ws_id.empty() && st.moving_thread_id.empty() &&
@@ -106,6 +108,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
         }
     }
     if (!st.editing_ws_id.empty() && x > 312.0f) commit_ws_rename(st, false);
+    if (handle_ultra_mouse_down(st, x, y, w, h, false, (GetKeyState(VK_SHIFT) & 0x8000) != 0)) return;
 
     if (st.split_open && !st.pure_canvas && !st.xray_on() && !st.lightbox_open && !st.conv_picker_open && !st.ov.settings_open && !st.ov.new_seat_open) {
         float left_pad = st.rail_pinned ? (312.0f * st.left_anim) : 0.0f;
@@ -448,7 +451,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
                     std::string q = msg_ref.paragraphs.empty() ? tit->second.seat : msg_ref.paragraphs[0];
                     if (q.size() > 64) q = q.substr(0, 64) + "...";
                     int p_idx = st.split_open ? st.active_pane : 0;
-                    st.ov.v14.quote_chips[p_idx].push_back({ msg_ref.author, q });
+                    st.ov.collab.quote_chips[p_idx].push_back({ msg_ref.author, q });
                     st.focus = StudioState::FocusTarget::Composer;
                     show_toast(st, "已将原文挂载为 @[Quote] 引用芯片");
                 }
@@ -465,7 +468,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
                     st.active_pane = p_idx;
                     st.focus = StudioState::FocusTarget::Composer;
                 } else {
-                    execute_v14_slash_command(st, p_idx, hr.str_arg);
+                    execute_collab_slash_command(st, p_idx, hr.str_arg);
                 }
                 return;
             }
@@ -479,7 +482,7 @@ void StudioChrome::on_mouse_down(StudioState& st, float x, float y, float w, flo
                 }
                 return;
             default:
-                if (handle_v12_mouse_down(st, hr, x, y)) return;
+                if (handle_ultra_hit(st, hr) || handle_workspace_mouse_down(st, hr, x, y)) return;
                 break;
         }
     }

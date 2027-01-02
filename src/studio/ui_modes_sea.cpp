@@ -1,6 +1,10 @@
 // 「星弧海澜」Crown View Modes · 星海 (kViewSea) & GPU Star Synchronization (Pure Native Direct2D 1.3)
 #include "ui_modes_layout.hpp"
 #include "vendor_icons.hpp"
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+#include "ui_orbit_hdr_layout.hpp"
+#include "../mandate_ui/mandate_board_view.hpp"
+#endif
 #include <cstdio>
 
 namespace shuji {
@@ -9,7 +13,7 @@ using namespace uidraw;
 using namespace modes_detail;
 
 void StudioChrome::set_view_mode(StudioState& st, int mode) {
-    mode = std::clamp(mode, 0, 3);
+    mode = std::clamp(mode, 0, 2);
     if (st.view_mode == mode) return;
     st.view_mode = mode;
     st.prefs_dirty = true;
@@ -22,12 +26,9 @@ void StudioChrome::set_view_mode(StudioState& st, int mode) {
         st.left_open = st.rail_pinned;
         st.right_open = false;
     }
-    if (mode == kViewCodex) {
-        if (!st.ov.kb.graph_loaded) refresh_kb_library(st);
-    }
 }
 
-void StudioChrome::populate_gpu_stars(const StudioState& st, float W, float H, float /*t*/, ShaderParams& out_sp) const {
+void StudioChrome::populate_gpu_stars(const StudioState& st, float W, float H, float t, ShaderParams& out_sp) const {
     out_sp.star_count = 0;
     if (W <= 1.0f || H <= 1.0f || st.pure_canvas) return;
     const float ip = st.intro_active ? std::clamp(st.intro_elapsed / std::max(0.1f, st.intro_duration), 0.0f, 1.0f) : 1.0f;
@@ -71,7 +72,43 @@ void StudioChrome::populate_gpu_stars(const StudioState& st, float W, float H, f
         }
     }
 
-    if (st.orbit_anim > 0.01f && !st.dag_nodes.empty() && (!st.intro_active || ip > 0.52f)) {
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+    if (st.orbit_anim > 0.01f && mandate_view_ && (!st.intro_active || ip > 0.52f)) {
+        auto lay = celestial::compute_orbit_hdr_constellation(st, mandate_view_->snapshot(), mandate_view_->ui_state(), W, H, t);
+        for (size_t gi = 0; gi < lay.gpu_order.size() && idx < 16; ++gi) {
+            const auto& s = lay.stars[lay.gpu_order[gi]];
+            if (s.sx < lay.safe_left || s.sx > lay.safe_right) continue;
+            bool hov = !st.intro_active && pt_in_rect(st.cursor_x, st.cursor_y,
+                D2D1::RectF(s.sx - 78.0f, s.sy - 24.0f, s.sx + 78.0f, s.sy + 56.0f));
+            float depth_alpha = std::clamp(0.68f + 0.32f * s.depth_norm, 0.55f, 1.0f);
+            auto& g = out_sp.stars[idx++];
+            g.u = s.sx / W;
+            g.v = s.sy / H;
+            if (s.is_primary && (s.is_focus || s.awaiting_prod || hov)) {
+                g.intensity = (s.is_focus || hov) ? 1.56f : 1.48f;
+                g.hue = 1.0f;
+                g.breath = 0.65f;
+                g.binary = 1.0f;
+                g.opacity = st.orbit_anim;
+            } else if (s.is_primary && s.running) {
+                g.intensity = 1.12f + 0.16f * s.depth_norm;
+                g.hue = s.warm ? 1.0f : 0.0f;
+                g.breath = 1.0f;
+                g.binary = s.binary ? 1.0f : 0.0f;
+                g.opacity = st.orbit_anim * depth_alpha;
+            } else {
+                g.intensity = 0.68f + 0.24f * s.depth_norm;
+                g.hue = s.warm ? 1.0f : 0.0f;
+                g.breath = s.alert ? 0.80f : 0.35f;
+                g.binary = s.binary ? 1.0f : 0.0f;
+                g.opacity = st.orbit_anim * depth_alpha;
+            }
+            g.phase = s.phase;
+        }
+    }
+#endif
+
+    if (st.orbit_anim > 0.01f && !mandate_view_ && !st.dag_nodes.empty() && (!st.intro_active || ip > 0.52f)) {
         auto pos = compute_orbit_layout(st, W, H);
         const float denom = static_cast<float>(std::max<size_t>(1, st.dag_nodes.size() - 1));
         for (size_t i = 0; i < st.dag_nodes.size() && idx < 16; ++i) {
@@ -104,26 +141,6 @@ void StudioChrome::populate_gpu_stars(const StudioState& st, float W, float H, f
         }
     }
 
-    if (st.codex_anim > 0.01f && !st.ov.kb.graph_nodes.empty() && (!st.intro_active || ip > 0.52f)) {
-        auto cstars = compute_codex_layout(st, W, H, st.ov.kb.reader_anim);
-        for (size_t i = 0; i < cstars.size() && idx < 16; ++i) {
-            const auto& cs = cstars[i];
-            const auto& nd = st.ov.kb.graph_nodes[cs.node_idx];
-            bool sel = (st.ov.kb.reader_open && st.ov.kb.expanded_node_id == nd.id);
-            float dx = st.cursor_x - cs.x, dy = st.cursor_y - cs.y;
-            bool hov = !st.intro_active && (dx * dx + dy * dy < 32.0f * 32.0f);
-            auto& g = out_sp.stars[idx++];
-            g.u = cs.x / W;
-            g.v = cs.y / H;
-            g.intensity = (hov || sel) ? 1.48f : (cs.is_canon ? 1.12f : (cs.is_retired ? 0.44f : 0.78f));
-            g.hue = cs.is_canon ? 1.0f : 0.0f;
-            g.breath = (cs.is_canon || sel) ? 0.55f : 0.0f;
-            g.phase = static_cast<float>(i) * 0.92f;
-            g.binary = 0.0f;
-            g.opacity = st.codex_anim * (cs.is_retired ? 0.50f : 0.94f);
-        }
-    }
-
     out_sp.star_count = idx;
 }
 
@@ -132,20 +149,20 @@ void StudioChrome::render_mode_switcher(GpuRenderer& gpu, StudioState& st, float
     const auto& f = gpu.fonts();
     if (alpha < 0.02f) return;
 
-    const wchar_t* labels[4] = { L"星海", L"主座", L"星轨", L"星典" };
-    const float cell = 62.0f;
-    const float gap = 16.0f;
-    const float total = cell * 4.0f + gap * 3.0f;
+    const wchar_t* labels[3] = { L"星海", L"主座", L"星轨" };
+    const float cell = 64.0f;
+    const float gap = 18.0f;
+    const float total = cell * 3.0f + gap * 2.0f;
     const float cx = W * 0.5f;
     float x = cx - total * 0.5f;
 
     float wing_a = alpha * (1.0f - st.top_anim);
     if (wing_a > 0.02f) {
-        draw_horiz_fade_line(dc, x - 52.0f, x - 10.0f, 25.5f, rgba(162, 214, 255, 0.30f * wing_a), 1.0f);
-        draw_horiz_fade_line(dc, x + total + 10.0f, x + total + 52.0f, 25.5f, rgba(162, 214, 255, 0.30f * wing_a), 1.0f);
+        draw_horiz_fade_line(dc, x - 56.0f, x - 12.0f, 25.5f, rgba(162, 214, 255, 0.30f * wing_a), 1.0f);
+        draw_horiz_fade_line(dc, x + total + 12.0f, x + total + 56.0f, 25.5f, rgba(162, 214, 255, 0.30f * wing_a), 1.0f);
     }
 
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 3; ++i) {
         D2D1_RECT_F rc = D2D1::RectF(x, 6.0f, x + cell, 46.0f);
         bool act = (st.view_mode == i);
         bool hov = pt_in_rect(st.cursor_x, st.cursor_y, rc);
@@ -160,7 +177,7 @@ void StudioChrome::render_mode_switcher(GpuRenderer& gpu, StudioState& st, float
             draw_horiz_fade_line(dc, rc.left + 18.0f, rc.right - 18.0f, 40.5f, rgba(150, 220, 255, 0.55f * alpha), 1.0f);
         }
         add_hit(st, rc, HitKind::ViewModeSwitch, "", i);
-        if (i < 3) {
+        if (i < 2) {
             auto dot = solid(dc, rgba(176, 216, 248, 0.32f * alpha));
             float sx = rc.right + gap * 0.5f;
             dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(sx, 26.0f), 1.0f, 1.0f), dot.Get());

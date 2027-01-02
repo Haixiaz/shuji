@@ -111,7 +111,7 @@ public:
                                  bool with_shadow = false);
     void clear_text_cache();
 
-    // DirectWrite tracked text helper (crisp kerning + letter-spacing + optional single-line ellipsis & clip)
+    // DirectWrite tracked text helper (crisp kerning + letter-spacing + optional single-line or wrapped ellipsis & clip)
     void draw_tracked_text(
         const std::wstring& text,
         IDWriteTextFormat* fmt,
@@ -120,10 +120,11 @@ public:
         float tracking_em = 0.0f,
         DWRITE_TEXT_ALIGNMENT align = DWRITE_TEXT_ALIGNMENT_LEADING,
         bool drop_shadow = false,
-        bool single_line_ellipsis = false);
+        bool single_line_ellipsis = false,
+        bool wrap_clip_ellipsis = false);
 
     float measure_tracked_width(const std::wstring& text, IDWriteTextFormat* fmt, float tracking_em = 0.0f);
-    float measure_wrapped_height(const std::wstring& text, IDWriteTextFormat* fmt, float max_width);
+    float measure_wrapped_height(const std::wstring& text, IDWriteTextFormat* fmt, float max_width, float tracking_em = 0.0f);
 
     ID2D1DeviceContext2* d2d() const { return d2d_ctx_.Get(); }
     ID2D1Factory3* d2d_factory() const { return d2d_factory_.Get(); }

@@ -252,7 +252,7 @@ void ShujiKernel::ingest_external_pulse_sources(bool force) {
             bool changed = false;
             {
                 std::lock_guard<std::mutex> lk(pulse_mu_);
-                if (sig != last_codex_kb_sig_) { last_codex_kb_sig_ = sig; changed = true; }
+                if (sig != last_ext_board_sig_) { last_ext_board_sig_ = sig; changed = true; }
             }
             if (changed) {
                 Json kb = Json::parse_or_null(read_text_file(kp, 4 * 1024 * 1024));

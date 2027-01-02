@@ -258,17 +258,13 @@ Json ShujiKernel::handle_rpc(const std::string& method, const Json& params, cons
     if (method == "mcp_tool") {
         return handle_mcp_tool(params.get_str("tool"), params.at_or_null("args"), params.get_bool("is_worker", false));
     }
-    Json v14 = handle_v14_rpc(method, params, e2ee_dev_id);
-    if (!v14.is_null()) return v14;
+    Json graph_res = handle_graph_rpc(method, params, e2ee_dev_id);
+    if (!graph_res.is_null()) return graph_res;
     if (method == "list_accounts" || method == "refresh_accounts" || method == "snapshot_account" ||
         method == "switch_account" || method == "remove_account" || method == "get_kernel_settings" ||
         method == "update_kernel_settings" || method == "list_approvals" || method == "enqueue_approval" ||
         method == "resolve_approval" || method == "clear_demo_approvals" || method == "guard_check_ask" ||
-        method == "triage_task") return handle_v12_rpc(method, params);
-    if (method.rfind("kb_", 0) == 0 || method == "get_kb_flashcards") {
-        Json kr = handle_kb_rpc(method, params);
-        if (!kr.is_null()) return kr;
-    }
+        method == "triage_task") return handle_collab_rpc(method, params);
     return handle_mobile_and_ext_rpc(method, params, e2ee_dev_id);
 }
 
@@ -295,10 +291,7 @@ Json ShujiKernel::handle_mcp_tool(const std::string& tool, const Json& args, boo
 
     if (tool == "hub_pull") {
         std::string seat = args.get_str("seat_id", "all");
-        Json res = db_.pull_for_seat(seat);
-        std::string kb_role = KbGraphBridge::map_seat_to_role(seat, "", "");
-        res["must_follow_kb_nodes"] = KbGraphBridge::build_envelope(Json::array(), kb_role, "antigravity", true, 4).at_or_null("nodes");
-        return res;
+        return db_.pull_for_seat(seat);
     }
     if (tool == "hub_collab") return handle_hub_collab(args);
     if (tool == "hub_ask") {

@@ -153,7 +153,7 @@ Json LiveBridge::sync_plugin_mirrors(const std::string& dir_name) {
         for (const auto& ent : std::filesystem::directory_iterator(roots[0], ec)) {
             if (ent.is_directory() && std::filesystem::exists(ent.path() / L"plugin.json", ec)) {
                 std::string d = wide_to_utf8(ent.path().filename().wstring());
-                if (d == "cross-platform-bridge") continue; // never touch legacy cross-platform-bridge
+                if (d == "cross-platform-bridge") continue; // preserve standalone cross-platform-bridge
                 dirs.push_back(d);
             }
         }

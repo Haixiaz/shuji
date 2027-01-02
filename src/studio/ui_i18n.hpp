@@ -11,5 +11,7 @@ std::wstring translate_en(const std::wstring& src);
 // Internal dictionary shards (kept modular <= 500 lines each)
 const wchar_t* lookup_exact_core(const std::wstring& s);
 const wchar_t* lookup_exact_settings(const std::wstring& s);
+const wchar_t* lookup_exact_orbit(const std::wstring& s);
+void translate_orbit_phrases(std::wstring& out);
 
 } // namespace shuji::i18n

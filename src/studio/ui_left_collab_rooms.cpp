@@ -50,7 +50,7 @@ float StudioChrome::render_left_section_switcher(GpuRenderer& gpu, StudioState& 
 
     int unread_or_blk = 0;
     bool has_blk = false;
-    for (const auto& r : st.ov.v14.collab_rooms) {
+    for (const auto& r : st.ov.collab.collab_rooms) {
         if (r.status == "BLOCKED_ALERT") { has_blk = true; ++unread_or_blk; }
         else if (r.status == "CONCLUDED_UNREAD" && r.director_read == 0) ++unread_or_blk;
     }
@@ -62,8 +62,8 @@ float StudioChrome::render_left_section_switcher(GpuRenderer& gpu, StudioState& 
     float half_w = (pill.right - pill.left) * 0.5f;
     D2D1_RECT_F solo_rc = D2D1::RectF(pill.left + 2.0f, pill.top + 2.0f, pill.left + half_w - 1.0f, pill.bottom - 2.0f);
     D2D1_RECT_F room_rc = D2D1::RectF(pill.left + half_w + 1.0f, pill.top + 2.0f, pill.right - 2.0f, pill.bottom - 2.0f);
-    bool s_act = (st.ov.v14.left_section == 0);
-    bool r_act = (st.ov.v14.left_section == 1);
+    bool s_act = (st.ov.collab.left_section == 0);
+    bool r_act = (st.ov.collab.left_section == 1);
     bool s_hov = pt_in_rect(st.cursor_x, st.cursor_y, solo_rc);
     bool r_hov = pt_in_rect(st.cursor_x, st.cursor_y, room_rc);
 
@@ -116,7 +116,7 @@ void StudioChrome::render_left_collab_rooms_body(GpuRenderer& gpu, StudioState& 
         { "temp_discuss", L"内部临时讨论室", {} },
         { "archived",     L"已阅归档",       {} }
     };
-    for (const auto& r : st.ov.v14.collab_rooms) {
+    for (const auto& r : st.ov.collab.collab_rooms) {
         if (r.status == "ARCHIVED") buckets[2].items.push_back(&r);
         else if (r.room_kind == "task_long") buckets[0].items.push_back(&r);
         else buckets[1].items.push_back(&r);
@@ -128,7 +128,7 @@ void StudioChrome::render_left_collab_rooms_body(GpuRenderer& gpu, StudioState& 
     const float kCardH = 66.0f;
 
     for (const auto& b : buckets) {
-        bool collapsed = (st.ov.v14.collapsed_room_groups.count(b.key) > 0);
+        bool collapsed = (st.ov.collab.collapsed_room_groups.count(b.key) > 0);
         float hy = origin_y + cy - st.rail_scroll;
         D2D1_RECT_F hrc = D2D1::RectF(xoff + 14.0f, hy + 2.0f, xoff + dw - 14.0f, hy + kHdrH - 2.0f);
         bool hhov = cursor_in_scroll && pt_in_rect(st.cursor_x, st.cursor_y, hrc);
@@ -156,7 +156,7 @@ void StudioChrome::render_left_collab_rooms_body(GpuRenderer& gpu, StudioState& 
                 for (const CollabRoomUiItem* rp : b.items) {
                     float dy = origin_y + cy - st.rail_scroll;
                     D2D1_RECT_F crc = D2D1::RectF(xoff + 12.0f, dy + 2.0f, xoff + dw - 12.0f, dy + kCardH - 2.0f);
-                    bool act = (st.ov.v14.active_room_id == rp->room_id);
+                    bool act = (st.ov.collab.active_room_id == rp->room_id);
                     bool hov = cursor_in_scroll && pt_in_rect(st.cursor_x, st.cursor_y, crc);
                     bool is_blk = (rp->status == "BLOCKED_ALERT");
                     bool is_unr = (rp->status == "CONCLUDED_UNREAD" && rp->director_read == 0);
@@ -249,7 +249,7 @@ void StudioChrome::render_new_room_modal(GpuRenderer& gpu, StudioState& st, floa
     const wchar_t* klabels[2] = { L"内部临时讨论室 (4 轮限额)", L"长任务对话 (跨阶段常驻)" };
     for (int i = 0; i < 2; ++i) {
         D2D1_RECT_F krc = D2D1::RectF(mx0 + 24.0f + i * 240.0f, y, mx0 + 254.0f + i * 240.0f, y + 32.0f);
-        bool act = (st.ov.v14.new_room_kind == i);
+        bool act = (st.ov.collab.new_room_kind == i);
         dc->FillRoundedRectangle(D2D1::RoundedRect(krc, 8.0f, 8.0f),
                                  solid(dc, act ? rgba(132, 206, 255, 0.20f) : rgba(132, 206, 255, 0.06f)).Get());
         dc->DrawRoundedRectangle(D2D1::RoundedRect(krc, 8.0f, 8.0f),
@@ -276,9 +276,9 @@ void StudioChrome::render_new_room_modal(GpuRenderer& gpu, StudioState& st, floa
         y += hbox + 14.0f;
     };
 
-    draw_input(L"房间议题标题", st.ov.v14.new_room_title, st.ov.v14.new_room_title_rc,
+    draw_input(L"房间议题标题", st.ov.collab.new_room_title, st.ov.collab.new_room_title_rc,
                st.focus == StudioState::FocusTarget::NewRoomTitle, HitKind::NewRoomTitleInput, 34.0f);
-    draw_input(L"首轮议题背景与上下文约束", st.ov.v14.new_room_topic, st.ov.v14.new_room_topic_rc,
+    draw_input(L"首轮议题背景与上下文约束", st.ov.collab.new_room_topic, st.ov.collab.new_room_topic_rc,
                st.focus == StudioState::FocusTarget::NewRoomTopic, HitKind::NewRoomTopicInput, 64.0f);
 
     gpu.draw_tracked_text(L"邀请参与席位（点击多选）", f.serif_micro.Get(),
@@ -292,7 +292,7 @@ void StudioChrome::render_new_room_modal(GpuRenderer& gpu, StudioState& st, floa
         float cw = std::min(148.0f, gpu.measure_tracked_width(sname, f.serif_micro.Get()) + 24.0f);
         if (px + cw > mx0 + mw - 24.0f) { px = mx0 + 24.0f; y += 30.0f; }
         D2D1_RECT_F crc = D2D1::RectF(px, y, px + cw, y + 24.0f);
-        bool sel = (st.ov.v14.new_room_members.count(tid) > 0);
+        bool sel = (st.ov.collab.new_room_members.count(tid) > 0);
         dc->FillRoundedRectangle(D2D1::RoundedRect(crc, 6.0f, 6.0f),
                                  solid(dc, sel ? rgba(132, 206, 255, 0.24f) : rgba(132, 206, 255, 0.06f)).Get());
         dc->DrawRoundedRectangle(D2D1::RoundedRect(crc, 6.0f, 6.0f),

@@ -10,7 +10,7 @@
 
 **Source Available · Free for Non-Commercial Use · Commercial Licensing Available**
 
-[![Release](https://img.shields.io/badge/Release-v1.4.1_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.4.1)
+[![Release](https://img.shields.io/badge/Release-v1.5.0_Win64_Offline_Setup-0ea5e9?style=flat-square)](https://github.com/Haixiaz/shuji/releases/tag/v1.5.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-1d4ed8?style=flat-square)](#windows-native-offline-installer)
 [![Language](https://img.shields.io/badge/C%2B%2B20-MSVC_Static_CRT_(%2FMT)-0284c7?style=flat-square)](./docs/BUILDING_FROM_SOURCE.md)
 [![Localization](https://img.shields.io/badge/Native_UI-English_%E2%86%94_%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-38bdf8?style=flat-square)](#live-native-ui-gallery)
@@ -20,7 +20,7 @@
 
 **English** | **[简体中文](./README.zh-CN.md)**
 
-[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.4.1) · [What's New in v1.4.1](#whats-new-in-v141) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License and commercial use](#license-and-commercial-use)
+[Download Offline Installer](https://github.com/Haixiaz/shuji/releases/tag/v1.5.0) · [What's New in v1.5.0](#whats-new-in-v150) · [Feature Matrix](#why-shuji-pure-native-microkernel-vs-web-shells) · [Live UI Gallery](#live-native-ui-gallery) · [Architecture](#three-process-native-architecture) · [5-Tool MCP Protocol](#unified-5-tool-mcp-protocol) · [Build From Source](#building-from-source--cleanroom-audit) · [License and commercial use](#license-and-commercial-use)
 
 </div>
 
@@ -44,14 +44,11 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ---
 
-## What's New in v1.4.1
+## What's New in v1.5.0
 
-- **4th Top-Bar Main View (`Codex` / 星典) & Celestial Knowledge Constellation (`ui_modes_codex`, `ui_modes_codex_reader`)**: Elevates the local knowledge graph out of the narrow Observatory sidebar into a full-canvas Star-Arc Hailan celestial view (`Sea | Stage | Orbit | Codex`), rendering quadratic Bezier relation arcs, HDR GPU stars, collision-free short book titles (0 machine code prefixes, 0 overlaps), and a translucent gold-hairline Markdown monograph scroll with frameless WIC plates, lossless Raw Core appendix, and on-demand `ⓘ Source` provenance.
-- **De-Plasticized Observatory Review Whisper Guide & 6-Tab Restoration**: Restores the Observatory drawer to 6 spacious tabs (`Orbit | Seats | Ledger | Plugins | CLI | Pulse`) and replaces boxed review cheat sheets with a frameless `0.5px` antique-gold hairline `Review Guide` + `Open Codex ↗` shortcut (strictly 0 empty wireframe placeholders when a monograph has no images).
-- **4th Top-Bar Main View (`Codex` / 星典) & Celestial Knowledge Constellation (`ui_modes_codex`, `ui_modes_codex_reader`)**: Elevates the local knowledge graph out of the narrow Observatory sidebar into a full-canvas Star-Arc Hailan celestial view (`Sea | Stage | Orbit | Codex`), rendering quadratic Bezier relation arcs, HDR GPU stars, collision-free short book titles (0 machine code prefixes, 0 overlaps), and a translucent gold-hairline Markdown monograph scroll with frameless WIC plates, lossless Raw Core appendix, and on-demand `ⓘ Source` provenance.
-- **De-Plasticized Observatory Review Whisper Guide & 6-Tab Restoration**: Restores the Observatory drawer to 6 spacious tabs (`Orbit | Seats | Ledger | Plugins | CLI | Pulse`) and replaces boxed review cheat sheets with a frameless `0.5px` antique-gold hairline `Review Guide` + `Open Codex ↗` shortcut (strictly 0 empty wireframe placeholders when a monograph has no images).
-- **Dual-Layer Local Knowledge Graph Network & Anti-Laziness Library (`kb_graph_bridge`, `ui_lens_kb_library`)**: Adds a zero-redundancy local SQLite + Markdown knowledge graph with outer Index Shell (searchable) vs inner Raw Core (100% lossless zero-truncation expansion via `kb_expand_node`), 4-touchpoint active trigger RPCs (`kb_fenjue_preflight`, `hub_pull` `must_follow_kb_nodes`, `kb_match_error`), and platform-adapted rule envelopes preserving identical `canonical_body_sha256`.
-- **Observatory 7th Tab (`Library`) & 10-Second Review Cheat Sheets**: Expanded review cards automatically surface a 10-second plain-language cheat sheet (`placard_3lines` + side-by-side comparison thumbnails via `kb_review_cheatsheet`), while the dedicated Library tab renders interactive Knowledge Star-Graph navigation, a 3-card flashcard carousel (`get_kb_flashcards`), Quick Drop offline filing (`kb_quick_drop`), and `Tier-S` conflict hard-fuse binary decision cards (`TIER_S_CONFLICT_FUSED` / `kb_resolve_conflict`).
+- **3-View Pure Crown (`Sea | Stage | Orbit`) & GPU Linear HDR 3D Star-Arc Orbit (`ui_orbit_hdr_layout`, `ui_orbit_3d_constellation`, `ui_orbit_planet_holo`, `ui_orbit_ultra`)**: Rebuilds the Orbital Canopy around physical GPU Linear HDR + Kawase Bloom diffraction stars (`0.0px` aligned to D2D labels), a Zenith Hub, dual frameless star-rails over the translucent blue planet horizon (0 plastic cards), feathered left/right smoked-glass veils with `[safe_left, safe_right]` automatic viewport centering, and dual-track segmented progress filaments across 4 generic partitions (`Engine Core / Native UI / Plugin & Toolchain / Docs & Release`).
+- **Mainseat Horizontal Popover & Observatory Expanded 36-Tick Astrolabe (`ui_mainseat_mandate_pop`, `ui_lens_orbit_mandate`)**: Adds a frameless obsidian single-row quick-overview popover on the Stage topbar and a `+14%` expanded 36-tick RA astrolabe inside Observatory `Orbit` with `>=22.5px` same-side vertical label relaxation and `0.75px` antique-gold bent leaders.
+- **Full Native Bilingual `[EN / 中文]` & `U+FFFD` Hard Sanitizer (`ui_i18n_orbit.cpp`, `gpu_glass_text.cpp`)**: Every Orbit partition, stage node, dual-track readout, detail scroll, popover, and Observatory astrolabe label renders cleanly in both Chinese and English with zero character clipping or replacement-glyph leaks.
 - **Silent Blocker Toast Self-Test & Crisp Per-Target PE Metadata**: Added `--selftest-blocker-toast` (compatible with `--test-blocker-toast`) to validate `NOTIFYICONDATAW` and `NIN_BALLOONUSERCLICK` room-jump routing in-process with `os_desktop_notified: false` (zero desktop popup spam during automated CI/QA), plus explicit UTF-16 per-target `FileDescription` resources to prevent Windows 11 notification header truncation.
 - **Collab Room & Pulse Sync Hardening**: `hub_collab(open_room)` now accepts both `participants` and `members` arrays; Consensus Plan Cards wrap multi-line summaries and divisions dynamically via DirectWrite Markdown layout with zero ellipsis truncation; newly attached `--hook-sync` sessions anchor to the latest cursor while filtering stale/closed >24h history (`<= 3` unresolved recent events + `shared_contracts`, 0-byte second pull); `Gatekeeper` switches to a two-pass scanner prioritizing `util/common/shared/helper` before base files.
 - **Repository-Wide Behavior-Equivalent Deduplication & Pure First-Party `src/`**: Converged `file_mtime_ns`/`file_size_bytes`, `extract_task_codes`, `winhttp_read_response_body`, and D3D11 constant-buffer/RT helpers (`gpu_internal.hpp`); physically moved BSD Zstd (`zstd.h`/`zstddeclib.c`) from `src/third_party/` to root `third_party/` so `src/` is 100% first-party original C++20 code.
@@ -70,7 +67,7 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ## Why ShuJi? Pure Native Microkernel vs. Web Shells
 
-| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.4.1 (Pure Compiled Windows C++20) |
+| Capability | Typical Electron / WebView2 Orchestration UI | ShuJi v1.5.0 (Pure Compiled Windows C++20) |
 | :--- | :--- | :--- |
 | **UI & Rendering Stack** | Chromium + HTML/CSS/JS (multi-process) | **C++20 + Direct3D 11 HLSL SM5.0 + Direct2D 1.3 + DirectComposition** |
 | **Native Localization & Fonts** | Single-locale CSS web fonts | **Instant live `English ↔ 简体中文` switch in Settings & Installer** with dedicated DirectWrite font stacks (`Georgia + Segoe UI Variable + Cascadia Mono` / `Noto Serif SC + Noto Sans SC`) |
@@ -86,7 +83,7 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 
 ## Live Native UI Gallery
 
-> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe --lang en` Direct3D 11 / Direct2D pipeline (`Georgia` + `Segoe UI Variable` + `Cascadia Mono` native DirectWrite stack) and `ShuJi-Setup-v1.4.1-win64.exe --lang en` (`1440 × 900`). Switch between **English** and **简体中文** live anytime in **Settings → General & Viewport** or the bottom-left **Account Switcher** without restarting.
+> Every screenshot below is captured directly from the cleanroom `shuji-studio.exe --lang en` Direct3D 11 / Direct2D pipeline (`Georgia` + `Segoe UI Variable` + `Cascadia Mono` native DirectWrite stack) and `ShuJi-Setup-v1.5.0-win64.exe --lang en` (`1440 × 900`). Switch between **English** and **简体中文** live anytime in **Settings → General & Viewport** or the bottom-left **Account Switcher** without restarting.
 
 ### 1. Stage Viewport — Dual-Seat Parallel Orchestration & Full Git Diff Drawer
 ![Stage Viewport](./assets/screenshots/en/01_stage_main.png)
@@ -102,29 +99,29 @@ When orchestrating multiple coding, architecture, 3D, and media agents concurren
 | :---: | :---: |
 | ![Settings Observatory](./assets/screenshots/en/05_settings_observatory.png) | ![Risk Approval & ConPTY](./assets/screenshots/en/06_risk_approval_conpty.png) |
 
-### 3. Bilingual Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.4.1-win64.exe`)
+### 3. Bilingual Win32 + Direct2D Native Offline Installer (`ShuJi-Setup-v1.5.0-win64.exe`)
 ![Native Offline Installer](./assets/screenshots/en/07_native_offline_installer.png)
 
 ---
 
 ## Windows Native Offline Installer
 
-Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.4.1`)](https://github.com/Haixiaz/shuji/releases/tag/v1.4.1)** (verified by `SHA256SUMS.txt`):
+Download pre-built static-CRT Windows x64 offline binaries directly from **[GitHub Releases (`v1.5.0`)](https://github.com/Haixiaz/shuji/releases/tag/v1.5.0)** (verified by `SHA256SUMS.txt`):
 
 | Release Asset | Format | Recommended Use |
 | :--- | :--- | :--- |
-| **`ShuJi-Setup-v1.4.1-win64.exe`** | **Pure Native Bilingual GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction, with a live top-right **`[EN / 中文]`** switcher. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
-| **`ShuJi-Portable-v1.4.1-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
+| **`ShuJi-Setup-v1.5.0-win64.exe`** | **Pure Native Bilingual GUI & Silent CLI Offline Installer** | **Recommended**. Embeds a Zstd Level-19 payload verified via Windows CNG `SHA-256` prior to extraction, with a live top-right **`[EN / 中文]`** switcher. **Defaults to `D:\ShuJi` whenever a `D:` drive exists (keeping `0` bytes of runtime state/cache on `C:`), falling back to `%LOCALAPPDATA%\Programs\ShuJi` only on single-drive `C:`-only PCs**. Registers shortcuts, Windows Installed Apps uninstaller, and local MCP configuration without UAC admin elevation. |
+| **`ShuJi-Portable-v1.5.0-win64.zip`** | **Zero-Registry Portable Archive** | Unzip and run (`portable.flag` enabled). Locks 100% of SQLite WAL state, keys, and caches inside the extracted directory. |
 | **`SHA256SUMS.txt`** | **SHA-256 Checksum Manifest** | Cryptographic integrity manifest for offline verification. |
 
 ### Silent CLI Deployment & Uninstallation
 
 ```powershell
 # 1. Silent offline install (auto-selects D:\ShuJi when D: exists; falls back to %LOCALAPPDATA%\Programs\ShuJi on C:-only PCs)
-.\ShuJi-Setup-v1.4.1-win64.exe --silent --lang en
+.\ShuJi-Setup-v1.5.0-win64.exe --silent --lang en
 
 # 2. Silent portable extraction to a custom directory (zero registry or shortcut modifications)
-.\ShuJi-Setup-v1.4.1-win64.exe --silent --portable --no-shortcuts --no-registry --lang en --dir "D:\Tools\ShuJi"
+.\ShuJi-Setup-v1.5.0-win64.exe --silent --portable --no-shortcuts --no-registry --lang en --dir "D:\Tools\ShuJi"
 
 # 3. Clean silent uninstallation (preserves state/ by default; append --purge-data to remove state too)
 & "D:\ShuJi\bin\shuji-uninstall.exe" --silent

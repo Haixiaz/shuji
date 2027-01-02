@@ -293,40 +293,6 @@ Json ShujiKernel::handle_mobile_and_ext_rpc(
         Json out = Json::object(); out["ok"] = true; out["id"] = id; out["status"] = st;
         return out;
     }
-    if (method.rfind("kb_", 0) == 0 || method == "get_kb_flashcards") {
-        Json kr = handle_kb_rpc(method, params);
-        if (!kr.is_null()) return kr;
-    }
-    if (false && (method == "kb_query" || method == "kb_read")) {
-        std::string kb_env = get_env_utf8(L"SHUJI_KB_ROOT");
-        std::filesystem::path kb_root = !kb_env.empty() ? std::filesystem::path(utf8_to_wide(kb_env)) : (resolve_dsh_root() / L"knowledge_base");
-        if (method == "kb_read") {
-            std::filesystem::path fp = kb_root / utf8_to_wide(params.get_str("path"));
-            auto gv = GuardHook::check_path(wide_to_utf8(fp.wstring()));
-            if (!gv.allowed || !std::filesystem::exists(fp)) { Json e = Json::object(); e["ok"] = false; e["error"] = "kb note not found"; return e; }
-            Json out = Json::object(); out["ok"] = true; out["path"] = params.get_str("path");
-            out["content"] = lb_detail::utf8_truncate(read_text_file(fp, 65536), 24000);
-            return out;
-        }
-        std::string q = to_lower_ascii(params.get_str("query"));
-        Json hits = Json::array();
-        std::error_code ec;
-        if (std::filesystem::exists(kb_root, ec)) {
-            for (auto it = std::filesystem::recursive_directory_iterator(kb_root, std::filesystem::directory_options::skip_permission_denied, ec);
-                 it != std::filesystem::recursive_directory_iterator() && hits.as_array().size() < 24; ++it) {
-                if (it.depth() > 3 || !it->is_regular_file(ec) || it->path().extension() != L".md") continue;
-                std::string rel = wide_to_utf8(std::filesystem::relative(it->path(), kb_root, ec).wstring());
-                std::string body = read_text_file(it->path(), 16384);
-                if (q.empty() || to_lower_ascii(rel).find(q) != std::string::npos || to_lower_ascii(body).find(q) != std::string::npos) {
-                    Json r = Json::object();
-                    r["path"] = rel; r["snippet"] = lb_detail::utf8_truncate(lb_detail::sanitize_one_line(body), 140);
-                    hits.push_back(std::move(r));
-                }
-            }
-        }
-        Json out = Json::object(); out["ok"] = true; out["items"] = std::move(hits);
-        return out;
-    }
     if (method == "ctx_vault_list" || method == "ctx_search" || method == "ctx_restore") {
         Json folds = LiveBridge::read_ctx_vault_folds();
         std::string q = to_lower_ascii(params.get_str("query", params.get_str("id")));

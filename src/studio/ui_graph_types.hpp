@@ -75,7 +75,7 @@ struct QuoteChipUiItem {
     std::string text;
 };
 
-struct StudioV14State {
+struct StudioCollabState {
     // 双板块物理隔离切换状态（0 = 单独对话席位，1 = 任务协同与协作讨论室）
     int left_section = 0;
     std::unordered_set<std::string> collapsed_room_groups;

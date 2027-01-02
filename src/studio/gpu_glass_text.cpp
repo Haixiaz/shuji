@@ -246,7 +246,7 @@ void GpuRenderer::draw_optical_glass_card(D2D1_RECT_F rect, float radius,
 void GpuRenderer::draw_tracked_text(
     const std::wstring& text, IDWriteTextFormat* fmt, D2D1_RECT_F rect,
     ID2D1Brush* brush, float tracking_em, DWRITE_TEXT_ALIGNMENT align, bool drop_shadow,
-    bool single_line_ellipsis) {
+    bool single_line_ellipsis, bool wrap_clip_ellipsis) {
     if (!fmt || !brush || text.empty()) return;
     float w = std::max(1.0f, rect.right - rect.left);
     float h = std::max(1.0f, rect.bottom - rect.top);
@@ -258,11 +258,13 @@ void GpuRenderer::draw_tracked_text(
         src = &tr_storage;
         if (tracking_em > 0.055f) tracking_em = 0.055f;
     }
-    if (single_line_ellipsis) {
+    const bool has_fffd = (src->find(static_cast<wchar_t>(0xFFFD)) != std::wstring::npos);
+    if (single_line_ellipsis || has_fffd) {
         clean_storage.reserve(src->size());
         bool prev_sp = false;
         for (wchar_t ch : *src) {
-            if (ch == L'\r' || ch == L'\n' || ch == L'\t') {
+            if (ch == static_cast<wchar_t>(0xFFFD)) continue;
+            if (single_line_ellipsis && (ch == L'\r' || ch == L'\n' || ch == L'\t')) {
                 if (!prev_sp) { clean_storage.push_back(L' '); prev_sp = true; }
             } else {
                 clean_storage.push_back(ch);
@@ -270,13 +272,16 @@ void GpuRenderer::draw_tracked_text(
             }
         }
         src = &clean_storage;
+        if (src->empty()) return;
     }
 
-    // 512-slot LRU TextLayout cache (eliminates ~200+ COM DirectWrite allocations every single frame!)
     uint64_t h64 = 14695981039346656037ULL;
     for (wchar_t wc : *src) { h64 ^= static_cast<uint16_t>(wc); h64 *= 1099511628211ULL; }
     uint32_t trk_q = static_cast<uint32_t>(std::round(tracking_em * 100.0f)) & 0xFFFFu;
-    uint32_t flg = (static_cast<uint32_t>(align) & 0x7u) | ((single_line_ellipsis ? 1u : 0u) << 3) | (trk_q << 4);
+    uint32_t flg = (static_cast<uint32_t>(align) & 0x7u)
+                 | ((single_line_ellipsis ? 1u : 0u) << 3)
+                 | ((wrap_clip_ellipsis ? 1u : 0u) << 4)
+                 | (trk_q << 5);
     TextCacheKey key{ h64, static_cast<uint32_t>(src->size()), static_cast<int>(std::round(w)), static_cast<int>(std::round(h)),
                       reinterpret_cast<uintptr_t>(fmt), flg };
 
@@ -286,32 +291,68 @@ void GpuRenderer::draw_tracked_text(
         text_lru_.splice(text_lru_.begin(), text_lru_, it->second.second);
         lay_ptr = it->second.first.Get();
     } else {
-        Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
-        if (FAILED(dwrite_factory_->CreateTextLayout(src->c_str(), static_cast<UINT32>(src->size()), fmt, w, h, &layout))) return;
-        layout->SetTextAlignment(align);
-        if (single_line_ellipsis) {
-            layout->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-            Microsoft::WRL::ComPtr<IDWriteInlineObject> trim_sign;
-            if (SUCCEEDED(dwrite_factory_->CreateEllipsisTrimmingSign(fmt, &trim_sign))) {
-                DWRITE_TRIMMING trim{};
-                trim.granularity = DWRITE_TRIMMING_GRANULARITY_CHARACTER;
-                layout->SetTrimming(&trim, trim_sign.Get());
+        auto build_layout = [&](const std::wstring& s) -> Microsoft::WRL::ComPtr<IDWriteTextLayout> {
+            Microsoft::WRL::ComPtr<IDWriteTextLayout> lay;
+            if (FAILED(dwrite_factory_->CreateTextLayout(s.c_str(), static_cast<UINT32>(s.size()), fmt, w, h, &lay))) return nullptr;
+            lay->SetTextAlignment(align);
+            if (single_line_ellipsis || wrap_clip_ellipsis) {
+                if (single_line_ellipsis) lay->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                Microsoft::WRL::ComPtr<IDWriteInlineObject> trim_sign;
+                if (SUCCEEDED(dwrite_factory_->CreateEllipsisTrimmingSign(fmt, &trim_sign))) {
+                    DWRITE_TRIMMING trim{};
+                    trim.granularity = DWRITE_TRIMMING_GRANULARITY_CHARACTER;
+                    lay->SetTrimming(&trim, trim_sign.Get());
+                }
             }
-        }
-        if (tracking_em > 0.001f) {
-            Microsoft::WRL::ComPtr<IDWriteTextLayout1> l1;
-            if (SUCCEEDED(layout.As(&l1))) {
-                DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(src->size()) };
-                l1->SetCharacterSpacing(0.0f, fmt->GetFontSize() * tracking_em, 0.0f, rng);
+            if (tracking_em > 0.001f) {
+                Microsoft::WRL::ComPtr<IDWriteTextLayout1> l1;
+                if (SUCCEEDED(lay.As(&l1))) {
+                    DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(s.size()) };
+                    l1->SetCharacterSpacing(0.0f, fmt->GetFontSize() * tracking_em, 0.0f, rng);
+                }
             }
-        }
-        {
             Microsoft::WRL::ComPtr<IDWriteTypography> typo;
             if (SUCCEEDED(dwrite_factory_->CreateTypography(&typo))) {
                 typo->AddFontFeature({ DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, 1 });
                 typo->AddFontFeature({ DWRITE_FONT_FEATURE_TAG_KERNING, 1 });
-                DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(src->size()) };
-                layout->SetTypography(typo.Get(), rng);
+                DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(s.size()) };
+                lay->SetTypography(typo.Get(), rng);
+            }
+            return lay;
+        };
+
+        auto layout = build_layout(*src);
+        if (!layout) return;
+        if (!single_line_ellipsis && wrap_clip_ellipsis) {
+            DWRITE_TEXT_METRICS tm{};
+            if (SUCCEEDED(layout->GetMetrics(&tm)) && tm.height > h + 0.5f && tm.lineCount > 1) {
+                std::vector<DWRITE_LINE_METRICS> lms(tm.lineCount);
+                UINT32 actual = 0;
+                if (SUCCEEDED(layout->GetLineMetrics(lms.data(), tm.lineCount, &actual)) && actual > 0) {
+                    float acc_h = 0.0f;
+                    size_t keep_chars = 0;
+                    for (UINT32 i = 0; i < actual; ++i) {
+                        if (i > 0 && acc_h + lms[i].height > h + 0.5f) break;
+                        acc_h += lms[i].height;
+                        keep_chars += lms[i].length;
+                    }
+                    keep_chars = std::min(keep_chars, src->size());
+                    while (keep_chars > 1 && ((*src)[keep_chars - 1] == L'\n' || (*src)[keep_chars - 1] == L'\r' || (*src)[keep_chars - 1] == L' ')) {
+                        --keep_chars;
+                    }
+                    for (int tries = 0; tries < 24 && keep_chars > 1; ++tries) {
+                        --keep_chars;
+                        if (keep_chars > 0 && (*src)[keep_chars] >= 0xDC00 && (*src)[keep_chars] <= 0xDFFF) --keep_chars;
+                        std::wstring cand = src->substr(0, keep_chars) + L"…";
+                        auto lay2 = build_layout(cand);
+                        if (!lay2) break;
+                        DWRITE_TEXT_METRICS tm2{};
+                        if (SUCCEEDED(lay2->GetMetrics(&tm2)) && tm2.height <= h + 0.5f) {
+                            layout = std::move(lay2);
+                            break;
+                        }
+                    }
+                }
             }
         }
         if (text_cache_.size() >= 512 && !text_lru_.empty()) {
@@ -325,14 +366,15 @@ void GpuRenderer::draw_tracked_text(
 
     float px = std::round(rect.left);
     float py = std::round(rect.top);
-    if (single_line_ellipsis) {
+    const bool clip_rect = single_line_ellipsis || wrap_clip_ellipsis;
+    if (clip_rect) {
         d2d_ctx_->PushAxisAlignedClip(rect, D2D1_ANTIALIAS_MODE_ALIASED);
     }
     if (drop_shadow && shadow_brush_) {
         d2d_ctx_->DrawTextLayout(D2D1::Point2F(px, py + 1.0f), lay_ptr, shadow_brush_.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
     }
     d2d_ctx_->DrawTextLayout(D2D1::Point2F(px, py), lay_ptr, brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
-    if (single_line_ellipsis) {
+    if (clip_rect) {
         d2d_ctx_->PopAxisAlignedClip();
     }
 }
@@ -340,11 +382,18 @@ void GpuRenderer::draw_tracked_text(
 float GpuRenderer::measure_tracked_width(const std::wstring& text, IDWriteTextFormat* fmt, float tracking_em) {
     if (!fmt || text.empty()) return 0.0f;
     std::wstring tr_storage;
+    std::wstring clean;
     const std::wstring* src = &text;
     if (english_ui_) {
         tr_storage = i18n::translate_en(text);
         src = &tr_storage;
         if (tracking_em > 0.055f) tracking_em = 0.055f;
+    }
+    if (src->find(static_cast<wchar_t>(0xFFFD)) != std::wstring::npos) {
+        clean = *src;
+        clean.erase(std::remove(clean.begin(), clean.end(), static_cast<wchar_t>(0xFFFD)), clean.end());
+        if (clean.empty()) return 0.0f;
+        src = &clean;
     }
     Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
     if (FAILED(dwrite_factory_->CreateTextLayout(src->c_str(), static_cast<UINT32>(src->size()), fmt, 4096.0f, 200.0f, &layout))) return 0.0f;
@@ -361,16 +410,38 @@ float GpuRenderer::measure_tracked_width(const std::wstring& text, IDWriteTextFo
     return tm.widthIncludingTrailingWhitespace;
 }
 
-float GpuRenderer::measure_wrapped_height(const std::wstring& text, IDWriteTextFormat* fmt, float max_width) {
+float GpuRenderer::measure_wrapped_height(const std::wstring& text, IDWriteTextFormat* fmt, float max_width, float tracking_em) {
     if (!fmt || text.empty()) return 20.0f;
     std::wstring tr_storage;
+    std::wstring clean;
     const std::wstring* src = &text;
     if (english_ui_) {
         tr_storage = i18n::translate_en(text);
         src = &tr_storage;
+        if (tracking_em > 0.055f) tracking_em = 0.055f;
+    }
+    if (src->find(static_cast<wchar_t>(0xFFFD)) != std::wstring::npos) {
+        clean = *src;
+        clean.erase(std::remove(clean.begin(), clean.end(), static_cast<wchar_t>(0xFFFD)), clean.end());
+        if (clean.empty()) return 20.0f;
+        src = &clean;
     }
     Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
-    if (FAILED(dwrite_factory_->CreateTextLayout(src->c_str(), static_cast<UINT32>(src->size()), fmt, std::max(40.0f, max_width), 4096.0f, &layout))) return 20.0f;
+    if (FAILED(dwrite_factory_->CreateTextLayout(src->c_str(), static_cast<UINT32>(src->size()), fmt, std::max(1.0f, max_width), 4096.0f, &layout))) return 20.0f;
+    if (tracking_em > 0.001f) {
+        Microsoft::WRL::ComPtr<IDWriteTextLayout1> l1;
+        if (SUCCEEDED(layout.As(&l1))) {
+            DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(src->size()) };
+            l1->SetCharacterSpacing(0.0f, fmt->GetFontSize() * tracking_em, 0.0f, rng);
+        }
+    }
+    Microsoft::WRL::ComPtr<IDWriteTypography> typo;
+    if (SUCCEEDED(dwrite_factory_->CreateTypography(&typo))) {
+        typo->AddFontFeature({ DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, 1 });
+        typo->AddFontFeature({ DWRITE_FONT_FEATURE_TAG_KERNING, 1 });
+        DWRITE_TEXT_RANGE rng{ 0, static_cast<UINT32>(src->size()) };
+        layout->SetTypography(typo.Get(), rng);
+    }
     DWRITE_TEXT_METRICS tm{};
     layout->GetMetrics(&tm);
     return std::ceil(tm.height);

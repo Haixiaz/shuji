@@ -88,7 +88,7 @@ void LocalAccountManager::load_from_disk_locked() {
         accounts_store_ = Json::object();
         accounts_store_["saved_accounts"] = Json::array();
     }
-    // Plan A : purge dead legacy AGY fake override key if present
+    // Plan A : purge stale AGY override key if present
     if (accounts_store_.contains("active_override_AGY")) {
         Json clean = Json::object();
         for (const auto& [k, v] : accounts_store_.as_object()) {

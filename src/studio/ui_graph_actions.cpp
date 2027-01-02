@@ -1,4 +1,4 @@
-// ShuJi v1.4.1 — Snapshot Sync, Collab Room Actions, Pulse Fetch & Mouse/Key Input Dispatch
+// ShuJi v1.5.0 — Snapshot Sync, Collab Room Actions, Pulse Fetch & Mouse/Key Input Dispatch
 #include "ui_chrome.hpp"
 #include "ui_draw_util.hpp"
 #include "../common/win_util.hpp"
@@ -44,40 +44,38 @@ CollabRoomUiItem parse_room_json(const Json& rj) {
 
 } // namespace
 
-void apply_v14_snapshot_fields(StudioState& st, const Json& snap) {
+void apply_collab_snapshot_fields(StudioState& st, const Json& snap) {
     if (!snap.is_object()) return;
     if (snap.at_or_null("collab_rooms").is_array()) {
-        st.ov.v14.collab_rooms.clear();
+        st.ov.collab.collab_rooms.clear();
         for (const auto& rj : snap.at_or_null("collab_rooms").as_array()) {
             auto item = parse_room_json(rj);
-            if (item.room_id == st.ov.v14.active_room_id) st.ov.v14.active_room_detail = item;
-            st.ov.v14.collab_rooms.push_back(std::move(item));
+            if (item.room_id == st.ov.collab.active_room_id) st.ov.collab.active_room_detail = item;
+            st.ov.collab.collab_rooms.push_back(std::move(item));
         }
     }
     if (snap.at_or_null("blocker_alerts").is_array()) {
-        st.ov.v14.blocker_alerts.clear();
+        st.ov.collab.blocker_alerts.clear();
         for (const auto& aj : snap.at_or_null("blocker_alerts").as_array()) {
-            st.ov.v14.blocker_alerts.push_back({
+            st.ov.collab.blocker_alerts.push_back({
                 aj.get_str("alert_id"), aj.get_str("room_id"), aj.get_str("title"),
                 aj.get_str("summary"), aj.get_int("created_ms", 0)
             });
         }
     }
-    if (snap.contains("pulse_latest_seq")) st.ov.v14.pulse_latest_seq = snap.get_int("pulse_latest_seq", st.ov.v14.pulse_latest_seq);
-    if (snap.contains("shared_contracts_count")) st.ov.v14.shared_contracts_count = static_cast<int>(snap.get_int("shared_contracts_count", 0));
-    extern void apply_kb_snapshot_fields(StudioState& st, const Json& snap);
-    apply_kb_snapshot_fields(st, snap);
+    if (snap.contains("pulse_latest_seq")) st.ov.collab.pulse_latest_seq = snap.get_int("pulse_latest_seq", st.ov.collab.pulse_latest_seq);
+    if (snap.contains("shared_contracts_count")) st.ov.collab.shared_contracts_count = static_cast<int>(snap.get_int("shared_contracts_count", 0));
 }
 
 void StudioChrome::refresh_active_room_detail(StudioState& st) {
-    if (!pipe_call_ || st.ov.v14.active_room_id.empty()) return;
+    if (!pipe_call_ || st.ov.collab.active_room_id.empty()) return;
     Json p = Json::object();
-    p["room_id"] = st.ov.v14.active_room_id;
+    p["room_id"] = st.ov.collab.active_room_id;
     p["limit"] = 120;
     Json resp;
     if (!pipe_call_("get_collab_room_detail", p, resp) || !resp.get_bool("ok")) return;
-    if (resp.at_or_null("room").is_object()) st.ov.v14.active_room_detail = parse_room_json(resp.at_or_null("room"));
-    st.ov.v14.active_room_msgs.clear();
+    if (resp.at_or_null("room").is_object()) st.ov.collab.active_room_detail = parse_room_json(resp.at_or_null("room"));
+    st.ov.collab.active_room_msgs.clear();
     if (resp.at_or_null("messages").is_array()) {
         for (const auto& mj : resp.at_or_null("messages").as_array()) {
             CollabRoomMsgUiItem m;
@@ -98,7 +96,7 @@ void StudioChrome::refresh_active_room_detail(StudioState& st) {
                     }
                 }
             }
-            st.ov.v14.active_room_msgs.push_back(std::move(m));
+            st.ov.collab.active_room_msgs.push_back(std::move(m));
         }
     }
 }
@@ -109,16 +107,15 @@ void StudioChrome::jump_to_collab_room(StudioState& st, const std::string& room_
     st.view_mode = kViewStage;
     st.sea_anim = 0.0f;
     st.orbit_anim = 0.0f;
-    st.codex_anim = 0.0f;
-    st.ov.v14.left_section = 1;
-    st.ov.v14.active_room_id = room_id;
-    for (const auto& r : st.ov.v14.collab_rooms) {
-        if (r.room_id == room_id) { st.ov.v14.active_room_detail = r; break; }
+    st.ov.collab.left_section = 1;
+    st.ov.collab.active_room_id = room_id;
+    for (const auto& r : st.ov.collab.collab_rooms) {
+        if (r.room_id == room_id) { st.ov.collab.active_room_detail = r; break; }
     }
     sync_composer_draft_target(st, 0, "room:" + room_id);
     refresh_active_room_detail(st);
-    st.ov.v14.room_scroll = 99999.0f;
-    st.ov.v14.room_scroll_target = 99999.0f;
+    st.ov.collab.room_scroll = 99999.0f;
+    st.ov.collab.room_scroll_target = 99999.0f;
     st.focus = StudioState::FocusTarget::Composer;
     if (!st.rail_pinned) st.left_open = false;
 }
@@ -139,13 +136,13 @@ void StudioChrome::refresh_pulse_events(StudioState& st) {
     if (!pipe_call_) return;
     Json p = Json::object();
     p["limit"] = 40;
-    if (!st.ov.v14.pulse_filter_seat.empty()) p["seat_filter"] = st.ov.v14.pulse_filter_seat;
+    if (!st.ov.collab.pulse_filter_seat.empty()) p["seat_filter"] = st.ov.collab.pulse_filter_seat;
     Json resp;
     if (!pipe_call_("list_team_events", p, resp) || !resp.get_bool("ok")) return;
-    st.ov.v14.pulse_events.clear();
+    st.ov.collab.pulse_events.clear();
     if (resp.at_or_null("events").is_array()) {
         for (const auto& ej : resp.at_or_null("events").as_array()) {
-            st.ov.v14.pulse_events.push_back({
+            st.ov.collab.pulse_events.push_back({
                 ej.get_int("seq", 0), ej.get_str("actor_seat"), ej.get_str("stage", "进展"),
                 ej.get_str("task_code"), ej.get_str("room_id"), ej.get_str("summary"),
                 ej.get_str("next_step"), ej.get_int("created_ms", 0)
@@ -163,22 +160,22 @@ void StudioChrome::refresh_workspace_files_cache(StudioState& st) {
     }
     Json resp;
     if (!pipe_call_("list_workspace_files", p, resp) || !resp.get_bool("ok")) return;
-    st.ov.v14.ws_recent_files.clear();
+    st.ov.collab.ws_recent_files.clear();
     if (resp.at_or_null("files").is_array()) {
         for (const auto& f : resp.at_or_null("files").as_array()) {
-            if (f.is_string()) st.ov.v14.ws_recent_files.push_back(f.as_string());
+            if (f.is_string()) st.ov.collab.ws_recent_files.push_back(f.as_string());
         }
     }
 }
 
 void StudioChrome::submit_new_collab_room(StudioState& st) {
-    std::string title = wide_to_utf8(st.ov.v14.new_room_title);
-    std::string topic = wide_to_utf8(st.ov.v14.new_room_topic);
-    if (title.empty()) title = (st.ov.v14.new_room_kind == 1) ? "新建长任务协同室" : "新建内部临时讨论室";
+    std::string title = wide_to_utf8(st.ov.collab.new_room_title);
+    std::string topic = wide_to_utf8(st.ov.collab.new_room_topic);
+    if (title.empty()) title = (st.ov.collab.new_room_kind == 1) ? "新建长任务协同室" : "新建内部临时讨论室";
     if (topic.empty()) topic = "请各位席位基于完整现役上下文对齐实现方案与分工。";
     Json parts = Json::array();
     std::string first_other;
-    for (const auto& s : st.ov.v14.new_room_members) {
+    for (const auto& s : st.ov.collab.new_room_members) {
         parts.push_back(s);
         if (first_other.empty() && s != "pm") first_other = s;
     }
@@ -187,7 +184,7 @@ void StudioChrome::submit_new_collab_room(StudioState& st) {
     if (pipe_call_) {
         Json args = Json::object();
         args["action"] = "open_room";
-        args["room_kind"] = (st.ov.v14.new_room_kind == 1) ? "task_long" : "temp_discuss";
+        args["room_kind"] = (st.ov.collab.new_room_kind == 1) ? "task_long" : "temp_discuss";
         args["title"] = title;
         args["initiator_seat"] = "pm";
         args["participants"] = std::move(parts);
@@ -199,27 +196,27 @@ void StudioChrome::submit_new_collab_room(StudioState& st) {
         req["is_worker"] = false;
         Json resp;
         if (pipe_call_("mcp_tool", req, resp) && resp.get_bool("ok")) {
-            st.ov.v14.new_room_open = false;
-            st.ov.v14.new_room_title.clear();
-            st.ov.v14.new_room_topic.clear();
+            st.ov.collab.new_room_open = false;
+            st.ov.collab.new_room_title.clear();
+            st.ov.collab.new_room_topic.clear();
             refresh_snapshot_now(st);
             jump_to_collab_room(st, resp.get_str("room_id"));
             show_toast(st, "已拉起协同讨论室：" + title);
             return;
         }
     }
-    st.ov.v14.new_room_open = false;
+    st.ov.collab.new_room_open = false;
 }
 
 bool StudioChrome::try_send_collab_room_message(StudioState& st, int pane_idx) {
-    if (pane_idx != 0 || st.ov.v14.left_section != 1 || st.ov.v14.active_room_id.empty()) return false;
+    if (pane_idx != 0 || st.ov.collab.left_section != 1 || st.ov.collab.active_room_id.empty()) return false;
     std::string raw = wide_to_utf8(st.composer_text[0]);
     while (!raw.empty() && (raw.front() == ' ' || raw.front() == '\n')) raw.erase(raw.begin());
     while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\n')) raw.pop_back();
-    if (raw.empty() && st.ov.v14.quote_chips[0].empty() && st.composer_attachments.empty()) return true;
+    if (raw.empty() && st.ov.collab.quote_chips[0].empty() && st.composer_attachments.empty()) return true;
 
     Json qj = Json::array();
-    for (const auto& q : st.ov.v14.quote_chips[0]) {
+    for (const auto& q : st.ov.collab.quote_chips[0]) {
         Json qo = Json::object(); qo["author"] = q.author; qo["text"] = q.text; qj.push_back(std::move(qo));
         if (!raw.empty()) raw = "@[Quote: " + q.text + "]\n" + raw;
         else raw = "@[Quote: " + q.text + "]";
@@ -227,7 +224,7 @@ bool StudioChrome::try_send_collab_room_message(StudioState& st, int pane_idx) {
     Json aj = Json::array();
     for (const auto& ap : st.composer_attachments) aj.push_back(ap);
 
-    st.ov.v14.quote_chips[0].clear();
+    st.ov.collab.quote_chips[0].clear();
     st.composer_attachments.clear();
     st.composer_text[0].clear();
     st.intent_menu_open = false;
@@ -235,7 +232,7 @@ bool StudioChrome::try_send_collab_room_message(StudioState& st, int pane_idx) {
 
     if (pipe_call_) {
         Json p = Json::object();
-        p["room_id"] = st.ov.v14.active_room_id;
+        p["room_id"] = st.ov.collab.active_room_id;
         p["text"] = raw;
         p["quotes"] = std::move(qj);
         p["attachments"] = std::move(aj);
@@ -243,19 +240,19 @@ bool StudioChrome::try_send_collab_room_message(StudioState& st, int pane_idx) {
         if (pipe_call_("post_director_room_message", p, resp) && resp.get_bool("ok")) {
             refresh_snapshot_now(st);
             refresh_active_room_detail(st);
-            st.ov.v14.room_scroll = 99999.0f;
-            st.ov.v14.room_scroll_target = 99999.0f;
+            st.ov.collab.room_scroll = 99999.0f;
+            st.ov.collab.room_scroll_target = 99999.0f;
             show_toast(st, "已以总监身份在讨论室发言（已广播成员并重置自动轮次 0/4）");
         }
     }
     return true;
 }
 
-void StudioChrome::execute_v14_slash_command(StudioState& st, int pane_idx, const std::string& cmd) {
+void StudioChrome::execute_collab_slash_command(StudioState& st, int pane_idx, const std::string& cmd) {
     st.composer_text[pane_idx].clear();
     persist_active_composer_draft(st, pane_idx);
     if (cmd == "room" || cmd == "task") {
-        st.ov.v14.new_room_open = true; st.ov.v14.new_room_kind = (cmd == "task") ? 1 : 0;
+        st.ov.collab.new_room_open = true; st.ov.collab.new_room_kind = (cmd == "task") ? 1 : 0;
         st.focus = StudioState::FocusTarget::NewRoomTitle;
     } else if (cmd == "mode") {
         st.exec_mode = (st.exec_mode == "Auto") ? "Review" : (st.exec_mode == "Review" ? "Plan" : "Auto");
@@ -267,10 +264,9 @@ void StudioChrome::execute_v14_slash_command(StudioState& st, int pane_idx, cons
         if (const auto* th = st.pane_thread(pane_idx); th && !th->messages.empty()) {
             HitRect vh{}; vh.kind = HitKind::SaveVaultAnchor; vh.str_arg = th->id;
             vh.int_arg = static_cast<int>(th->messages.size()) - 1;
-            handle_v14_mouse_down(st, vh);
+            handle_collab_mouse_down(st, vh);
         }
     } else if (cmd == "pulse") { st.lens_tab = 5; st.right_open = true; refresh_pulse_events(st); }
-    else if (cmd == "kb") { st.lens_tab = 6; st.right_open = true; refresh_kb_library(st); }
     else if (cmd == "relay") trigger_handoff(st);
     else if (cmd == "split") st.split_open = !st.split_open;
     else if (cmd == "settings") open_settings_modal(st, 2);
@@ -278,21 +274,21 @@ void StudioChrome::execute_v14_slash_command(StudioState& st, int pane_idx, cons
     else if (cmd == "gallery") open_lightbox(st, "", "", "");
 }
 
-bool StudioChrome::handle_v14_mouse_down(StudioState& st, const HitRect& hr) {
+bool StudioChrome::handle_collab_mouse_down(StudioState& st, const HitRect& hr) {
     switch (hr.kind) {
         case HitKind::LeftSectionSwitch:
-            st.ov.v14.left_section = (hr.int_arg == 1) ? 1 : 0;
+            st.ov.collab.left_section = (hr.int_arg == 1) ? 1 : 0;
             st.rail_scroll = 0.0f; st.rail_scroll_target = 0.0f;
-            if (st.ov.v14.left_section == 0) {
-                st.ov.v14.active_room_id.clear();
+            if (st.ov.collab.left_section == 0) {
+                st.ov.collab.active_room_id.clear();
                 sync_composer_draft_target(st, 0, "thread:" + st.active_thread_id);
-            } else if (st.ov.v14.active_room_id.empty() && !st.ov.v14.collab_rooms.empty()) {
-                jump_to_collab_room(st, st.ov.v14.collab_rooms.front().room_id);
+            } else if (st.ov.collab.active_room_id.empty() && !st.ov.collab.collab_rooms.empty()) {
+                jump_to_collab_room(st, st.ov.collab.collab_rooms.front().room_id);
             }
             return true;
         case HitKind::RoomGroupToggle:
-            if (st.ov.v14.collapsed_room_groups.count(hr.str_arg)) st.ov.v14.collapsed_room_groups.erase(hr.str_arg);
-            else st.ov.v14.collapsed_room_groups.insert(hr.str_arg);
+            if (st.ov.collab.collapsed_room_groups.count(hr.str_arg)) st.ov.collab.collapsed_room_groups.erase(hr.str_arg);
+            else st.ov.collab.collapsed_room_groups.insert(hr.str_arg);
             return true;
         case HitKind::CollabRoomRow:
         case HitKind::BlockerJumpRoom:
@@ -302,19 +298,19 @@ bool StudioChrome::handle_v14_mouse_down(StudioState& st, const HitRect& hr) {
             archive_active_room(st, hr.str_arg);
             return true;
         case HitKind::NewRoomOpen:
-            st.ov.v14.new_room_open = true;
-            st.ov.v14.new_room_members.clear();
-            st.ov.v14.new_room_members.insert("pm");
+            st.ov.collab.new_room_open = true;
+            st.ov.collab.new_room_members.clear();
+            st.ov.collab.new_room_members.insert("pm");
             st.focus = StudioState::FocusTarget::NewRoomTitle;
             return true;
         case HitKind::NewRoomClose:
-            st.ov.v14.new_room_open = false;
+            st.ov.collab.new_room_open = false;
             st.focus = StudioState::FocusTarget::Composer;
             return true;
         case HitKind::NewRoomBody:
             return true;
         case HitKind::NewRoomKindToggle:
-            st.ov.v14.new_room_kind = hr.int_arg;
+            st.ov.collab.new_room_kind = hr.int_arg;
             return true;
         case HitKind::NewRoomTitleInput:
             st.focus = StudioState::FocusTarget::NewRoomTitle;
@@ -323,15 +319,15 @@ bool StudioChrome::handle_v14_mouse_down(StudioState& st, const HitRect& hr) {
             st.focus = StudioState::FocusTarget::NewRoomTopic;
             return true;
         case HitKind::NewRoomMemberToggle:
-            if (st.ov.v14.new_room_members.count(hr.str_arg)) st.ov.v14.new_room_members.erase(hr.str_arg);
-            else st.ov.v14.new_room_members.insert(hr.str_arg);
+            if (st.ov.collab.new_room_members.count(hr.str_arg)) st.ov.collab.new_room_members.erase(hr.str_arg);
+            else st.ov.collab.new_room_members.insert(hr.str_arg);
             return true;
         case HitKind::NewRoomSubmit:
             submit_new_collab_room(st);
             return true;
         case HitKind::RemoveQuoteChip: {
             int p = (hr.str_arg == "1" && st.split_open) ? 1 : 0;
-            auto& v = st.ov.v14.quote_chips[p];
+            auto& v = st.ov.collab.quote_chips[p];
             if (hr.int_arg >= 0 && hr.int_arg < static_cast<int>(v.size())) v.erase(v.begin() + hr.int_arg);
             return true;
         }
@@ -341,15 +337,15 @@ bool StudioChrome::handle_v14_mouse_down(StudioState& st, const HitRect& hr) {
             }
             return true;
         case HitKind::ComposerSendModeToggle:
-            st.ov.v14.send_mode = (st.ov.v14.send_mode == "steer") ? "queue" : "steer";
-            show_toast(st, st.ov.v14.send_mode == "steer" ? "运行中策略：立即插话纠偏 (Steer)" : "运行中策略：排队顺序派发 (Queue)");
+            st.ov.collab.send_mode = (st.ov.collab.send_mode == "steer") ? "queue" : "steer";
+            show_toast(st, st.ov.collab.send_mode == "steer" ? "运行中策略：立即插话纠偏 (Steer)" : "运行中策略：排队顺序派发 (Queue)");
             return true;
         case HitKind::PulseRefresh:
             refresh_pulse_events(st);
             show_toast(st, "已刷新全员脉搏动态流");
             return true;
         case HitKind::PulseFilterSeat:
-            st.ov.v14.pulse_filter_seat = hr.str_arg;
+            st.ov.collab.pulse_filter_seat = hr.str_arg;
             refresh_pulse_events(st);
             return true;
         case HitKind::SaveVaultAnchor: {
@@ -370,16 +366,15 @@ bool StudioChrome::handle_v14_mouse_down(StudioState& st, const HitRect& hr) {
             return true;
         }
         default:
-            return handle_kb_mouse_down(st, hr);
+            return false;
     }
 }
 
-bool StudioChrome::handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
-    if (handle_kb_key_input(st, vk, shift, ctrl)) return true;
-    if (st.ov.v14.new_room_open) {
-        if (vk == VK_ESCAPE) { st.ov.v14.new_room_open = false; st.focus = StudioState::FocusTarget::Composer; return true; }
-        auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.new_room_topic : &st.ov.v14.new_room_title;
-        auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.cur_new_room_topic : &st.ov.v14.cur_new_room_title;
+bool StudioChrome::handle_collab_key_down(StudioState& st, WPARAM vk, bool shift, bool ctrl) {
+    if (st.ov.collab.new_room_open) {
+        if (vk == VK_ESCAPE) { st.ov.collab.new_room_open = false; st.focus = StudioState::FocusTarget::Composer; return true; }
+        auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.collab.new_room_topic : &st.ov.collab.new_room_title;
+        auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.collab.cur_new_room_topic : &st.ov.collab.cur_new_room_title;
         if (textedit::handle_edit_key(*buf, *cur, vk, shift, ctrl, false, 240)) return true;
         if (vk == VK_RETURN && !shift) { submit_new_collab_room(st); return true; }
         return true;
@@ -396,7 +391,7 @@ bool StudioChrome::handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, b
                 const auto& lm = th->messages.back();
                 std::string qt = lm.paragraphs.empty() ? th->seat : lm.paragraphs[0];
                 if (qt.size() > 64) qt = qt.substr(0, 64) + "...";
-                st.ov.v14.quote_chips[p].push_back({ lm.author, qt });
+                st.ov.collab.quote_chips[p].push_back({ lm.author, qt });
                 show_toast(st, "已将最近回复作为 @[Quote] 芯片附入发令框");
                 return true;
             }
@@ -405,22 +400,20 @@ bool StudioChrome::handle_v14_key_down(StudioState& st, WPARAM vk, bool shift, b
     return false;
 }
 
-bool StudioChrome::handle_v14_char(StudioState& st, wchar_t ch) {
-    if (handle_kb_char(st, ch)) return true;
-    if (!st.ov.v14.new_room_open || ch < 32) return false;
-    auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.new_room_topic : &st.ov.v14.new_room_title;
-    auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.cur_new_room_topic : &st.ov.v14.cur_new_room_title;
+bool StudioChrome::handle_collab_char(StudioState& st, wchar_t ch) {
+    if (!st.ov.collab.new_room_open || ch < 32) return false;
+    auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.collab.new_room_topic : &st.ov.collab.new_room_title;
+    auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.collab.cur_new_room_topic : &st.ov.collab.cur_new_room_title;
     textedit::insert_char(*buf, *cur, ch, 240);
     return true;
 }
 
-bool StudioChrome::handle_v14_ime(StudioState& st, const std::wstring& comp, bool finalized) {
-    if (handle_kb_ime(st, comp, finalized)) return true;
-    if (!st.ov.v14.new_room_open) return false;
+bool StudioChrome::handle_collab_ime(StudioState& st, const std::wstring& comp, bool finalized) {
+    if (!st.ov.collab.new_room_open) return false;
     if (!finalized) { st.ime_comp = comp; return true; }
     st.ime_comp.clear();
-    auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.new_room_topic : &st.ov.v14.new_room_title;
-    auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.v14.cur_new_room_topic : &st.ov.v14.cur_new_room_title;
+    auto* buf = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.collab.new_room_topic : &st.ov.collab.new_room_title;
+    auto* cur = (st.focus == StudioState::FocusTarget::NewRoomTopic) ? &st.ov.collab.cur_new_room_topic : &st.ov.collab.cur_new_room_title;
     textedit::insert_text(*buf, *cur, comp, 240);
     return true;
 }

@@ -23,6 +23,11 @@
 #include "media_scrub.hpp"
 #include "ui_chrome.hpp"
 #include "ui_types.hpp"
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+#include "../mandate_core/mandate_sync_bus.hpp"
+#include "../mandate_ui/mandate_board_view.hpp"
+#include <memory>
+#endif
 
 namespace shuji::studio_host {
 
@@ -33,14 +38,21 @@ inline std::wstring resolve_studio_window_class() {
     std::string ws_hash = workspace_only_hash10();
     if (!ws_hash.empty()) return std::wstring(kStudioWindowClass) + L"_" + utf8_to_wide(ws_hash);
     std::string pipe_ov = get_env_utf8(L"SHUJI_PIPE_NAME_OVERRIDE");
-    if (!pipe_ov.empty()) return std::wstring(kStudioWindowClass) + L"_OV";
+    if (!pipe_ov.empty()) {
+        uint32_t h = 2166136261u;
+        for (unsigned char c : pipe_ov) { h ^= c; h *= 16777619u; }
+        wchar_t buf[20];
+        std::swprintf(buf, 20, L"_OV_%08X", h);
+        return std::wstring(kStudioWindowClass) + buf;
+    }
     return kStudioWindowClass;
 }
-constexpr UINT WM_SHUJI_WAKE     = WM_APP + 77;
-constexpr UINT WM_SHUJI_SNAPSHOT = WM_APP + 78;
-constexpr UINT WM_SHUJI_CONVS    = WM_APP + 79;
-constexpr UINT WM_SHUJI_TRAY     = WM_APP + 80;
-constexpr UINT kTrayIconId       = 1001;
+constexpr UINT WM_SHUJI_WAKE         = WM_APP + 77;
+constexpr UINT WM_SHUJI_SNAPSHOT     = WM_APP + 78;
+constexpr UINT WM_SHUJI_CONVS        = WM_APP + 79;
+constexpr UINT WM_SHUJI_TRAY         = WM_APP + 80;
+constexpr UINT WM_SHUJI_MANDATE_SNAP = WM_APP + 81;
+constexpr UINT kTrayIconId           = 1001;
 
 enum TrayCmd : UINT {
     kTrayShowToggle  = 40001,
@@ -51,8 +63,7 @@ enum TrayCmd : UINT {
     kTrayReplayIntro = 40006,
     kTraySyncNow     = 40007,
     kTrayExit        = 40008,
-    kTraySettings    = 40009,
-    kTrayModeCodex   = 40010
+    kTraySettings    = 40009
 };
 
 struct StudioApp {
@@ -86,6 +97,13 @@ struct StudioApp {
     std::atomic<bool> window_hidden_or_min{ false };
     std::atomic<bool> stop_poller{ false };
     std::thread poller_thread;
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+    std::unique_ptr<mandate::MandateSyncBus> mandate_bus;
+    mandate_ui::MandateBoardView mandate_view;
+    std::mutex mandate_snap_mu;
+    mandate::MandateSnapshot pending_mandate_snap;
+    bool has_pending_mandate_snap = false;
+#endif
 };
 
 extern StudioApp* g_app;
@@ -141,7 +159,7 @@ inline void save_studio_prefs(const StudioState& st) {
     Json cws = Json::array();
     for (const auto& id : st.ov.collapsed_ws_ids) cws.push_back(id);
     j["collapsed_ws_ids"] = std::move(cws);
-    j["version"] = "1.4.1";
+    j["version"] = "1.5.0";
     write_text_file(studio_prefs_path(), j.dump());
 }
 
@@ -284,7 +302,7 @@ inline void position_ime_candidate(StudioApp* app) {
     } else if (app->state.focus == StudioState::FocusTarget::NewRoomTitle ||
                app->state.focus == StudioState::FocusTarget::NewRoomTopic) {
         const auto& r = (app->state.focus == StudioState::FocusTarget::NewRoomTopic)
-            ? app->state.ov.v14.new_room_topic_rc : app->state.ov.v14.new_room_title_rc;
+            ? app->state.ov.collab.new_room_topic_rc : app->state.ov.collab.new_room_title_rc;
         pt.x = static_cast<LONG>(((r.right > r.left) ? r.left + 12.0f : dip_w * 0.40f) * scale);
         pt.y = static_cast<LONG>(((r.bottom > r.top) ? r.bottom + 2.0f : dip_h * 0.50f) * scale);
     } else if (app->state.focus == StudioState::FocusTarget::NewSeatName ||

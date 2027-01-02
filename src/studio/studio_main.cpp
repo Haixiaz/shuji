@@ -1,6 +1,9 @@
-// shuji-studio.exe v1.4.1 — Pure Windows Native C++20 Workstation Entrypoint
+// shuji-studio.exe v1.5.0 — Pure Windows Native C++20 Workstation Entrypoint
 // Zero Web/HTML/JS/WebView2/Electron. D3D11/HLSL + Direct2D 1.3 + DirectWrite 3 + DirectComposition + Media Foundation + IME.
 #include "studio_app.hpp"
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+#include "../mandate_ui/studio_mandate_bridge.hpp"
+#endif
 
 namespace shuji::studio_host {
 StudioApp* g_app = nullptr;
@@ -18,6 +21,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     bool capture_mode = false;
+    bool has_win_rect = false;
+    int cli_wx = 0, cli_wy = 0, cli_ww = 0, cli_wh = 0;
+    std::string cli_start_view;
+    std::string cli_db_override;
     bool start_in_tray = false;
     bool start_minimized = false;
     std::wstring capture_dir;
@@ -35,6 +42,16 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
             capture_mode = true;
             capture_dir = argv[++i];
             cli_args.push_back(shuji::wide_to_utf8(argv[i]));
+        } else if (wcscmp(argv[i], L"--db") == 0 && i + 1 < argc) {
+            cli_db_override = shuji::wide_to_utf8(argv[++i]);
+            cli_args.push_back(cli_db_override);
+        } else if (wcscmp(argv[i], L"--window-rect") == 0 && i + 1 < argc) {
+            std::wstring rv = argv[++i];
+            if (swscanf_s(rv.c_str(), L"%d,%d,%d,%d", &cli_wx, &cli_wy, &cli_ww, &cli_wh) == 4 && cli_ww >= 640 && cli_wh >= 480) {
+                has_win_rect = true;
+            }
+        } else if (wcscmp(argv[i], L"--start-view") == 0 && i + 1 < argc) {
+            cli_start_view = shuji::to_lower_ascii(shuji::wide_to_utf8(argv[++i]));
         } else if (wcscmp(argv[i], L"--lang") == 0 && i + 1 < argc) {
             std::wstring lv = argv[++i];
             cli_lang = (lv == L"zh" || lv == L"zh-CN") ? "zh-CN" : "en-US";
@@ -81,6 +98,18 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     if (!capture_mode) load_studio_prefs(app.state);
     if (!cli_lang.empty()) app.state.ov.ui_language = cli_lang;
     if (shuji::WorkspaceIsolation::is_active()) { app.state.onboarded = true; app.state.ov.close_to_tray = false; }
+    if (!cli_start_view.empty()) {
+        int vm = (cli_start_view == "sea") ? shuji::kViewSea : ((cli_start_view == "orbit") ? shuji::kViewOrbit : shuji::kViewStage);
+        app.state.view_mode = vm;
+        app.state.sea_anim = (vm == shuji::kViewSea) ? 1.0f : 0.0f;
+        app.state.orbit_anim = (vm == shuji::kViewOrbit) ? 1.0f : 0.0f;
+        app.state.onboarded = true;
+        app.state.ov.play_intro_on_launch = false;
+        app.state.ov.close_to_tray = false;
+    }
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+    init_studio_mandate_state(app, cli_db_override);
+#endif
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -100,14 +129,18 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
 
     int init_x = 120, init_y = 60, init_w = 1440, init_h = 900;
     if (!capture_mode) {
-        RECT wa{};
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
-        int sw = wa.right - wa.left;
-        int sh = wa.bottom - wa.top;
-        init_w = std::clamp(static_cast<int>(sw * 0.88f), 1120, 1920);
-        init_h = std::clamp(static_cast<int>(sh * 0.88f), 720, 1200);
-        init_x = wa.left + (sw - init_w) / 2;
-        init_y = wa.top + (sh - init_h) / 2;
+        if (has_win_rect) {
+            init_x = cli_wx; init_y = cli_wy; init_w = cli_ww; init_h = cli_wh;
+        } else {
+            RECT wa{};
+            SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
+            int sw = wa.right - wa.left;
+            int sh = wa.bottom - wa.top;
+            init_w = std::clamp(static_cast<int>(sw * 0.88f), 1120, 1920);
+            init_h = std::clamp(static_cast<int>(sh * 0.88f), 720, 1200);
+            init_x = wa.left + (sw - init_w) / 2;
+            init_y = wa.top + (sh - init_h) / 2;
+        }
     } else {
         init_x = -32000;
         init_y = -32000;
@@ -120,7 +153,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     std::wstring init_title = shuji::WorkspaceIsolation::is_active()
         ? (init_en ? (L"ShuJi · " + shuji::utf8_to_wide(shuji::WorkspaceIsolation::workspace_basename()) + L" (Isolated)")
                    : (L"枢机 · " + shuji::utf8_to_wide(shuji::WorkspaceIsolation::workspace_basename()) + L" (纯净工作区)"))
-        : (init_en ? L"ShuJi · Star-Arc Hailan v1.4.1" : L"枢机 · 星弧海澜 v1.4.1");
+        : (init_en ? L"ShuJi · Star-Arc Hailan v1.5.0" : L"枢机 · 星弧海澜 v1.5.0");
     app.hwnd = CreateWindowExW(
         ex_style, wnd_class.c_str(), init_title.c_str(), style,
         init_x, init_y, init_w, init_h, nullptr, nullptr, hInstance, nullptr);
@@ -165,7 +198,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         return rc;
     }
     if (capture_mode) {
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+        start_studio_mandate_runtime(app);
+#endif
         exit_code = run_capture_verification(app, capture_dir);
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+        stop_studio_mandate_runtime(app);
+#endif
         app.chrome.release_gpu_resources();
         app.media.close();
         app.gpu.shutdown();
@@ -174,6 +213,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         app.hwnd = nullptr;
     } else {
         ensure_shujid_running();
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+        start_studio_mandate_runtime(app);
+#endif
         if (!cli_lang.empty()) {
             shuji::Json lp = shuji::Json::object();
             lp["ui_language"] = cli_lang;
@@ -307,7 +349,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                 bool want_en = (app.state.ov.ui_language == "en-US");
                 if (app.gpu.is_english_ui() != want_en) {
                     app.gpu.set_ui_language(want_en);
-                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.4.1" : L"枢机 · 星弧海澜 v1.4.1");
+                    SetWindowTextW(app.hwnd, want_en ? L"ShuJi · Star-Arc Hailan v1.5.0" : L"枢机 · 星弧海澜 v1.5.0");
                 }
             }
 
@@ -359,6 +401,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
         if (hWinmm) FreeLibrary(hWinmm);
 
         remove_tray_icon(&app);
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+        stop_studio_mandate_runtime(app);
+#endif
         app.stop_poller.store(true);
         if (app.poller_thread.joinable()) app.poller_thread.join();
         save_studio_prefs(app.state);

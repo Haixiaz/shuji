@@ -463,7 +463,7 @@ void apply_daemon_snapshot(StudioState& st, const Json& snap) {
             st.conpty_streams.push_back(std::move(item));
         }
     }
-    apply_v12_snapshot_fields(st, snap);
+    apply_pulse_snapshot_fields(st, snap);
 }
 
 } // namespace shuji

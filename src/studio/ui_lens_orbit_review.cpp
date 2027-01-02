@@ -92,6 +92,9 @@ void StudioChrome::execute_review_triage(
 void StudioChrome::render_lens_orbit_and_reviews(
     GpuRenderer& gpu, StudioState& st, float pad_l, float pad_r, float& y, float t)
 {
+#ifdef SHUJI_ENABLE_MANDATE_TAB
+    if (render_lens_orbit_mandate(gpu, st, pad_l, pad_r, y, t)) return;
+#endif
     auto* dc = gpu.d2d();
     const auto& f = gpu.fonts();
     const float cw = pad_r - pad_l;
@@ -210,12 +213,9 @@ void StudioChrome::render_lens_orbit_and_reviews(
 
         for (const auto* n : cur_list) {
             bool is_exp = (st.ov.expanded_review_code == n->code);
-            if (is_exp) refresh_review_cheatsheet(st, n->code, n->full_title.empty() ? n->label : n->full_title);
-            bool show_cs = is_exp && st.ov.kb.cheat_sheet.loaded && st.ov.kb.cheat_sheet.target_code == n->code;
             bool is_rev = (n->status == "review");
             bool is_run = (n->status == "in_progress" || n->status == "running");
-            bool has_cs_imgs = show_cs && (!st.ov.kb.cheat_sheet.wrong_img.empty() || !st.ov.kb.cheat_sheet.right_img.empty());
-            float card_h = is_exp ? (show_cs ? (has_cs_imgs ? 350.0f : 296.0f) : 220.0f) : 58.0f;
+            float card_h = is_exp ? 220.0f : 58.0f;
             D2D1_RECT_F crc = D2D1::RectF(pad_l - 3.0f, y, pad_r + 3.0f, y + card_h);
             bool chov = pt_in_rect(st.cursor_x, st.cursor_y, D2D1::RectF(crc.left, crc.top, crc.right, crc.top + 58.0f));
             if (chov) st.hovered_dag = n->code;
@@ -295,7 +295,6 @@ void StudioChrome::render_lens_orbit_and_reviews(
                 add_hit(st, q3, HitKind::ReviewOpenFolder, n->worktree_path.empty() ? n->id : n->worktree_path);
                 iy += 28.0f;
 
-                if (show_cs) render_review_cheatsheet_strip(gpu, st, crc.left + 10.0f, crc.right - 10.0f, iy);
                 // Inline DirectWrite + IME Review Critique Input + Quick Preset Chips
                 D2D1_RECT_F nbox = D2D1::RectF(crc.left + 10.0f, iy, crc.right - 10.0f, iy + 27.0f);
                 st.ov.review_note_rect = nbox;

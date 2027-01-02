@@ -170,20 +170,27 @@ enum class HitKind {
     PulseRefresh,
     PulseFilterSeat,
     SaveVaultAnchor,
-    KbFlashcardNav,
-    KbExpandNode,
-    KbResolveConflict,
-    KbToggleSuperseded,
-    KbQuickDropInput,
-    KbQuickDropSubmit,
-    CodexStar,
-    CodexCloseReader,
-    CodexToggleRawCore,
-    CodexToggleProvenance,
-    CodexToggleSearch,
-    CodexSearchInput,
-    CodexToggleConflicts,
-    CodexJumpFromReview
+    // v1.5.0 Star-Arc Orbit Ultra, Mainseat Popover & Observatory Astrolabe
+    OrbitPinLeft,
+    OrbitPinRight,
+    OrbitSplitLeft,
+    OrbitSplitRight,
+    OrbitEdgeRevealLeft,
+    OrbitEdgeRevealRight,
+    OrbitJumpTaskConv,
+    MainseatMandateToggle,
+    MainseatMandateBackdrop,
+    MainseatMandateBody,
+    MainseatMandatePart,
+    MainseatMandateScroll,
+    MainseatMandateOpenOrbit,
+    MainseatMandateJumpConv,
+    ObsMandatePart,
+    ObsMandateArchiveToggle,
+    ObsMandateDeferredToggle,
+    ObsMandateOpenOrbit,
+    ObsMandateJumpConv,
+    ObsMandateToggleSteps
 };
 
 struct TurnAnchor {
@@ -197,8 +204,7 @@ struct TurnAnchor {
 enum ViewMode : int {
     kViewSea = 0,
     kViewStage = 1,
-    kViewOrbit = 2,
-    kViewCodex = 3
+    kViewOrbit = 2
 };
 
 struct HitRect {

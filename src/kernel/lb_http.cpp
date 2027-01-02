@@ -115,7 +115,7 @@ AgyLsEndpoint LiveBridge::discover_agy_ls() {
         if (!std::filesystem::exists(disc_dir, ec)) continue;
         for (const auto& ent : std::filesystem::directory_iterator(disc_dir, ec)) {
             std::wstring fn = ent.path().filename().wstring();
-            // Antigravity 2.43+ (--subclient_type hub) writes hub_<port>.json; legacy writes ls_*.json
+            // Antigravity 2.43+ (--subclient_type hub) writes hub_<port>.json; fallback format writes ls_*.json
             if ((fn.rfind(L"ls_", 0) != 0 && fn.rfind(L"hub_", 0) != 0) || ent.path().extension() != L".json") continue;
             auto canon = std::filesystem::weakly_canonical(ent.path(), ec);
             std::wstring key = ec ? ent.path().wstring() : canon.wstring();

@@ -37,7 +37,7 @@ bool show_blocker_balloon_toast(
     if (!app->tray_added) add_tray_icon(app);
     if (!app->tray_added) return false;
 
-    app->state.ov.v14.last_toast_room_id = room_id;
+    app->state.ov.collab.last_toast_room_id = room_id;
     NOTIFYICONDATAW nid{};
     std::wstring wt, wb;
     if (!build_blocker_balloon_nid(app, room_id, title, summary, nid, wt, wb)) return false;
@@ -46,10 +46,10 @@ bool show_blocker_balloon_toast(
 
 void check_and_fire_blocker_toasts(StudioApp* app) {
     if (!app || !app->hwnd) return;
-    for (const auto& al : app->state.ov.v14.blocker_alerts) {
+    for (const auto& al : app->state.ov.collab.blocker_alerts) {
         if (al.alert_id.empty()) continue;
-        if (app->state.ov.v14.notified_blocker_ids.count(al.alert_id)) continue;
-        app->state.ov.v14.notified_blocker_ids.insert(al.alert_id);
+        if (app->state.ov.collab.notified_blocker_ids.count(al.alert_id)) continue;
+        app->state.ov.collab.notified_blocker_ids.insert(al.alert_id);
         show_blocker_balloon_toast(app, al.room_id, al.title, al.summary);
     }
 }
@@ -57,9 +57,9 @@ void check_and_fire_blocker_toasts(StudioApp* app) {
 void handle_blocker_balloon_click(StudioApp* app) {
     if (!app || !app->hwnd) return;
     restore_from_tray(app, false);
-    std::string rid = app->state.ov.v14.last_toast_room_id;
+    std::string rid = app->state.ov.collab.last_toast_room_id;
     if (rid.empty()) {
-        for (const auto& r : app->state.ov.v14.collab_rooms) {
+        for (const auto& r : app->state.ov.collab.collab_rooms) {
             if (r.status == "BLOCKED_ALERT") { rid = r.room_id; break; }
         }
     }
@@ -83,8 +83,8 @@ int run_blocker_toast_selftest(StudioApp& app, const std::wstring& receipt_path)
     demo_room.auto_turn_count = 4;
     demo_room.max_auto_turns = 4;
     demo_room.blocker_summary = test_sum;
-    app.state.ov.v14.collab_rooms.push_back(demo_room);
-    app.state.ov.v14.last_toast_room_id = test_rid;
+    app.state.ov.collab.collab_rooms.push_back(demo_room);
+    app.state.ov.collab.last_toast_room_id = test_rid;
 
     NOTIFYICONDATAW nid{};
     std::wstring wt, wb;
@@ -103,8 +103,8 @@ int run_blocker_toast_selftest(StudioApp& app, const std::wstring& receipt_path)
     // 直接向窗口过程派发 NIN_BALLOONUSERCLICK 验证点击跳转状态机（零真桌面托盘气泡）
     StudioWndProc(app.hwnd, WM_SHUJI_TRAY, static_cast<WPARAM>(kTrayIconId), static_cast<LPARAM>(NIN_BALLOONUSERCLICK));
 
-    bool jumped_section = (app.state.ov.v14.left_section == 1);
-    bool jumped_room = (app.state.ov.v14.active_room_id == test_rid);
+    bool jumped_section = (app.state.ov.collab.left_section == 1);
+    bool jumped_room = (app.state.ov.collab.active_room_id == test_rid);
     bool focused_composer = (app.state.focus == StudioState::FocusTarget::Composer);
 
     Json out = Json::object();
@@ -117,9 +117,9 @@ int run_blocker_toast_selftest(StudioApp& app, const std::wstring& receipt_path)
     out["sz_info_title"] = wide_to_utf8(nid.szInfoTitle);
     out["sz_info_body"] = wide_to_utf8(nid.szInfo);
     out["click_callback_jumped_section"] = jumped_section;
-    out["click_callback_active_room_id"] = app.state.ov.v14.active_room_id;
+    out["click_callback_active_room_id"] = app.state.ov.collab.active_room_id;
     out["click_callback_focused_composer"] = focused_composer;
-    out["left_section"] = app.state.ov.v14.left_section;
+    out["left_section"] = app.state.ov.collab.left_section;
     out["view_mode"] = app.state.view_mode;
 
     if (!receipt_path.empty()) {
